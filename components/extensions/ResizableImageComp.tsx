@@ -4,22 +4,57 @@ import { NodeViewWrapper } from '@tiptap/react'
 export default function ResizableImageComponent({ node, updateAttributes, selected }: any) {
   const initialWidth = node.attrs.width ? parseInt(node.attrs.width) : ''
   const [width, setWidth] = useState<number | ''>(initialWidth)
+  const [tempWidth, setTempWidth] = useState<number | ''>(initialWidth)
   const [alt, setAlt] = useState(node.attrs.alt || '')
+  const [editingMode, setEditingMode] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const altUpdateTimeout = useRef<NodeJS.Timeout | null>(null)
-  
+  const debounceTimer = useRef<NodeJS.Timeout | null>(null)
 
-  // به‌روزرسانی alt با تاخیر
+  const isActive = selected || editingMode
+
+  // فعال‌سازی ادیت مود هنگام انتخاب یا دابل‌کلیک
   useEffect(() => {
-    if (altUpdateTimeout.current) {
-      clearTimeout(altUpdateTimeout.current)
+    if (selected) {
+      const timer = setTimeout(() => {
+        setEditingMode(true)
+      }, 50)
+      return () => clearTimeout(timer)
     }
-    altUpdateTimeout.current = setTimeout(() => {
-      updateAttributes({ width})
-    }, 4000)
-  }, [width])
+  }, [selected])
 
+  // خاموش کردن حالت ویرایش با کلیک بیرون از گره
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        // نهایی‌سازی مقدار tempWidth قبل از بستن
+        setWidth(tempWidth)
+        updateAttributes({ width: tempWidth === '' ? null : tempWidth + 'px' })
   
+        setEditingMode(false)
+      }
+    }
+  
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [tempWidth])
+
+  // ذخیره width و alt با تاخیر
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current)
+    debounceTimer.current = setTimeout(() => {
+      updateAttributes({
+        width: width === '' ? null : width + 'px',
+        alt,
+      })
+    }, 1000)
+  }, [width, alt])
+
+  // مقدار اولیه alt اگر وجود نداشت
+  useEffect(() => {
+    if (!node.attrs.alt && alt) {
+      updateAttributes({ alt })
+    }
+  }, [])
 
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -28,11 +63,12 @@ export default function ResizableImageComponent({ node, updateAttributes, select
 
     const doDrag = (moveEvent: MouseEvent) => {
       const newWidth = Math.max(100, startWidth + moveEvent.clientX - startX)
-      setWidth(newWidth)
-      updateAttributes({ width: newWidth + 'px' })
+      setTempWidth(newWidth)
     }
 
     const stopDrag = () => {
+      setWidth(tempWidth)
+      updateAttributes({ width: tempWidth === '' ? null : tempWidth + 'px' })
       document.removeEventListener('mousemove', doDrag)
       document.removeEventListener('mouseup', stopDrag)
     }
@@ -44,27 +80,50 @@ export default function ResizableImageComponent({ node, updateAttributes, select
   return (
     <NodeViewWrapper
       className="resizable-image"
+      ref={containerRef}
       style={{
         display: 'inline-block',
         position: 'relative',
-        width: width === '' ? 'auto' : width,
         textAlign: 'center',
         marginBottom: '1rem',
+        width: 'auto',
       }}
-      ref={containerRef}
+      onDoubleClick={(e) => {
+        e.stopPropagation()
+        setEditingMode(true)
+      }}
     >
+      {isActive && tempWidth && (
+        <div style={{
+          position: 'absolute',
+          top: '-20px',
+          left: '0',
+          background: '#3b82f6',
+          color: '#fff',
+          padding: '2px 6px',
+          borderRadius: '4px',
+          fontSize: '12px',
+        }}>
+          {tempWidth}px
+        </div>
+      )}
+
       <img
         src={node.attrs.src}
         alt={alt}
+        onDoubleClick={(e) => {
+          e.stopPropagation()
+          setEditingMode(true)
+        }}
         style={{
-          width: '100%',
+          width: tempWidth === '' ? 'auto' : tempWidth,
           border: selected ? '2px solid #3b82f6' : 'none',
           borderRadius: '4px',
           display: 'block',
         }}
       />
 
-      {selected && (
+      {isActive && (
         <>
           <div
             onMouseDown={startResize}
@@ -81,13 +140,14 @@ export default function ResizableImageComponent({ node, updateAttributes, select
             }}
           ></div>
 
-          {/* Alt text input */}
+          {/* Alt input */}
           <div style={{ marginTop: '6px', position: 'relative' }}>
             <input
               type="text"
               placeholder="متن جایگزین (alt)"
               value={alt}
               onChange={(e) => setAlt(e.target.value)}
+              onMouseDown={(e) => e.stopPropagation()}
               style={{
                 padding: '4px 8px',
                 fontSize: '12px',
@@ -104,13 +164,23 @@ export default function ResizableImageComponent({ node, updateAttributes, select
             <input
               type="number"
               placeholder="عرض تصویر"
-              value={width === '' ? '' : width}
+              value={tempWidth === '' ? '' : tempWidth}
               onChange={(e) => {
-                const value = e.target.value
-                const numeric = value === '' ? '' : Number(value)
-                setWidth(numeric)
-                updateAttributes({ width: numeric === '' ? null : numeric + 'px' })
+                const val = e.target.value
+                const numeric = val === '' ? '' : Number(val)
+                setTempWidth(numeric)
               }}
+              onBlur={() => {
+                setWidth(tempWidth)
+                updateAttributes({ width: tempWidth === '' ? null : tempWidth + 'px' })
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setWidth(tempWidth)
+                  updateAttributes({ width: tempWidth === '' ? null : tempWidth + 'px' })
+                }
+              }}
+              onMouseDown={(e) => e.stopPropagation()}
               style={{
                 padding: '4px 8px',
                 fontSize: '12px',
