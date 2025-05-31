@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from "../../layout/AdminLayout"
-import { FaPlus, FaEdit, FaTrash,FaEye } from 'react-icons/fa'
+import { FaPlus, FaEdit, FaTrash, FaEye } from 'react-icons/fa'
 import {
   Table,
   TableBody,
@@ -10,18 +10,21 @@ import {
   TableRow,
 } from "../../components/ui/table";
 import Image from "next/image";
+import ConfirmModal from '@/components/ui/ConfirmModal';
 
 type Post = {
   id: string
   title: string
   seoDescription?: string
   createdAt?: string
-  imageUrl?:string
-  imageAlt?:string
+  imageUrl?: string
+  imageAlt?: string
 }
 
 export default function PostsTable() {
   const [posts, setPosts] = useState<Post[]>([])
+  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const router = useRouter()
 
   const fetchPosts = () => {
@@ -52,20 +55,20 @@ export default function PostsTable() {
     fetchPosts()
   }, [])
 
-  const deletePost = async (id: string) => {
-    const confirmed = window.confirm('آیا مطمئنی می‌ خواهی این پست را حذف کنی؟')
-    if (!confirmed) return
+  const deletePost = async () => {
+    if (!deleteId) return
 
-    const res = await fetch(`/api/delete-post?id=${id}`, {
-      method: 'DELETE',
-    })
+    const res = await fetch(`/api/delete?id=${deleteId}&type=post`, { method: 'DELETE', credentials: 'include' })
 
     if (res.ok) {
-      alert('✅ با موفقیت حذف شد')
+      alert('✅ Post deleted')
       fetchPosts()
     } else {
-      alert('❌ حذف انجام نشد')
+      alert('❌ Failed to delete post')
     }
+
+    setIsModalOpen(false)
+    setDeleteId(null)
   }
   return (
     <AdminLayout>
@@ -147,8 +150,11 @@ export default function PostsTable() {
                             <FaEdit /> ویرایش
                           </button>
                           <button
-                            onClick={() => deletePost(post.id)}
-                            className="flex items-center justify-between gap-1 text-yellow-600 hover:underline"
+                            onClick={() => {
+                              setDeleteId(post.id)
+                              setIsModalOpen(true)
+                            }}
+                            className="flex items-center gap-1 text-red-600 hover:underline"
                           >
                             <FaTrash /> حذف
                           </button>
@@ -162,7 +168,17 @@ export default function PostsTable() {
           </div>
         </div>
       </div>
+      {/*modal for deleting the cat*/}
+      <ConfirmModal
+        isOpen={isModalOpen}
+        message="آیا مطمئن هستید که می‌خواهید این پست را حذف کنید؟"
+        onConfirm={deletePost}
+        onCancel={() => {
+          setIsModalOpen(false)
+          setDeleteId(null)
+        }}
+      />
     </AdminLayout>
   );
-  
+
 }
