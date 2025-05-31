@@ -88,7 +88,7 @@ export default function ResizableImageComponent({ node, updateAttributes, select
         marginBottom: '1rem',
         width: 'auto',
       }}
-      onDoubleClick={(e) => {
+      onDoubleClick={(e :any) => {
         e.stopPropagation()
         setEditingMode(true)
       }}

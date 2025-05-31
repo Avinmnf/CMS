@@ -95,7 +95,7 @@ export default function PostsTable() {
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                       تاریخ
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
+                    <TableCell isHeader className="px-5 py-3 font-semibold text-pink-400 text-center border-r">
                       عملیات
                     </TableCell>
                   </TableRow>
