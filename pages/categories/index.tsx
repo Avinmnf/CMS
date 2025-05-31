@@ -74,6 +74,11 @@ export default function PostsTable() {
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto p-6">
+      <div>
+          <h1 className='text-2xl font-semibold text-gray-600'>
+            کتگوری
+          </h1>
+        </div>
         {/* دکمه افزودن پست */}
         <div className="flex justify-end mb-6">
           <button

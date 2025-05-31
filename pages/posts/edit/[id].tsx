@@ -11,7 +11,6 @@ export default function EditPost() {
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<string | null>(null)
 
-  // فیلدها
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
   const [seoTitle, setSeoTitle] = useState('')
@@ -25,40 +24,42 @@ export default function EditPost() {
   const [isFeature, setIsFeature] = useState(false)
   const [isImportant, setIsImportant] = useState(false)
   const [isDeleted, setIsDeleted] = useState(false)
+  const [statusDraft, setStatusDraft] = useState(false) // ✅ added
   const [categories, setCategory] = useState<Category[]>([]);
-  const [categoryId,setCategoryId]=useState('');
+  const [categoryId, setCategoryId] = useState('');
 
   interface Category {
     id: string;
     title: string;
   }
 
-
   useEffect(() => {
     if (!postId) return
     const fetchPost = async () => {
       const query = `
-        query {
-          post(where: { id: "${postId}" }) {
-            title
-            slug
-            seoTitle
-            description
-            seoDescription
-            imageUrl
-            imageAlt
-            canonical
-            content
-            isSlider
-            isFeature
-            isImportant
-            isDeleted
-            category {
-                id
-            }
+      query {
+        post(where: { id: "${postId}" }) {
+          title
+          slug
+          seoTitle
+          description
+          seoDescription
+          imageUrl
+          imageAlt
+          canonical
+          content
+          status
+          isSlider
+          isFeature
+          isImportant
+          isDeleted
+          category {
+            id
           }
         }
-      `
+      }
+    `;
+
 
       const res = await fetch('http://localhost:3000/api/graphql', {
         method: 'POST',
@@ -82,6 +83,7 @@ export default function EditPost() {
         setIsFeature(post.isFeature)
         setIsImportant(post.isImportant)
         setIsDeleted(post.isDeleted)
+        setStatusDraft(post.status === 'draft')
         setCategoryId(post.category?.id)
         setLoading(false)
       } else {
@@ -114,45 +116,52 @@ export default function EditPost() {
 
   const handleSubmit = async (e: any) => {
     e.preventDefault()
+  
+    const statusValue = statusDraft ? "draft" : "published";
+  
     const mutation = `
-  mutation UpdatePost {
-    updatePost(
-      where: { id: "${postId}" },
-      data: {  
-        title: "${title}",
-        slug: "${slug}",
-        seoTitle: "${seoTitle}",
-        description: "${description}",
-        seoDescription: "${seoDescription}",
-        imageUrl: "${imageUrl}",
-        imageAlt: "${imageAlt}",
-        canonical: "${canonical}",
-        content: ${JSON.stringify(content)},
-        isSlider: ${isSlider},
-        isFeature: ${isFeature},
-        isImportant: ${isImportant},
-        isDeleted: ${isDeleted},
-        category: {
-          connect: { id: "${categoryId}" }
+      mutation UpdatePost {
+        updatePost(
+          where: { id: "${postId}" },
+          data: {
+            title: "${title}",
+            slug: "${slug}",
+            seoTitle: "${seoTitle}",
+            description: "${description}",
+            seoDescription: "${seoDescription}",
+            imageUrl: "${imageUrl}",
+            imageAlt: "${imageAlt}",
+            canonical: "${canonical}",
+            content: """${content}""",
+            isSlider: ${isSlider},
+            isFeature: ${isFeature},
+            isImportant: ${isImportant},
+            isDeleted: ${isDeleted},
+            status: "${statusValue}",
+            category: {
+              connect: { id: "${categoryId}" }
+            }
+          }
+        ) {
+          id
+          title
+          status
+          category {
+            id
+            title
+          }
         }
       }
-    ) {
-      id
-      title
-      category {
-        id
-        title
-      }
-    }
-  }
-`;
+    `
+  
     const res = await fetch('http://localhost:3000/api/graphql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: mutation }),
     })
-
+  
     const json = await res.json()
+  
     if (json.data?.updatePost) {
       setStatus('✅ پست با موفقیت بروزرسانی شد!')
     } else {
@@ -160,6 +169,7 @@ export default function EditPost() {
       console.error(json.errors)
     }
   }
+  
 
   if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
 
@@ -204,7 +214,8 @@ export default function EditPost() {
               <label><input type="checkbox" checked={isSlider} onChange={e => setIsSlider(e.target.checked)} /> نمایش در اسلایدر</label><br />
               <label><input type="checkbox" checked={isFeature} onChange={e => setIsFeature(e.target.checked)} /> پست ویژه</label><br />
               <label><input type="checkbox" checked={isImportant} onChange={e => setIsImportant(e.target.checked)} /> پست مهم</label><br />
-              <label><input type="checkbox" checked={isDeleted} onChange={e => setIsDeleted(e.target.checked)} /> حذف شده</label>
+              <label><input type="checkbox" checked={isDeleted} onChange={e => setIsDeleted(e.target.checked)} /> حذف شده</label><br />
+              <label><input type="checkbox" checked={statusDraft} onChange={e => setStatusDraft(e.target.checked)} /> پیش نویس </label>
             </div>
 
             <div>
@@ -312,7 +323,4 @@ export default function EditPost() {
       </div>
     </AdminLayout>
   );
-
-
 }
-

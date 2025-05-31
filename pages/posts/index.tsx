@@ -19,6 +19,7 @@ type Post = {
   createdAt?: string
   imageUrl?: string
   imageAlt?: string
+  status?: string
 }
 
 export default function PostsTable() {
@@ -41,6 +42,8 @@ export default function PostsTable() {
               createdAt
               imageUrl
               imageAlt
+              imageAlt
+              status 
             }
           }
         `,
@@ -73,6 +76,11 @@ export default function PostsTable() {
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto p-6">
+        <div>
+          <h1 className='text-xl'>
+            پست ها
+          </h1>
+        </div>
         {/* دکمه افزودن پست */}
         <div className="flex justify-end mb-6">
           <button
@@ -83,13 +91,13 @@ export default function PostsTable() {
           </button>
         </div>
         {/* جدول پست‌ها */}
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+        <div className="overflow-hidden rounded-xl border  bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="max-w-full overflow-x-auto">
             <div className="min-w-[1102px]  ">
               <Table>
-                <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+                <TableHeader className="border-b  dark:border-white/[0.05]">
                   <TableRow>
-                    <TableCell isHeader className="px-5 py-4  text-gray-600 border-r border-gray-200 text-center">
+                    <TableCell isHeader className="px-5 py-4  text-gray-600  border-gray-200 text-center">
                       عنوان
                     </TableCell>
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
@@ -98,15 +106,19 @@ export default function PostsTable() {
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                       تاریخ
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-semibold text-pink-400 text-center border-r">
+
+                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                       عملیات
+                    </TableCell>
+                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
+                      وضعیت
                     </TableCell>
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
                   {posts.map((post) => (
                     <TableRow key={post.id}>
-                      <TableCell className="px-5 py-4 text-start">
+                      <TableCell className="px-5 py-4 text-start border">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 overflow-hidden rounded-full">
                             <Image
@@ -132,11 +144,11 @@ export default function PostsTable() {
                             : post.seoDescription
                           : '-'}
                       </TableCell>
-                      <TableCell className="px-5 py-4 text-start text-gray-500 border">
+                      <TableCell className="p-5 text-start text-gray-500 border">
                         {new Date(post.createdAt || '').toLocaleDateString('fa-IR')}
                       </TableCell>
-                      <TableCell className="px-5 py-4 text-start">
-                        <div className="flex items-center justify-between  gap-4">
+                      <TableCell className="px-5 py-4 text-start border">
+                        <div className="flex items-center justify-between gap-4 ">
                           <button
                             onClick={() => router.push(`/posts/view/${post.id}`)}
                             className="flex items-center gap-1 text-green-600 hover:underline "
@@ -159,6 +171,20 @@ export default function PostsTable() {
                             <FaTrash /> حذف
                           </button>
                         </div>
+                      </TableCell>
+                      <TableCell className={`text-sm text-center ${post.status === 'published'
+                        ? 'bg-green-200  text-green-950'
+                        : post.status === 'draft'
+                          ? 'bg-orange-100 text-yellow-800'
+                          : ' text-gray-600'
+                        }`}>
+                        <span>
+                          {post.status === 'published'
+                            ? 'منتشر شده'
+                            : post.status === 'draft'
+                              ? 'پیش‌نویس'
+                              : 'نامشخص'}
+                        </span>
                       </TableCell>
                     </TableRow>
                   ))}

@@ -16,19 +16,19 @@ export default function ConfirmModal({ isOpen, message, onConfirm, onCancel }: C
       onClick={onCancel}
     >
       <div
-        className="bg-violet-950 rounded p-20 text-white"
+        className="bg-blue-600 rounded p-15 text-white shadow"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="mb-4 text-center">{message}</p>
+        <p className="mb-10 text-center font-bold text-lg">{message}</p>
         <div className="flex justify-center gap-4">
           <button
-            className="px-4 py-2 bg-gray-300 rounded"
+            className="px-6 py-2 bg-gray-300 rounded"
             onClick={onCancel}
           >
             لغو
           </button>
           <button
-            className="px-4 py-2 bg-red-600 text-white rounded"
+            className="px-6 py-2 bg-red-600 text-white rounded"
             onClick={onConfirm}
           >
             حذف
