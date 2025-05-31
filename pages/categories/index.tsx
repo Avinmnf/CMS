@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "../../components/ui/table";
 import Image from "next/image";
+import ConfirmModal from '@/components/ui/ConfirmModal';
 
 type Post = {
   id: string
@@ -22,6 +23,8 @@ type Post = {
 
 export default function PostsTable() {
   const [posts, setPosts] = useState<Post[]>([])
+  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const router = useRouter()
 
   const fetchPosts = () => {
@@ -52,24 +55,23 @@ export default function PostsTable() {
     fetchPosts()
   }, [])
 
-  const deletePost = async (id: string) => {
-    const confirmed = window.confirm('آیا مطمئنی می‌خواهی این پست را حذف کنی؟')
-    if (!confirmed) return
+  const deletePost = async () => {
+    if (!deleteId) return
 
-    const res = await fetch(`/api/delete-category?id=${id}`, {
-      method: 'DELETE',
-    })
+    const res = await fetch(`/api/delete?id=${deleteId}&type=category`, { method: 'DELETE', credentials: 'include' })
 
     if (res.ok) {
-      alert('✅ با موفقیت حذف شد')
+      alert('✅ Post deleted')
       fetchPosts()
     } else {
-      alert('❌ حذف انجام نشد')
+      alert('❌ Failed to delete post')
     }
+
+    setIsModalOpen(false)
+    setDeleteId(null)
   }
 
   return (
-
     <AdminLayout>
       <div className="max-w-7xl mx-auto p-6">
         {/* دکمه افزودن پست */}
@@ -85,7 +87,7 @@ export default function PostsTable() {
         {/* جدول پست‌ها */}
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="max-w-full overflow-x-auto">
-            <div className="min-w-[1102px]  ">
+            <div className="min-w-[1102px]">
               <Table>
                 <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
                   <TableRow>
@@ -138,28 +140,30 @@ export default function PostsTable() {
                         {new Date(post.createdAt || '').toLocaleDateString('fa-IR')}
                       </TableCell>
                       <TableCell className="px-5 py-4 text-start">
-                        <div className="flex items-center justify-between  gap-4">
+                        <div className="flex items-center justify-between gap-4">
                           <button
                             onClick={() => router.push(`/categories/view/${post.id}`)}
-                            className="flex items-center gap-1 text-green-600 hover:underline "
+                            className="flex items-center gap-1 text-green-600 hover:underline"
                           >
                             <FaEye /> نمایش
                           </button>
                           <button
                             onClick={() => router.push(`/categories/edit/${post.id}`)}
-                            className="flex items-center justify-between gap-1 text-blue-600 hover:underline"
+                            className="flex items-center gap-1 text-blue-600 hover:underline"
                           >
                             <FaEdit /> ویرایش
                           </button>
                           <button
-                            onClick={() => deletePost(post.id)}
-                            className="flex items-center justify-between gap-1 text-red-600 hover:underline"
+                            onClick={() => {
+                              setDeleteId(post.id)
+                              setIsModalOpen(true)
+                            }}
+                            className="flex items-center gap-1 text-red-600 hover:underline"
                           >
                             <FaTrash /> حذف
                           </button>
                         </div>
                       </TableCell>
-
                     </TableRow>
                   ))}
                 </TableBody>
@@ -168,7 +172,17 @@ export default function PostsTable() {
           </div>
         </div>
       </div>
-    </AdminLayout>
-  );
 
+      {/*modal for deleting the cat*/}
+      <ConfirmModal
+        isOpen={isModalOpen}
+        message="آیا مطمئن هستید که می‌خواهید این پست را حذف کنید؟"
+        onConfirm={deletePost}
+        onCancel={() => {
+          setIsModalOpen(false)
+          setDeleteId(null)
+        }}
+      />
+    </AdminLayout>
+  )
 }
