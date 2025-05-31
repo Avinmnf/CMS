@@ -148,7 +148,7 @@ export default function PostsTable() {
                           </button>
                           <button
                             onClick={() => deletePost(post.id)}
-                            className="flex items-center justify-between gap-1 text-red-600 hover:underline"
+                            className="flex items-center justify-between gap-1 text-yellow-600 hover:underline"
                           >
                             <FaTrash /> حذف
                           </button>
