@@ -326,7 +326,7 @@ const AppSidebar: React.FC = () => {
           <div className="flex flex-col gap-4">
               <Link className="m-2" href="/">
                 <span
-                  className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
+                  className="text-black text-xl  font-shabnam relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
                   {isExpanded || isHovered || isMobileOpen ? (
                     "داشبورد"
                   ) : (
@@ -336,7 +336,7 @@ const AppSidebar: React.FC = () => {
               </Link>
               <Link className="m-2" href="/">
                 <span
-                  className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
+                  className="text-black text-xl  font-shabnam relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
 
                   {isExpanded || isHovered || isMobileOpen ? (
                     "سایر"
@@ -347,7 +347,7 @@ const AppSidebar: React.FC = () => {
               </Link>
               <Link className="m-2" href="/tag">
                 <span
-                  className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
+                  className="text-black relative text-xl  font-shabnam hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
 
                   {isExpanded || isHovered || isMobileOpen ? (
                     "تگ"
@@ -358,7 +358,7 @@ const AppSidebar: React.FC = () => {
               </Link>
               <Link className="m-2" href="/categories">
                 <span
-                  className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
+                  className="text-black text-xl  font-shabnam relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
 
                   {isExpanded || isHovered || isMobileOpen ? (
                     "کتگوری"
@@ -368,14 +368,16 @@ const AppSidebar: React.FC = () => {
                 </span>
               </Link>
               <Link className="m-2" href="/posts">
+              
                 <span
-                  className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
+                  className="text-black text-xl  font-shabnam relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
 
                   {isExpanded || isHovered || isMobileOpen ? (
                     "پست ها"
                   ) : (
                     <HorizontaLDots />
                   )}
+                  
                 </span>
               </Link>
           </div>

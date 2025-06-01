@@ -235,7 +235,7 @@ export default function EditPost() {
         </div>
 
         <div className="w-full md:w-1/4">
-          <div className="bg-white p-4 border rounded-lg shadow">
+          <div className="bg-gray-25 p-4 border rounded-lg shadow">
             <label className="block mb-2 font-semibold">تصویر شاخص</label>
 
             <input
@@ -284,21 +284,26 @@ export default function EditPost() {
               انتخاب تصویر
             </button>
             <div>
-              <Label className='mt-4'>Image ALT</Label>
+              <Label className='mt-4 font-semibold text-l'>توضیحات عکس</Label>
               <input type="text" value={imageAlt} onChange={e => setImageAlt(e.target.value)}
                 className="w-full p-2 rounded-md border border-gray-300" />
             </div>
 
             <div>
-              <Label className='mt-4'>Canonical</Label>
+              <Label className='mt-4 font-semibold text-l'>کنونیکال</Label>
               <input type="text" value={canonical} onChange={e => setCanonical(e.target.value)}
                 className="w-full  p-2 rounded-md border border-gray-300" />
             </div>
-            <div className="p-4 border rounded mt-12">
+            <div className="p-4 border rounded mt-12 bg-gray-50">
               <label className="block mb-2 font-semibold">کتگوری </label>
-              <label className="block mt-4 text-sm font-medium text-gray-700">دسته‌ بندی</label>
+
+               <label className="block  mt-4 mb-2 text-l font-semibold text-gray-700">زبان </label>
+              <select className="mt-1 p-2 border-2 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+                <option value="">فارسی</option>
+              </select>
+              <label className="block  mt-4 mb-2 text-l font-semibold text-gray-700">دسته‌ بندی</label>
               <select
-                className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
+                className="mt-1 p-2 border-2 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
                 defaultValue="" value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
               >
@@ -309,13 +314,10 @@ export default function EditPost() {
                   </option>
                 ))}
               </select>
-              <label className="block mt-4 text-sm font-medium text-gray-700">زبان </label>
-              <select className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
-                <option value="">فارسی</option>
-              </select>
-              <label className="block mt-4 text-sm font-medium text-gray-700">Subcategory</label>
-              <select className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
-                <option value="">select a category</option>
+             
+              <label className="block  mt-4 mb-2 text-l font-semibold text-gray-700">زیر مجموعه</label>
+              <select className="mt-1 p-2 border-2 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+                <option value="">یک کتگوری را انتخاب کنید</option>
               </select>
             </div>
           </div>

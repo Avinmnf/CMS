@@ -4,6 +4,7 @@ import AdminLayout from '../../../layout/AdminLayout'
 import TiptapEditor from '../../../components/form/editor'
 import Label from '@/components/form/Label'
 
+
 export default function EditPost() {
   const router = useRouter()
   const postId = router.query.id as string
@@ -18,7 +19,7 @@ export default function EditPost() {
   const [description, setDescription] = useState('')
   const [seoDescription, setSeoDescription] = useState('')
   const [imageUrl, setImageUrl] = useState('')
-  const [imageAlt, setImageAlt] = useState('')
+  const [imageAlt, setImageAlt] = useState('')  
   const [canonical, setCanonical] = useState('')
   const [content, setContent] = useState('')
 
@@ -71,7 +72,7 @@ export default function EditPost() {
     e.preventDefault()
     const mutation = `
       mutation {
-        updatePost(
+        updateCategory(
           where: { id: "${postId}" },
           data: {
             title: "${title}",
@@ -97,7 +98,7 @@ export default function EditPost() {
     })
 
     const json = await res.json()
-    if (json.data?.updatePost) {
+    if (json.data?.updateCategory) {
       setStatus('✅ پست با موفقیت بروزرسانی شد!')
     } else {
       setStatus('❌ خطا در بروزرسانی پست')
@@ -110,36 +111,36 @@ export default function EditPost() {
       <div className="flex flex-col md:flex-row gap-6 px-6 py-4 max-w-7xl mx-auto">
         <div className="w-full md:w-3/4">
           <form onSubmit={handleSubmit} className="space-y-6">
-            <h2 className="text-2xl font-bold mb-4">ویرایش دسته بندی</h2>
+            <h2 className="text-2xl font-shabnam mb-6 text-black">ویرایش دسته بندی</h2>
             <div>
-              <Label className='text-l font-semibold '>عنوان</Label>
+              <Label className='text-xl font-shabnam text-black'>عنوان</Label>
               <input type="text" value={title} onChange={e => setTitle(e.target.value)} required
                 className="w-full  mt-1 p-2 rounded-md border border-gray-300" />
             </div>
 
             <div>
-              <Label className='text-l font-semibold'>آدرس صفحه</Label>
+              <Label className='text-xl font-shabnam text-black'>آدرس صفحه</Label>
               <input type="text" value={slug} onChange={e => setSlug(e.target.value)} required
                 className="w-full  mt-1 p-2 rounded-md border border-gray-300" placeholder="آدرس صفحه" />
             </div>
 
             <div>
-              <Label className='text-l font-semibold'>عنوان سئو</Label>
+              <Label className='text-xl font-shabnam text-black'>عنوان سئو</Label>
               <input type="text" value={seoTitle} onChange={e => setSeoTitle(e.target.value)}
                 className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="عنوان سئو" />
             </div>
             <div>
-              <Label className='text-l font-semibold'>توضیحات</Label>
+              <Label className='text-xl font-shabnam text-black'>توضیحات</Label>
               <textarea value={description} onChange={e => setDescription(e.target.value)}
                 className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="توضیحات پست" />
             </div>
             <div>
-              <Label className='text-l font-semibold'>توضیحات متا</Label>
+              <Label className='text-xl font-shabnam text-black'>توضیحات متا</Label>
               <textarea value={seoDescription} onChange={e => setSeoDescription(e.target.value)}
                 className="w-full mt-1 p-2 text-sm rounded-md border border-gray-300" placeholder="توضیحات متا" />
             </div>
             <div>
-              <Label className='text-xl font-semibold'>محتوا</Label>
+              <Label className='text-xl font-shabnam text-black'>محتوا</Label>
               <TiptapEditor value={content} onChange={setContent} />
             </div>
             <div className="flex justify-center">
@@ -153,8 +154,8 @@ export default function EditPost() {
         </div>
 
         <div className="w-full md:w-1/4">
-          <div className="bg-white p-4 border rounded-lg shadow">
-            <label className="block mb-2 font-semibold">تصویر شاخص</label>
+          <div className="bg-gray-25 p-4 border rounded-lg shadow">
+            <label className="block mb-1 text-xl font-shabnam text-black">تصویر شاخص</label>
             <input
               id="thumbnailUpload"
               type="file"
@@ -169,7 +170,6 @@ export default function EditPost() {
                   method: 'POST',
                   body: formData,
                 });
-
                 const data = await res.json();
                 setImageUrl(data.url);
               }}
@@ -199,20 +199,20 @@ export default function EditPost() {
               انتخاب تصویر
             </button>
             <div>
-              <Label className='mt-4 text-m font-semibold '>توضیحات عکس</Label>
+              <Label className='mt-4 text-xl font-shabnam text-black'>توضیحات عکس</Label>
               <input type="text" value={imageAlt} onChange={e => setImageAlt(e.target.value)} placeholder='توضیحات عکس'
                 className="w-full p-2 rounded-md  text-sm border border-gray-300" />
             </div>
 
             <div>
-              <Label className='mt-4 text-l font-semibold'  >کنونیکال</Label>
+              <Label className='mt-4 text-xl font-shabnam text-black'>کنونیکال</Label>
               <input type="text" value={canonical} onChange={e => setCanonical(e.target.value)} placeholder='کنونیکال'
                 className="w-full  p-2 rounded-md border text-sm border-gray-300" />
             </div>
-            <div className="p-4 border rounded mt-12">
-              <label className="block mb-1 text-l mt-1 text-gray-800">زبان </label>
-              <select className="w-full border mt-2 text-sm border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">فارسی</option>
+            <div className="p-4 border rounded mt-12 bg-gray-50">
+              <label className="block  mt-4 mb-2 text-xl font-shabnam text-black">زبان </label>
+              <select className="mt-1 p-2 border-2 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+                <option value="" className='text-black'>فارسی</option>
               </select>
             </div>
           </div>

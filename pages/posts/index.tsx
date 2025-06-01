@@ -182,7 +182,7 @@ export default function PostsTable() {
                           {post.status === 'published'
                             ? 'منتشر شده'
                             : post.status === 'draft'
-                              ? 'پیش‌نویس'
+                              ? 'پیش‌ نویس'
                               : 'نامشخص'}
                         </span>
                       </TableCell>
