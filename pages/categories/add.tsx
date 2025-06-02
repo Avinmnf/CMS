@@ -71,10 +71,8 @@ export default function AddPost() {
     } else {
       setStatus('❌ خطا در ایجاد دسته بندی');
       console.error(json.errors);
-    }
-
+    } 
   };
-
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6">
@@ -137,7 +135,7 @@ export default function AddPost() {
         <div className="w-full md:w-1/4">
           <ComponentCard title="" >
             <label className="block mb-1 text-xl text-black font-shabnam">تصویر شاخص</label>
-            <div className="space-y-4 ">
+              <div className="space-y-4 ">
               <div style={{ marginBottom: '1rem' }}>
                 <label></label>
                 <input
@@ -190,9 +188,9 @@ export default function AddPost() {
                 className="w-full p-2 text-sm rounded-md border border-gray-300" />
             </div>
             <div className="p-4 border rounded mt-12 bg-gray-25">
-              <label className="block  mt-4 mb-2 text-xl text-black  font-shabnam text-gray-70">زبان </label>
-              <select className="mt-1 p-2 border-2 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
-                <option value="" className='text-black'>فارسی</option>
+              <label className="block  mt-4 mb-2 text-xl text-black  font-shabnam text-gray-70 ">زبان </label>
+              <select className="mt-1 p-2 border-2 block w-full bg-blue-100 rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+                <option value="" className='text-black '>فارسی</option>
               </select>
             </div>
           </ComponentCard>

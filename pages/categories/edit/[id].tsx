@@ -152,7 +152,6 @@ export default function EditPost() {
             {status && <p className="text-center text-green-600">{status}</p>}
           </form>
         </div>
-
         <div className="w-full md:w-1/4">
           <div className="bg-gray-25 p-4 border rounded-lg shadow">
             <label className="block mb-1 text-xl font-shabnam text-black">تصویر شاخص</label>
@@ -211,7 +210,7 @@ export default function EditPost() {
             </div>
             <div className="p-4 border rounded mt-12 bg-gray-50">
               <label className="block  mt-4 mb-2 text-xl font-shabnam text-black">زبان </label>
-              <select className="mt-1 p-2 border-2 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+              <select className="mt-1 p-2 border-2 block w-full bg-blue-100 rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
                 <option value="" className='text-black'>فارسی</option>
               </select>
             </div>

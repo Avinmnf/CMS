@@ -70,7 +70,7 @@ export default function PostsTable() {
     setIsModalOpen(false)
     setDeleteId(null)
   }
-
+  
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto p-6">
@@ -116,11 +116,11 @@ export default function PostsTable() {
                         <div className="flex items-center gap-3 ">
                           <div className="w-10 h-10 overflow-hidden rounded-full">
                             <Image
-                              width={60}
-                              height={60}
+                              width={48}
+                              height={48}
                               src={post.imageUrl || '/img'}
                               alt="Post"
-                              className="object-cover"
+                              className="object-cover w-12 h-12"
                             />
                           </div>
                           <div>

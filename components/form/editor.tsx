@@ -5,6 +5,8 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import TextAlign from '@tiptap/extension-text-align';
+import { TextSize } from '../extensions/TextStyle';
+
 
 import Heading from '@tiptap/extension-heading';
 import OrderedList from '@tiptap/extension-ordered-list';
@@ -33,7 +35,6 @@ const CustomHeading = Heading.extend({
     };
   },
 });
-
 const CustomBulletList = BulletList.extend({
   addAttributes() {
     return {
@@ -43,8 +44,6 @@ const CustomBulletList = BulletList.extend({
     };
   },
 });
-
-
 export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -54,6 +53,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
       OrderedList,
       ResizableImage,
       Underline,
+      TextSize,
+      
       Link.configure({ openOnClick: false }),
    
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -102,8 +103,6 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   
     input.click();
   };
-  
-
   const addHeading = (level: 1 | 2 | 3 | 4) => {
     editor?.chain().focus().toggleHeading({ level }).run();
   };
@@ -116,7 +115,6 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     // به عنوان مثال می‌توانید آن را در localStorage ذخیره کنید
     // localStorage.setItem("editorContent", htmlContent);
   };
-
   return (
       <div className="space-y-2">
         <div className="flex flex-wrap gap-1 bg-gray-100 p-2 rounded border text-gray-700">
@@ -147,16 +145,24 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
           />
           <ToolbarButton onClick={() => editor?.chain().focus().undo().run()} icon={<Undo size={16} />} />
           <ToolbarButton onClick={() => editor?.chain().focus().redo().run()} icon={<Redo size={16} />} />
-          
-          {/* دکمه ثبت */}
-          <ToolbarButton onClick={handleSave} icon={<Save size={16} />} />
+          <select
+            onChange={(e) => editor?.chain().focus().setTextSize(e.target.value).run()}
+            className="text-sm p-1 border rounded"
+            defaultValue=""
+            >
+            <option value="" disabled>اندازه فونت</option>
+            <option value="12px">12px</option>
+            <option value="14px">14px</option>
+            <option value="16px">16px</option>
+            <option value="18px">18px</option>
+            <option value="20px">20px</option>
+            <option value="24px">24px</option>
+          </select>
         </div>
-
         <EditorContent editor={editor} />
       </div>
   );
 }
-
 function ToolbarButton({ onClick, icon }: { onClick: () => void; icon: React.ReactNode }) {
   return (
     <button

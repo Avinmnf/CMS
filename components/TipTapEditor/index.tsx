@@ -30,7 +30,6 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
     },
   });
   
-
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content);
@@ -38,7 +37,6 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
   }, [content, editor]);
 
   if (!editor) return <div>در حال بارگذاری...</div>;
-
   return (
     <div className="border p-2 rounded min-h-[200px]">
       <EditorContent editor={editor} />
