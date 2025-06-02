@@ -55,6 +55,7 @@
     "react-dropzone": "^14.3.5",
     "react-hook-form": "^7.56.3",
     "react-icons": "^5.5.0",
+    "react-multi-date-picker": "^4.5.2",
     "simditor": "^2.3.28",
     "swiper": "^11.2.0",
     "tailwind-merge": "^2.6.0",

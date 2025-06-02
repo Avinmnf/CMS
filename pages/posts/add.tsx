@@ -5,7 +5,10 @@ import TiptapEditor from '../../components/form/editor';
 import ComponentCard from '../../components/common/ComponentCard';
 import Label from '../../components/form/Label';
 import Input from '../../components/form/input/InputField';
-
+import { Calendar } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
+import TimePicker from "react-multi-date-picker/plugins/time_picker";
 export default function AddPost() {
     const [title, setTitle] = useState('');
     const [slug, setSlug] = useState('');
@@ -29,7 +32,12 @@ export default function AddPost() {
     const [status, setStatus] = useState<string | null>(null);
     const [categoryId, setCategoryId] = useState('');
     const [categories, setCategory] = useState<Category[]>([]);
-    const [postStatus, setPostStatus] = useState('draft'); // ✅ status state
+    const [postStatus, setPostStatus] = useState('draft');
+    const [tags, setTags] = useState<string[]>([]);
+    const [tagInput, setTagInput] = useState('');
+    const [publishDate, setPublishDate] = useState<Date | null>(null);
+    const [showCalendar, setShowCalendar] = useState(false);
+
 
     interface Category {
         id: string;
@@ -56,79 +64,158 @@ export default function AddPost() {
             .catch((err) => console.error('Error loading posts:', err))
     }
 
+
+    const handleAddTag = () => {
+        const newTag = tagInput.trim();
+        if (newTag && !tags.includes(newTag)) {
+            setTags([...tags, newTag]);
+        }
+        setTagInput('');
+    };
+
     useEffect(() => {
         fetchCats()
     }, [])
 
     const handleSubmit = async () => {
-        const mutation = `
-      mutation {
-        createPost(
-          data: {
-            title: "${title}"
-            slug: "${slug}"
-            seoTitle: "${seoTitle}"
-            seoDescription: "${seoDescription}"
-            description: "${description}"
-            canonical: "${canonical}"
-            imageUrl: "${imageUrl}"
-            imageAlt: "${imageAlt}"
-            content: ${JSON.stringify(content)},
-            isSlider: ${isSlider}
-            isFeature: ${isFeature}
-            isImportant: ${isImportant}
-            isDeleted: ${isDeleted}
-            status: ${JSON.stringify(postStatus)}
-            category: { connect: { id: "${categoryId}" } }
-          }
-        ) {
-          id
-        }
-      }
-    `;
+        try {
+            // 1. گرفتن همه‌ی تگ‌های موجود
+            const allTagsQuery = `
+              query {
+                tags {
+                  id
+                  name
+                }
+              }
+            `;
+            const allTagsRes = await fetch('http://localhost:3000/api/graphql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: allTagsQuery }),
+            });
+            const allTagsJson = await allTagsRes.json();
+            const existingTags = allTagsJson.data.tags;
 
-        const res = await fetch('http://localhost:3000/api/graphql', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: mutation }),
-        });
+            // 2. جدا کردن تگ‌های جدید و قدیمی
+            const tagIdsToConnect: string[] = [];
+            const newTags: string[] = [];
 
-        const json = await res.json();
-        console.log(json);
-        if (json.data?.createPost) {
-            setStatus('✅ پست با موفقیت ایجاد شد!');
-        } else {
-            setStatus('❌ خطا در ایجاد پست');
-            console.error(json.errors);
+            tags.forEach((tagName) => {
+                const existing = existingTags.find((t: any) => t.name === tagName);
+                if (existing) {
+                    tagIdsToConnect.push(existing.id);
+                } else {
+                    newTags.push(tagName);
+                }
+            });
+            let newTagIds: string[] = [];
+            if (newTags.length > 0) {
+                const createTagsMutation = `
+                mutation {
+                  ${newTags.map((tag, index) => `
+                    createTag${index}: createTag(data: { name: "${tag}" }) {
+                      id
+                    }
+                  `).join('\n')}
+                }
+              `;
+                const createTagsRes = await fetch('http://localhost:3000/api/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: createTagsMutation }),
+                });
+
+                const createTagsJson = await createTagsRes.json();
+                if (createTagsJson.errors) {
+                    console.error('Error creating tags:', createTagsJson.errors);
+                    setStatus('❌ خطا در ایجاد تگ‌های جدید');
+                    return;
+                }
+
+                newTagIds = Object.values(createTagsJson.data).map((tag: any) => tag.id);
+            }
+
+            const allTagIds = [...tagIdsToConnect, ...newTagIds];
+
+
+            // 3. ایجاد پست با اتصال به تگ‌ها
+            const escapedContent = content.replace(/"/g, '\\"');
+            const escapedDescription = description.replace(/"/g, '\\"');
+            const escapedSeoDescription = seoDescription.replace(/"/g, '\\"');
+
+            const createPostMutation = `
+                mutation {
+                    createPost(
+                        data: {
+                            title: "${title}"
+                            slug: "${slug}"
+                            seoTitle: "${seoTitle}"
+                            seoDescription: "${escapedSeoDescription}"
+                            description: "${escapedDescription}"
+                            canonical: "${canonical}"
+                            imageUrl: "${imageUrl}"
+                            imageAlt: "${imageAlt}"
+                            content: "${escapedContent}"
+                            isSlider: ${isSlider}
+                            isFeature: ${isFeature}
+                            isImportant: ${isImportant}
+                            isDeleted: ${isDeleted}
+                            status: "${publishDate ? 'scheduled' : postStatus}"
+                            ${publishDate ? `publishDate: "${publishDate.toISOString()}"` : ''}
+                            ${categoryId ? `category: { connect: { id: "${categoryId}" } }` : ''}
+                            ${allTagIds.length > 0 ? `tags: { connect: [${allTagIds.map(id => `{ id: "${id}" }`).join(', ')}] }` : ''}
+                        }
+                    ) {
+                        id
+                    }
+                }
+            `;
+
+            const postRes = await fetch('http://localhost:3000/api/graphql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: createPostMutation }),
+            });
+
+            const postJson = await postRes.json();
+            if (postJson.data?.createPost) {
+                setStatus('✅ پست با موفقیت ایجاد شد!');
+            } else {
+                setStatus('❌ خطا در ایجاد پست');
+                console.error('GraphQL Errors:', postJson.errors);
+            }
+        } catch (error) {
+            setStatus('❌ خطا در ارتباط با سرور');
+            console.error('Network Error:', error);
         }
+
     };
-
 
     return (
         <AdminLayout>
             <div className="flex flex-col md:flex-row gap-6">
                 <div className="w-full md:w-3/4">
                     <ComponentCard title="افزودن پست جدید">
-                        <div className="space-y-6">
+                        <div className="space-y-6 ">
                             {/* unchanged fields */}
                             <div>
-                                <Label>عنوان</Label>
+                                <Label className='font-bold text-md'>عنوان</Label>
                                 <Input name="title" onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان" />
                             </div>
                             <div>
-                                <Label>آدرس صفحه</Label>
+                                <Label className='font-bold text-md'>آدرس صفحه</Label>
                                 <Input name="slug" onChange={(e) => setSlug(e.target.value)} type="text" placeholder="آدرس صفحه" />
                             </div>
                             <div>
-                                <Label>عنوان سئو</Label>
+                                <Label className='font-bold text-md'>عنوان سئو</Label>
                                 <Input type="text" onChange={(e) => setSeoTitle(e.target.value)} placeholder="عنوان سئو" />
                             </div>
                             <div>
-                                <Label>کنونیکال آدرس</Label>
+                                <Label className='font-bold text-md'>کنونیکال آدرس</Label>
                                 <Input type="text" onChange={(e) => setCanonical(e.target.value)} placeholder="کنونیکال آدرس" />
                             </div>
                             <div>
-                                <Label>توضیحات</Label>
+                                <Label className='font-bold text-md'>توضیحات</Label>
                                 <textarea
                                     placeholder="توضیحات پست"
                                     value={description}
@@ -137,41 +224,19 @@ export default function AddPost() {
                                 ></textarea>
                             </div>
                             <div>
-                                <Label>توضیحات سئو</Label>
+                                <Label className='font-bold text-md'>توضیحات سئو</Label>
                                 <textarea
                                     placeholder="توضیحات سئو"
                                     value={seoDescription}
                                     onChange={(e) => setSeoDescription(e.target.value)}
-                                    className="w-full mt-1 p-2 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
                                 ></textarea>
                             </div>
                             <div>
-                                <Label>
-                                    <div className="mt-4">
-                                        <label className="block font-medium mb-1">محتوا</label>
-                                        <TiptapEditor value={content} onChange={setContent} />
-                                    </div>
-                                </Label>
-                            </div>
 
-                            {/* ✅ Post status (draft/published) select */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">وضعیت پست</label>
-                                <select
-                                    value={postStatus}
-                                    onChange={(e) => setPostStatus(e.target.value)}
-                                    className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
-                                >
-                                    <option value="draft">پیشنویس</option>
-                                    <option value="published">منتشر شده</option>
-                                </select>
-                            </div>
-
-
-                            {/* switches */}
-                            <Label>
-                                <div className="mt-6 flex flex-wrap gap-6 items-center justify-between">
-                                    <div className="flex flex-col gap-4 ">
+                                {/* switches */}
+                                <Label className='p-10 mt-10 bg-gray-50 rounded-2xl'>
+                                    <div className="flex flex-row justify-around w-full">
                                         {[
                                             { label: 'اسلایدر', checked: isSlider, setter: setIsSlider },
                                             { label: 'ویژه', checked: isFeature, setter: setIsFeature },
@@ -191,67 +256,96 @@ export default function AddPost() {
                                             </label>
                                         ))}
                                     </div>
-                                </div>
-                                <Label className='flex flex-col items-center mt-6'>
-                                    <div className="flex justify-center items-center">
-                                        <button type="button" onClick={handleSubmit}
-                                            className="px-5 py-3 text-base font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
-                                            ذخیره پست
-                                        </button>
-                                    </div>
-                                    {status && <p className="mt-4 text-sm text-green-600">{status}</p>}
+
                                 </Label>
-                            </Label>
+                                <Label>
+                                    <div className="mt-6">
+                                        <label className="block font-bold text-md mb-1">محتوا</label>
+                                        <TiptapEditor value={content} onChange={setContent} />
+                                    </div>
+                                </Label>
+                            </div>
+
+                            <div className="mt-6">
+                                <Label className="font-bold text-lg">تگ‌ها</Label>
+                                <input
+                                    type="text"
+                                    value={tagInput}
+                                    onChange={(e) => setTagInput(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ',') {
+                                            e.preventDefault();
+                                            handleAddTag();
+                                        }
+                                    }}
+                                    placeholder="تگ را وارد کرده و Enter بزنید"
+                                    className="w-full p-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200"
+                                />
+                            </div>
+                            <div className="flex flex-wrap mt-2 gap-2">
+                                {tags.map((tag, index) => (
+                                    <span
+                                        key={index}
+                                        className="bg-blue-200  text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
+                                    >
+                                        {tag}
+                                        <button
+                                            type="button"
+                                            onClick={() => setTags(tags.filter((_, i) => i !== index))}
+                                            className="text-red-500 hover:text-red-700"
+                                        >
+                                            ×
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
                         </div>
+
                     </ComponentCard>
                 </div>
 
                 {/* Image + Category card — unchanged */}
                 <div className="w-full md:w-1/4">
-                    <ComponentCard title="تصویر شاخص">
-                        <div className="space-y-4">
-                            <div style={{ marginBottom: '1rem' }}>
-                                <label></label>
-                                <input id="thumbnailUpload" type="file" accept="image/*" className="hidden"
-                                    onChange={async (e) => {
-                                        const file = e.target.files?.[0];
-                                        if (!file) return;
-                                        const formData = new FormData();
-                                        formData.append('image', file);
-                                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
-                                        const data = await res.json();
-                                        setImageUrl(data.url);
-                                    }} />
-                                {imageUrl && (
-                                    <div className="relative mt-3">
-                                        <img src={imageUrl} alt="پیش‌ نمایش" className="rounded-md w-full" />
-                                        <button type="button" onClick={() => setImageUrl('')}
-                                            className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                                            title="حذف تصویر">
-                                            &times;
-                                        </button>
-                                    </div>
-                                )}
-                                <button type="button"
-                                    onClick={() => document.getElementById('thumbnailUpload')?.click()}
-                                    className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-                                    انتخاب تصویر
-                                </button>
+                    <div>
+                        <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
+                            <p className='font-semibold'>تصویر شاخص</p>
+                            <input id="thumbnailUpload" type="file" accept="image/*" className="hidden"
+                                onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    const formData = new FormData();
+                                    formData.append('image', file);
+                                    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                                    const data = await res.json();
+                                    setImageUrl(data.url);
+                                }} />
+                            {imageUrl && (
+                                <div className="relative mt-3">
+                                    <img src={imageUrl} alt="پیش‌ نمایش" className="rounded-md w-full" />
+                                    <button type="button" onClick={() => setImageUrl('')}
+                                        className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
+                                        title="حذف تصویر">
+                                        &times;
+                                    </button>
+                                </div>
+                            )}
+                            <button type="button"
+                                onClick={() => document.getElementById('thumbnailUpload')?.click()}
+                                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                                انتخاب تصویر
+                            </button>
+                            <div>
+                                <Label className='mt-4'>توضیح تصویر</Label>
+                                <input type="text" onChange={(e) => setImageAlt(e.target.value)}
+                                    className="w-full p-2 rounded-md border border-gray-300 text-sm" />
                             </div>
                         </div>
-
-                        <div>
-                            <Label className='mt-4'>Image ALT</Label>
-                            <input type="text" onChange={(e) => setImageAlt(e.target.value)} placeholder='image alt'
-                                className="w-full p-2 rounded-md border border-gray-300" />
-                        </div>
-
-                        <div className="p-4 border rounded mt-12">
+                        <div className="p-4 border rounded-2xl border-gray-200 shadow mt-8">
                             <label className="block mb-2 font-semibold">کتگوری </label>
                             <label className="block mt-4 text-sm font-medium text-gray-700">دسته‌ بندی</label>
-                            <select className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
+                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100"
                                 defaultValue="" onChange={(e) => setCategoryId(e.target.value)}>
-                                <option value="">انتخاب دسته‌ بندی</option>
+                                <option className='h-12' value="">انتخاب دسته‌ بندی</option>
                                 {categories.map((category: { id: string; title: string }) => (
                                     <option key={category.id} value={category.id}>
                                         {category.title}
@@ -259,17 +353,130 @@ export default function AddPost() {
                                 ))}
                             </select>
                             <label className="block mt-4 text-sm font-medium text-gray-700">زبان </label>
-                            <select className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
                                 <option value="">فارسی</option>
                             </select>
                             <label className="block mt-4 text-sm font-medium text-gray-700">Subcategory</label>
-                            <select className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
                                 <option>select a category</option>
                             </select>
                         </div>
-                    </ComponentCard>
+                        {/* Post status (draft/published/scheduled) select */}
+                        <div className="p-4 border rounded-2xl border-gray-200 shadow mt-8">
+                            <div className="relative">
+                                <label className="block font-semibold">زمان انتشار</label>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCalendar(!showCalendar)}
+                                    className="w-full p-2 border border-gray-300 rounded-md text-right"
+                                >
+                                    {publishDate ?
+                                        new Date(publishDate).toLocaleString('fa-IR') :
+                                        'انتخاب تاریخ انتشار'}
+                                </button>
+
+                                {showCalendar && (
+                                    <div className="absolute top-25 z-10 mt-1 bg-white shadow-lg rounded-md">
+                                        <Calendar
+                                            value={publishDate}
+                                            onChange={(date: any) => {
+                                                if (date) {
+                                                    const selectedDate = new Date(date);
+                                                    setPublishDate(selectedDate);
+                                                    setShowCalendar(false);
+                                                    // Automatically set status to 'scheduled' when a date is selected
+                                                    setPostStatus('scheduled');
+                                                }
+                                            }}
+                                            calendar={persian}
+                                            locale={persian_fa}
+                                            format="YYYY/MM/DD HH:mm"
+                                            plugins={[
+                                                <TimePicker position="bottom" />
+                                            ]}
+                                            minDate={new Date()}
+                                            className="rmdp-rtl bg-white"
+                                        />
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setPublishDate(null);
+                                                setShowCalendar(false);
+                                                // Reset status to draft when removing schedule
+                                                setPostStatus('draft');
+                                            }}
+                                            className="w-full p-2 text-red-600 hover:bg-gray-100"
+                                        >
+                                            حذف زمان‌بندی
+                                        </button>
+                                    </div>
+                                )}
+                                {publishDate && (
+                                    <p className="mt-2 text-sm text-gray-600">
+                                        زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className='flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow'>
+                            <div className="flex items-center gap-4">
+                                <label className="flex items-center gap-2 cursor-pointer select-none">
+                                    <input
+                                        type="radio"
+                                        name="postStatus"
+                                        checked={postStatus === 'draft'}
+                                        onChange={() => {
+                                            setPostStatus('draft');
+                                            setPublishDate(null); // Clear publish date if switching to draft
+                                        }}
+                                        className="peer hidden"
+                                    />
+                                    <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                                        {postStatus === 'draft' && (
+                                            <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                                        )}
+                                    </span>
+                                    <span className="text-gray-700 text-base">پیش نویس</span>
+                                </label>
+
+                                <label className="flex items-center gap-2 cursor-pointer select-none">
+                                    <input
+                                        type="radio"
+                                        name="postStatus"
+                                        checked={postStatus === 'published'}
+                                        onChange={() => {
+                                            setPostStatus('published');
+                                            setPublishDate(null); // Clear publish date if switching to published
+                                        }}
+                                        className="peer hidden"
+                                    />
+                                    <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                                        {postStatus === 'published' && (
+                                            <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                                        )}
+                                    </span>
+                                    <span className="text-gray-700 text-base">منتشر شده</span>
+                                </label>
+                            </div>
+
+                            <div className="flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={handleSubmit}
+                                    className="px-5 py-3 text-base font-medium text-white bg-blue-900 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"
+                                >
+                                    ذخیره پست
+                                </button>
+                            </div>
+                            {status && <p className="mt-4 text-sm text-green-600 text-center">{status}</p>}
+                        </div>
+
+
+                    </div>
                 </div>
             </div>
-        </AdminLayout>
+        </AdminLayout >
     );
 }
