@@ -5,7 +5,7 @@ console.log('AppSidebar =', AppSidebar);
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     return (
         <div className="min-h-screen xl:flex">
-            <div className="w-1/5">
+            <div className="w-2/12">
                 {/* Sidebar and Backdrop */}
                 <AppSidebar />
                 <Backdrop />

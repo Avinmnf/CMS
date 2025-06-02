@@ -279,9 +279,9 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 right-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-l border-gray-200 
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 p-2 right-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-l border-gray-200 
         ${isExpanded || isMobileOpen
-          ? "w-[290px]"
+          ? "w-[250px]"
           : isHovered
             ? "w-[290px]"
             : "w-[90px]"
@@ -329,28 +329,6 @@ const AppSidebar: React.FC = () => {
                   className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
                   {isExpanded || isHovered || isMobileOpen ? (
                     "داشبورد"
-                  ) : (
-                    <HorizontaLDots />
-                  )}
-                </span>
-              </Link>
-              <Link className="m-2" href="/">
-                <span
-                  className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
-
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    "سایر"
-                  ) : (
-                    <HorizontaLDots />
-                  )}
-                </span>
-              </Link>
-              <Link className="m-2" href="/tag">
-                <span
-                  className="text-gray-800 relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
-
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    "تگ"
                   ) : (
                     <HorizontaLDots />
                   )}

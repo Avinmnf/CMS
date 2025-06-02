@@ -16,7 +16,7 @@ export default function ConfirmModal({ isOpen, message, onConfirm, onCancel }: C
       onClick={onCancel}
     >
       <div
-        className="bg-blue-600 rounded p-15 text-white shadow"
+        className="bg-violet-100 rounded p-15 shadow border text-black"
         onClick={(e) => e.stopPropagation()}
       >
         <p className="mb-10 text-center font-bold text-lg">{message}</p>

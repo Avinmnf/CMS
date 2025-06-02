@@ -15,11 +15,11 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 type Post = {
   id: string
   title: string
-  seoDescription?: string
+  seoDescription?: string | null
   createdAt?: string
-  imageUrl?: string
-  imageAlt?: string
-  status?: string
+  imageUrl?: string | null
+  imageAlt?: string | null
+  status?: 'draft' | 'published' | 'scheduled' | null
 }
 
 export default function PostsTable() {
@@ -42,7 +42,6 @@ export default function PostsTable() {
               createdAt
               imageUrl
               imageAlt
-              imageAlt
               status 
             }
           }
@@ -61,27 +60,48 @@ export default function PostsTable() {
   const deletePost = async () => {
     if (!deleteId) return
 
-    const res = await fetch(`/api/delete?id=${deleteId}&type=post`, { method: 'DELETE', credentials: 'include' })
+    try {
+      const res = await fetch('http://localhost:3000/api/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: `
+            mutation DeletePost($id: ID!) {
+              deletePost(where: { id: $id }) {
+                id
+              }
+            }
+          `,
+          variables: {
+            id: deleteId
+          }
+        }),
+      })
 
-    if (res.ok) {
-      alert('✅ Post deleted')
+      const result = await res.json()
+      if (result.errors) {
+        throw new Error(result.errors[0].message)
+      }
+
+      alert('✅ Post deleted successfully')
       fetchPosts()
-    } else {
+    } catch (error) {
+      console.error('Delete error:', error)
       alert('❌ Failed to delete post')
+    } finally {
+      setIsModalOpen(false)
+      setDeleteId(null)
     }
-
-    setIsModalOpen(false)
-    setDeleteId(null)
   }
+
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto p-6">
         <div>
-          <h1 className='text-xl'>
-            پست ها
-          </h1>
+          <h1 className='text-xl'>پست ها</h1>
         </div>
-        {/* دکمه افزودن پست */}
+        
+        {/* Add Post Button */}
         <div className="flex justify-end mb-6">
           <button
             onClick={() => router.push('/posts/add')}
@@ -90,14 +110,15 @@ export default function PostsTable() {
             <FaPlus /> افزودن پست جدید
           </button>
         </div>
-        {/* جدول پست‌ها */}
-        <div className="overflow-hidden rounded-xl border  bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+        
+        {/* Posts Table */}
+        <div className="overflow-hidden rounded-xl border bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="max-w-full overflow-x-auto">
-            <div className="min-w-[1102px]  ">
+            <div className="min-w-[1102px]">
               <Table>
-                <TableHeader className="border-b  dark:border-white/[0.05]">
+                <TableHeader className="border-b dark:border-white/[0.05]">
                   <TableRow>
-                    <TableCell isHeader className="px-5 py-4  text-gray-600  border-gray-200 text-center">
+                    <TableCell isHeader className="px-5 py-4 text-gray-600 border-gray-200 text-center">
                       عنوان
                     </TableCell>
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
@@ -106,7 +127,6 @@ export default function PostsTable() {
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                       تاریخ
                     </TableCell>
-
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                       عملیات
                     </TableCell>
@@ -120,13 +140,16 @@ export default function PostsTable() {
                     <TableRow key={post.id}>
                       <TableCell className="px-5 py-4 text-start border">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 overflow-hidden rounded-full">
+                          <div className="w-10 h-10 overflow-hidden rounded-full bg-gray-100">
                             <Image
                               width={40}
                               height={40}
                               src={post.imageUrl || '/noimage.jpg'}
-                              alt="Post"
-                              className="object-cover"
+                              alt={post.imageAlt || 'Post image'}
+                              className="object-cover w-full h-full"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = '/noimage.jpg'
+                              }}
                             />
                           </div>
                           <div>
@@ -145,13 +168,13 @@ export default function PostsTable() {
                           : '-'}
                       </TableCell>
                       <TableCell className="p-5 text-start text-gray-500 border">
-                        {new Date(post.createdAt || '').toLocaleDateString('fa-IR')}
+                        {post.createdAt ? new Date(post.createdAt).toLocaleDateString('fa-IR') : '-'}
                       </TableCell>
                       <TableCell className="px-5 py-4 text-start border">
-                        <div className="flex items-center justify-between gap-4 ">
+                        <div className="flex items-center justify-between gap-4">
                           <button
                             onClick={() => router.push(`/posts/view/${post.id}`)}
-                            className="flex items-center gap-1 text-green-600 hover:underline "
+                            className="flex items-center gap-1 text-green-600 hover:underline"
                           >
                             <FaEye /> نمایش
                           </button>
@@ -172,18 +195,23 @@ export default function PostsTable() {
                           </button>
                         </div>
                       </TableCell>
-                      <TableCell className={`text-sm text-center ${post.status === 'published'
-                        ? 'bg-green-200  text-green-950'
-                        : post.status === 'draft'
-                          ? 'bg-orange-100 text-yellow-800'
-                          : ' text-gray-600'
-                        }`}>
+                      <TableCell className={`text-sm text-center ${
+                        post.status === 'published'
+                          ? 'bg-green-50 text-green-950'
+                          : post.status === 'draft'
+                            ? 'bg-orange-100 text-yellow-800'
+                            : post.status === 'scheduled'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-gray-100 text-gray-600'
+                      }`}>
                         <span>
                           {post.status === 'published'
                             ? 'منتشر شده'
                             : post.status === 'draft'
                               ? 'پیش‌نویس'
-                              : 'نامشخص'}
+                              : post.status === 'scheduled'
+                                ? 'زمان بندی شده'
+                                : 'نامشخص'}
                         </span>
                       </TableCell>
                     </TableRow>
@@ -194,7 +222,8 @@ export default function PostsTable() {
           </div>
         </div>
       </div>
-      {/*modal for deleting the cat*/}
+      
+      {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={isModalOpen}
         message="آیا مطمئن هستید که می‌خواهید این پست را حذف کنید؟"
@@ -206,5 +235,4 @@ export default function PostsTable() {
       />
     </AdminLayout>
   );
-
 }
