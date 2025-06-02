@@ -442,7 +442,7 @@ export default function EditPost() {
             </div>
 
             <div>
-              <Label className='mt-4'>Canonical</Label>
+              <Label className='mt-4 font-semibold text-l'>کنونیکال</Label>
               <input type="text" value={canonical} onChange={e => setCanonical(e.target.value)}
                 className="w-full  p-2 rounded-md border border-gray-300" />
             </div>

@@ -66,12 +66,13 @@ export default function AddPost() {
     });
 
     const json = await res.json();
-    if (json.data?.createPost) {
+    if (json.data?.createCategory) {
       setStatus('✅ دسته بندی با موفقیت ایجاد شد!');
     } else {
-      setStatus('❌ خطا در ایجاد پست');
+      setStatus('❌ خطا در ایجاد دسته بندی');
       console.error(json.errors);
     }
+
   };
 
   return (
@@ -79,46 +80,46 @@ export default function AddPost() {
       <div className="flex flex-col md:flex-row gap-6">
         <div className="w-full md:w-3/4">
           <ComponentCard title="">
-            <label className='block  text-xl font-semibold'>افزودن پست جدید</label>
+            <label className='block  text-xl  font-shabnam mb-6 text-black'>افزودن دسته بندی جدید</label>
             <div className="space-y-6">
               <div>
-                <Label className='text-l font-semibold'>عنوان</Label>
+                <Label className='text-xl text-black font-shabnam'>عنوان</Label>
                 <Input name="title" onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان"  />
               </div>
               <div>
-                <Label className='text-l font-semibold'>آدرس صفحه</Label>
+                <Label className='text-xl text-black font-shabnam'>آدرس صفحه</Label>
                 <Input name="slug" onChange={(e) => setSlug(e.target.value)} type="text" placeholder="آدرس صفحه" />
               </div>
               <div>
-                <Label className='text-l font-semibold'>عنوان سئو</Label>
+                <Label className='text-xl text-black font-shabnam'>عنوان سئو</Label>
                 <Input type="text" onChange={(e) => setSeoTitle(e.target.value)} placeholder="عنوان سئو" />
               </div>
               <div>
-                <Label className='text-l font-semibold'>کنونیکال آدرس</Label>
+                <Label className='text-xl text-black font-shabnam'>کنونیکال آدرس</Label>
                 <Input type="text" onChange={(e) => setCanonical(e.target.value)} placeholder="کنونیکال آدرس" />
               </div>
               <div>
-                <Label className='text-l font-semibold'> توضیحات پست</Label>
+                <Label className='text-xl text-black font-shabnam'> توضیحات پست</Label>
                 <textarea
                   placeholder="توضیحات پست"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full mt-1 p-2 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full mt-1 p-3 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 ></textarea>
               </div>
               <div>
-                <Label className='text-l font-semibold'>توضیحات سئو</Label>
+                <Label className='text-xl text-black  font-shabnam'>توضیحات سئو</Label>
                 <textarea
                   placeholder="توضیحات سئو"
                   value={seoDescription}
                   onChange={(e) => setSeoDescription(e.target.value)}
-                  className="w-full mt-1 p-2 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full mt-1 p-3 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 ></textarea>
               </div>
               <div>
                 <Label>
                   <div className="mt-4">
-                    <label className="block  mb-1 text-xl font-semibold">محتوا</label>
+                    <label className="block  mb-1 text-xl text-black font-shabnam">محتوا</label>
                     <TiptapEditor value={content} onChange={setContent} />
                   </div>
                 </Label>
@@ -126,7 +127,7 @@ export default function AddPost() {
               <Label className='flex flex-col items-center mt-6'>
                 <div className="flex justify-center items-center">
                   <button type="button"
-                    onClick={handleSubmit} className="px-5 py-3 text-base font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">ذخیره پست</button>
+                    onClick={handleSubmit} className="px-5 py-3 text-base font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">ذخیره دسته بندی</button>
                 </div>
                 {status && <p className="mt-4 text-sm text-green-600">{status}</p>}
               </Label>
@@ -134,8 +135,8 @@ export default function AddPost() {
           </ComponentCard>
         </div>
         <div className="w-full md:w-1/4">
-          <ComponentCard title="">
-            <label className="block mb-2 font-semibold">تصویر شاخص</label>
+          <ComponentCard title="" >
+            <label className="block mb-1 text-xl text-black font-shabnam">تصویر شاخص</label>
             <div className="space-y-4 ">
               <div style={{ marginBottom: '1rem' }}>
                 <label></label>
@@ -184,14 +185,14 @@ export default function AddPost() {
               </div>
             </div>
             <div>
-              <Label className='mt-4 text-l font-semibold'>توضیحات عکس</Label>
+              <Label className='mt-4 text-xl text-black  font-shabnam'>توضیحات عکس</Label>
               <input type="text" onChange={(e) => setImageAlt(e.target.value)} placeholder='توضیحات عکس'
                 className="w-full p-2 text-sm rounded-md border border-gray-300" />
             </div>
-            <div className="p-4 border rounded mt-12">
-              <label className="block mb-1 text-l mt-1 text-gray-800">زبان </label>
-              <select className="w-full border mt-2 border-gray-300 rounded-md text-sm p-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">فارسی</option>
+            <div className="p-4 border rounded mt-12 bg-gray-25">
+              <label className="block  mt-4 mb-2 text-xl text-black  font-shabnam text-gray-70">زبان </label>
+              <select className="mt-1 p-2 border-2 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
+                <option value="" className='text-black'>فارسی</option>
               </select>
             </div>
           </ComponentCard>

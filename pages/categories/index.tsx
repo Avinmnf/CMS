@@ -75,8 +75,8 @@ export default function PostsTable() {
     <AdminLayout>
       <div className="max-w-7xl mx-auto p-6">
       <div>
-          <h1 className='text-2xl font-semibold text-gray-600'>
-            کتگوری
+          <h1 className='text-2xl font-shabnam text-black'>
+            دسته بندی
           </h1>
         </div>
         {/* دکمه افزودن پست */}
@@ -88,39 +88,37 @@ export default function PostsTable() {
             <FaPlus /> افزودن دسته بندی جدید
           </button>
         </div>
-
         {/* جدول پست‌ها */}
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+        <div className="overflow-hidden rounded-xl border border-gray-300 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="max-w-full overflow-x-auto">
             <div className="min-w-[1102px]">
               <Table>
-                <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+                <TableHeader className="border-b border-gray-200 dark:border-white/[0.05]">
                   <TableRow>
-                    <TableCell isHeader className="px-5 py-4  text-gray-600 border-r border-gray-200 text-center">
+                    <TableCell isHeader className="px-5 py-4 font-shabnam text-lg  text-black border-r border-gray-200 text-center">
                       عنوان
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3  font-semibold text-gray-500 text-center border-r">
+                    <TableCell isHeader className="px-5 py-3  font-shabnam text-lg  text-black text-center border-r">
                       توضیحات
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3  font-semibold text-gray-500 text-center border-r">
+                    <TableCell isHeader className="px-5 py-3  font-shabnam text-lg  text-black text-center border-r">
                       تاریخ
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3  font-semibold text-gray-500 text-center border-r">
+                    <TableCell isHeader className="px-5 py-3  font-shabnam text-lg text-black text-center border-r">
                       عملیات
                     </TableCell>
                   </TableRow>
                 </TableHeader>
-
-                <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+                <TableBody className="divide-y  divide-gray-200 dark:divide-white/[0.05]">
                   {posts.map((post) => (
                     <TableRow key={post.id}>
-                      <TableCell className="px-5 py-4 text-start">
-                        <div className="flex items-center gap-3">
+                      <TableCell className="px-5 py-4 text-center ">
+                        <div className="flex items-center gap-3 ">
                           <div className="w-10 h-10 overflow-hidden rounded-full">
                             <Image
-                              width={40}
-                              height={40}
-                              src={post.imageUrl || '/noimage.jpg'}
+                              width={60}
+                              height={60}
+                              src={post.imageUrl || '/img'}
                               alt="Post"
                               className="object-cover"
                             />
@@ -132,20 +130,18 @@ export default function PostsTable() {
                           </div>
                         </div>
                       </TableCell>
-
-                      <TableCell className="px-5 py-4 text-start text-gray-600 border">
+                      <TableCell className="px-5 py-4 text-center text-gray-600 border">
                         {post.seoDescription
                           ? post.seoDescription.length > 80
                             ? post.seoDescription.slice(0, 80) + '...'
                             : post.seoDescription
                           : '-'}
                       </TableCell>
-
-                      <TableCell className="px-5 py-4 text-start text-gray-500 border">
+                      <TableCell className="px-5 py-4  text-gray-500 border items-center text-center">
                         {new Date(post.createdAt || '').toLocaleDateString('fa-IR')}
                       </TableCell>
-                      <TableCell className="px-5 py-4 text-start">
-                        <div className="flex items-center justify-between gap-4">
+                      <TableCell className="px-4 py-2 text-center">
+                        <div className="flex items-center justify-between">
                           <button
                             onClick={() => router.push(`/categories/view/${post.id}`)}
                             className="flex items-center gap-1 text-green-600 hover:underline"
@@ -154,7 +150,7 @@ export default function PostsTable() {
                           </button>
                           <button
                             onClick={() => router.push(`/categories/edit/${post.id}`)}
-                            className="flex items-center gap-1 text-blue-600 hover:underline"
+                            className="flex items-center  gap-1 text-blue-600 hover:underline"
                           >
                             <FaEdit /> ویرایش
                           </button>
@@ -181,7 +177,7 @@ export default function PostsTable() {
       {/*modal for deleting the cat*/}
       <ConfirmModal
         isOpen={isModalOpen}
-        message="آیا مطمئن هستید که می‌خواهید این پست را حذف کنید؟"
+        message="آیا مطمئن هستید که می‌ خواهید این پست را حذف کنید؟"
         onConfirm={deletePost}
         onCancel={() => {
           setIsModalOpen(false)

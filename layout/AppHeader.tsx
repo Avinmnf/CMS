@@ -78,7 +78,7 @@ const AppHeader: React.FC = () => {
                   fill="currentColor"
                 />
               </svg>
-            )}
+            )}  
             {/* Cross Icon */}
           </button>
 
