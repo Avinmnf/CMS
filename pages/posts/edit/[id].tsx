@@ -40,6 +40,7 @@ export default function EditPost() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [allowScheduling, setAllowScheduling] = useState(true);
   const [postStatus, setPostStatus] = useState('draft');
+  const [tempDate, setTempDate] = useState<Date | null>(publishDate);
 
 
   interface Category {
@@ -274,6 +275,13 @@ export default function EditPost() {
       setStatus('❌ خطای غیرمنتظره‌ای رخ داد');
     }
   };
+  const handleConfirm = () => {
+    if (tempDate && !isPastDate(tempDate)) {
+      setPublishDate(tempDate);
+      setPostStatus('scheduled');
+    }
+    setShowCalendar(false);
+  };
   const handleStatusChange = (isDraft: boolean) => {
     setStatusDraft(isDraft);
     if (!isDraft) {
@@ -364,7 +372,7 @@ export default function EditPost() {
                 }}
                 placeholder="تگ را وارد کرده و Enter بزنید"
                 className="w-full p-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200"
-                />
+              />
             </div>
 
             <div className="flex flex-wrap mt-2 gap-2">
@@ -372,7 +380,7 @@ export default function EditPost() {
                 <span
                   key={index}
                   className="bg-blue-200  text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
-                  >
+                >
                   {tag}
                   <button
                     type="button"
@@ -496,33 +504,33 @@ export default function EditPost() {
                   {showCalendar && allowScheduling && (
                     <div className="absolute top-20 z-10 mt-1 bg-white shadow-lg rounded-md">
                       <Calendar
-                        value={publishDate}
-                        onChange={(date: any) => {
-                          const selectedDate = date ? new Date(date) : null;
-                          if (selectedDate && !isPastDate(selectedDate)) {
-                            setPublishDate(selectedDate);
-                            setShowCalendar(false);
-                            setPostStatus('scheduled');
-                          }
-                        }}
+                        value={tempDate}
+                        onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
                         calendar={persian}
                         locale={persian_fa}
                         format="YYYY/MM/DD HH:mm"
-                        plugins={[
-                          <TimePicker position="bottom" />
-                        ]}
-                        minDate={new Date()} // disabling the past dates
+                        plugins={[<TimePicker position="bottom" />]}
+                        minDate={new Date()} // جلوگیری از تاریخ گذشته
                       />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPublishDate(null);
-                          setShowCalendar(false);
-                        }}
-                        className="w-full p-2 text-red-600 hover:bg-gray-100"
-                      >
-                        حذف زمان‌بندی
-                      </button>
+                      <div className="flex border-t divide-x">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPublishDate(null);
+                            setShowCalendar(false);
+                          }}
+                          className="w-1/2 p-2 text-red-600 hover:bg-gray-100"
+                        >
+                          حذف زمان‌بندی
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirm}
+                          className="w-1/2 p-2 text-green-600 hover:bg-gray-100"
+                        >
+                          تأیید
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -537,67 +545,67 @@ export default function EditPost() {
 
 
           <div className='flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow'>
-                            <div className="flex items-center gap-4">
-                                <label className="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                        type="radio"
-                                        name="postStatus"
-                                        checked={postStatus === 'draft'}
-                                        onChange={() => {
-                                            setPostStatus('draft');
-                                            setPublishDate(null); // Clear publish date if switching to draft
-                                        }}
-                                        className="peer hidden"
-                                    />
-                                    <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                                        {postStatus === 'draft' && (
-                                            <span className="w-3 h-3 rounded-full bg-blue-600"></span>
-                                        )}
-                                    </span>
-                                    <span className="text-gray-700 text-base">پیش نویس</span>
-                                </label>
-
-                                <label className="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                        type="radio"
-                                        name="postStatus"
-                                        checked={postStatus === 'published'}
-                                        onChange={() => {
-                                            setPostStatus('published');
-                                            setPublishDate(null); // Clear publish date if switching to published
-                                        }}
-                                        className="peer hidden"
-                                    />
-                                    <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                                        {postStatus === 'published' && (
-                                            <span className="w-3 h-3 rounded-full bg-blue-600"></span>
-                                        )}
-                                    </span>
-                                    <span className="text-gray-700 text-base">منتشر شده</span>
-                                </label>
-                            </div>
-
-                            <div className="flex justify-end">
-                                <button
-                                    type="button"
-                                    onClick={handleSubmit}
-                                    className="px-5 py-3 text-base font-medium text-white bg-blue-900 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"
-                                >
-                                    ذخیره پست
-                                </button>
-                            </div>
-                            {status && <p className="mt-4 text-sm text-green-600 text-center">{status}</p>}
-              {showMessage && (
-                <MessageModal
-                  message={status || ''}
-                  onClose={() => {
-                    setShowMessage(false);
-                    setStatus(null);
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="radio"
+                  name="postStatus"
+                  checked={postStatus === 'draft'}
+                  onChange={() => {
+                    setPostStatus('draft');
+                    setPublishDate(null); // Clear publish date if switching to draft
                   }}
+                  className="peer hidden"
                 />
-              )}
+                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                  {postStatus === 'draft' && (
+                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                  )}
+                </span>
+                <span className="text-gray-700 text-base">پیش نویس</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="radio"
+                  name="postStatus"
+                  checked={postStatus === 'published'}
+                  onChange={() => {
+                    setPostStatus('published');
+                    setPublishDate(null); // Clear publish date if switching to published
+                  }}
+                  className="peer hidden"
+                />
+                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                  {postStatus === 'published' && (
+                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                  )}
+                </span>
+                <span className="text-gray-700 text-base">منتشر شده</span>
+              </label>
             </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleSubmit}
+                className="px-5 py-3 text-base font-medium text-white bg-blue-900 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"
+              >
+                ذخیره پست
+              </button>
+            </div>
+            {status && <p className="mt-4 text-sm text-green-600 text-center">{status}</p>}
+            {showMessage && (
+              <MessageModal
+                message={status || ''}
+                onClose={() => {
+                  setShowMessage(false);
+                  setStatus(null);
+                }}
+              />
+            )}
           </div>
+        </div>
       </div>
     </AdminLayout>
   );

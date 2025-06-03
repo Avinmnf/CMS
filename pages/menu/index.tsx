@@ -51,7 +51,7 @@ export default function MenusPage() {
 
         <div className="mb-4">
           <Link
-            href="/menu/new"
+            href="/menu/add"
             className="bg-blue-200 text-white px-4 py-2 rounded hover:bg-blue-300"
           >
             افزودن فهرست جدید
@@ -76,7 +76,7 @@ export default function MenusPage() {
                   <td className="px-4 py-2">{menu.title}</td>
                   <td className="px-4 py-2">
                     <Link
-                      href={`/admin/menus/${menu.id}`}
+                      href={`/menu/${menu.id}`}
                       className="text-blue-600 hover:underline"
                     >
                       ویرایش

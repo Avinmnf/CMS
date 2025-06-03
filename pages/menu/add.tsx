@@ -17,12 +17,17 @@ export default function NewMenuPage() {
 
     // اینجا بعداً باید API ذخیره سازی اضافه کنی
     // فعلاً فقط شبیه سازی ذخیره و برگشت به صفحه فهرست:
-    setTimeout(() => {
-      setSaving(false);
-      router.push('/menu?refresh=true');
- // برگشت به صفحه فهرست بعد از ذخیره
-    }, 1000);
-  };
+   // جایگزین شبیه‌سازی قبلی:
+await fetch('/api/menus', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title }),
+    });
+    router.push('/menu?refresh=true');
+
+      };
 
   return (
     <AdminLayout>
