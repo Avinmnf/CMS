@@ -37,6 +37,7 @@ export default function AddPost() {
     const [tagInput, setTagInput] = useState('');
     const [publishDate, setPublishDate] = useState<Date | null>(null);
     const [showCalendar, setShowCalendar] = useState(false);
+    const [tempDate, setTempDate] = useState<Date | null>(publishDate);
 
 
     interface Category {
@@ -76,7 +77,18 @@ export default function AddPost() {
     useEffect(() => {
         fetchCats()
     }, [])
-
+    const handleConfirm = () => {
+        if (tempDate && !isPastDate(tempDate)) {
+          setPublishDate(tempDate);
+          setPostStatus('scheduled');
+        }
+        setShowCalendar(false);
+      };
+      const isPastDate = (date: Date) => {
+        const now = new Date();
+        now.setHours(0, 0, 0, 0); // Remove time part for comparison
+        return date < now;
+      };
     const handleSubmit = async () => {
         try {
             // 1. گرفتن همه‌ی تگ‌های موجود
@@ -362,62 +374,60 @@ export default function AddPost() {
                             </select>
                         </div>
                         {/* Post status (draft/published/scheduled) select */}
-                        <div className="p-4 border rounded-2xl border-gray-200 shadow mt-8">
-                            <div className="relative">
-                                <label className="block font-semibold">زمان انتشار</label>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowCalendar(!showCalendar)}
-                                    className="w-full p-2 border border-gray-300 rounded-md text-right"
-                                >
-                                    {publishDate ?
-                                        new Date(publishDate).toLocaleString('fa-IR') :
-                                        'انتخاب تاریخ انتشار'}
-                                </button>
+                        <div className="mt-6 border border-gray-200 p-5 rounded-2xl shadow">
+                            <label className="block mb-2 font-semibold">زمان انتشار</label>
 
-                                {showCalendar && (
-                                    <div className="absolute top-25 z-10 mt-1 bg-white shadow-lg rounded-md">
-                                        <Calendar
-                                            value={publishDate}
-                                            onChange={(date: any) => {
-                                                if (date) {
-                                                    const selectedDate = new Date(date);
-                                                    setPublishDate(selectedDate);
-                                                    setShowCalendar(false);
-                                                    // Automatically set status to 'scheduled' when a date is selected
-                                                    setPostStatus('scheduled');
-                                                }
-                                            }}
-                                            calendar={persian}
-                                            locale={persian_fa}
-                                            format="YYYY/MM/DD HH:mm"
-                                            plugins={[
-                                                <TimePicker position="bottom" />
-                                            ]}
-                                            minDate={new Date()}
-                                            className="rmdp-rtl bg-white"
-                                        />
-
+                                <>
+                                    <div className="relative">
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                setPublishDate(null);
-                                                setShowCalendar(false);
-                                                // Reset status to draft when removing schedule
-                                                setPostStatus('draft');
-                                            }}
-                                            className="w-full p-2 text-red-600 hover:bg-gray-100"
+                                            onClick={() => setShowCalendar(!showCalendar)}
+                                            className="w-full p-2 border border-gray-300 rounded-md text-right"
+                                           
                                         >
-                                            حذف زمان‌بندی
+                                            {publishDate ?
+                                                new Date(publishDate).toLocaleString('fa-IR') :
+                                                'انتخاب تاریخ انتشار'}
                                         </button>
+                                        {showCalendar  && (
+                                            <div className="absolute top-20 z-10 mt-1 bg-white shadow-lg rounded-md">
+                                                <Calendar
+                                                    value={tempDate}
+                                                    onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
+                                                    calendar={persian}
+                                                    locale={persian_fa}
+                                                    format="YYYY/MM/DD HH:mm"
+                                                    plugins={[<TimePicker position="bottom" />]}
+                                                    minDate={new Date()} // جلوگیری از تاریخ گذشته
+                                                />
+                                                <div className="flex border-t divide-x">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setPublishDate(null);
+                                                            setShowCalendar(false);
+                                                        }}
+                                                        className="w-1/2 p-2 text-red-600 hover:bg-gray-100"
+                                                    >
+                                                        حذف زمان‌بندی
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleConfirm}
+                                                        className="w-1/2 p-2 text-green-600 hover:bg-gray-100"
+                                                    >
+                                                        تأیید
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                                {publishDate && (
-                                    <p className="mt-2 text-sm text-gray-600">
-                                        زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
-                                    </p>
-                                )}
-                            </div>
+                                    {publishDate && (
+                                        <p className="mt-2 text-sm text-gray-600">
+                                            زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
+                                        </p>
+                                    )}
+                                </>
                         </div>
 
                         <div className='flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow'>
