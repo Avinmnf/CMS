@@ -27,6 +27,9 @@ export default function PostsTable() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const router = useRouter()
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
+
 
   const fetchPosts = () => {
     fetch('http://localhost:3000/api/graphql', {
@@ -56,6 +59,20 @@ export default function PostsTable() {
   useEffect(() => {
     fetchPosts()
   }, [])
+
+
+  useEffect(() => {
+    if (searchTerm.trim() === '') {
+      setFilteredPosts([])
+      return
+    }
+
+    const matches = posts.filter((post) =>
+      post.title.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    setFilteredPosts(matches)
+  }, [searchTerm, posts])
+
 
   const deletePost = async () => {
     if (!deleteId) return
@@ -97,12 +114,43 @@ export default function PostsTable() {
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto p-6">
-        <div>
-          <h1 className='text-xl'>پست ها</h1>
-        </div>
-        
+
         {/* Add Post Button */}
-        <div className="flex justify-end mb-6">
+        <div className="flex justify-between mb-10 border-b-4 border-gray-200 pb-6">
+        <div>
+          <h1 className='font-semibold'>پست </h1>
+        </div>
+          {/* Search Input */}
+          <div className='flex justify-end w-1/3'>
+          <div className='relative w-1/2 ml-6'>
+            <input
+              type="text"
+              placeholder="جستجو بر اساس عنوان..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-gray-100 p-2 border rounded-md shadow-sm text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+            <svg className='w-[15px] absolute left-3 bottom-[17px]' viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
+              <g id="SVGRepo_tracerCarrier" strokeLinecap="round" strokeLinejoin="round"></g>
+              <g id="SVGRepo_iconCarrier">
+                <path
+                  d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z"
+                  stroke="#292D32"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M22 22L20 20"
+                  stroke="#292D32"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            </svg>
+          </div>
           <button
             onClick={() => router.push('/posts/add')}
             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
@@ -110,7 +158,7 @@ export default function PostsTable() {
             <FaPlus /> افزودن پست جدید
           </button>
         </div>
-        
+        </div>
         {/* Posts Table */}
         <div className="overflow-hidden rounded-xl border bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="max-w-full overflow-x-auto">
@@ -136,15 +184,16 @@ export default function PostsTable() {
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-                  {posts.map((post) => (
+                {(searchTerm.trim() ? filteredPosts.slice().reverse() : posts.slice().reverse()).map((post) => (
                     <TableRow key={post.id}>
+                      
                       <TableCell className="px-5 py-4 text-start border">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 overflow-hidden rounded-full bg-gray-100">
                             <Image
                               width={40}
                               height={40}
-                              src={post.imageUrl || '/noimage.jpg'}
+                              src={post.imageUrl || '/image'}
                               alt={post.imageAlt || 'Post image'}
                               className="object-cover w-full h-full"
                               onError={(e) => {
@@ -195,15 +244,14 @@ export default function PostsTable() {
                           </button>
                         </div>
                       </TableCell>
-                      <TableCell className={`text-sm text-center ${
-                        post.status === 'published'
-                          ? 'bg-green-50 text-green-950'
-                          : post.status === 'draft'
-                            ? 'bg-orange-100 text-yellow-800'
-                            : post.status === 'scheduled'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-gray-100 text-gray-600'
-                      }`}>
+                      <TableCell className={`text-sm text-center ${post.status === 'published'
+                        ? 'bg-green-50 text-green-950'
+                        : post.status === 'draft'
+                          ? 'bg-orange-100 text-yellow-800'
+                          : post.status === 'scheduled'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}>
                         <span>
                           {post.status === 'published'
                             ? 'منتشر شده'
@@ -222,7 +270,7 @@ export default function PostsTable() {
           </div>
         </div>
       </div>
-      
+
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={isModalOpen}

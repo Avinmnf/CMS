@@ -1,4 +1,4 @@
-import { use, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import AdminLayout from '../../../layout/AdminLayout'
 import TiptapEditor from '../../../components/form/editor'
@@ -16,7 +16,9 @@ export default function EditPost() {
 
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<string | null>(null)
+  const [showMessage, setShowMessage] = useState(false);
 
+  // Form states
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
   const [seoTitle, setSeoTitle] = useState('')
@@ -30,18 +32,17 @@ export default function EditPost() {
   const [isFeature, setIsFeature] = useState(false)
   const [isImportant, setIsImportant] = useState(false)
   const [isDeleted, setIsDeleted] = useState(false)
-  const [statusDraft, setStatusDraft] = useState(false) // ✅ added
   const [categories, setCategory] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
-  const [showMessage, setShowMessage] = useState(false);
+
+  // Post status and scheduling
+  const [postStatus, setPostStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
   const [publishDate, setPublishDate] = useState<any>(null);
   const [showCalendar, setShowCalendar] = useState(false);
+  const [tempDate, setTempDate] = useState<Date | null>(null);
   const [allowScheduling, setAllowScheduling] = useState(true);
-  const [postStatus, setPostStatus] = useState('draft');
-  const [tempDate, setTempDate] = useState<Date | null>(publishDate);
-
 
   interface Category {
     id: string;
@@ -51,36 +52,34 @@ export default function EditPost() {
   useEffect(() => {
     if (!postId) return
     const fetchPost = async () => {
-
       const query = `
-    query {
-      post(where: { id: "${postId}" }) {
-        title
-        slug
-        seoTitle
-        description
-        seoDescription
-        imageUrl
-        imageAlt
-        canonical
-        content
-        status
-        publishDate
-        isSlider
-        isFeature
-        isImportant
-        isDeleted
-        category {
-          id
+        query {
+          post(where: { id: "${postId}" }) {
+            title
+            slug
+            seoTitle
+            description
+            seoDescription
+            imageUrl
+            imageAlt
+            canonical
+            content
+            status
+            publishDate
+            isSlider
+            isFeature
+            isImportant
+            isDeleted
+            category {
+              id
+            }
+            tags {
+              id
+              name
+            }
+          }
         }
-        tags {
-          id
-          name
-        }
-      }
-    }
-  `;
-
+      `;
 
       const res = await fetch('http://localhost:3000/api/graphql', {
         method: 'POST',
@@ -104,18 +103,18 @@ export default function EditPost() {
         setIsFeature(post.isFeature)
         setIsImportant(post.isImportant)
         setIsDeleted(post.isDeleted)
-        setStatusDraft(post.status === 'draft')
+        setPostStatus(post.status) // Set the status directly
         setCategoryId(post.category?.id)
-        setLoading(false)
         setTags(post.tags.map((t: any) => t.name))
-        setPublishDate(post.publishDate ? new Date(post.publishDate) : null);
-        setAllowScheduling(post.status !== 'published');
-        setLoading(false);
+        setPublishDate(post.publishDate ? new Date(post.publishDate) : null)
+        setAllowScheduling(post.status !== 'published')
+        setLoading(false)
       } else {
         setStatus('❌ پست پیدا نشد')
         setLoading(false)
       }
     }
+
     const fetchCats = () => {
       fetch('http://localhost:3000/api/graphql', {
         method: 'POST',
@@ -135,6 +134,7 @@ export default function EditPost() {
         .then((data) => setCategory(data.data.categories))
         .catch((err) => console.error('Error loading posts:', err))
     }
+    
     fetchPost()
     fetchCats()
   }, [postId])
@@ -151,21 +151,39 @@ export default function EditPost() {
     setTags(tags.filter((_, i) => i !== index));
   };
 
+  const isPastDate = (date: Date) => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // Remove time part for comparison
+    return date < now;
+  };
+
+  const handleConfirm = () => {
+    if (tempDate && !isPastDate(tempDate)) {
+      setPublishDate(tempDate);
+      setPostStatus('scheduled');
+    }
+    setShowCalendar(false);
+  };
 
   const handleSubmit = async (e: any) => {
     e.preventDefault();
 
-    const statusValue = publishDate ? 'scheduled' : (statusDraft ? 'draft' : 'published');
+    // Determine final status
+    let statusValue = postStatus;
+    if (postStatus !== 'published' && publishDate && !isPastDate(publishDate)) {
+      statusValue = 'scheduled';
+    }
+
     try {
-      // 1. گرفتن همه‌ی تگ‌های موجود
+      // 1. Get all existing tags
       const allTagsQuery = `
-      query {
-        tags {
-          id
-          name
+        query {
+          tags {
+            id
+            name
+          }
         }
-      }
-    `;
+      `;
       const allTagsRes = await fetch('http://localhost:3000/api/graphql', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -174,7 +192,7 @@ export default function EditPost() {
       const allTagsJson = await allTagsRes.json();
       const existingTags = allTagsJson.data.tags;
 
-      // 2. جدا کردن تگ‌های جدید و قدیمی
+      // 2. Separate new and existing tags
       const tagIdsToConnect: string[] = [];
       const newTags: string[] = [];
 
@@ -187,19 +205,19 @@ export default function EditPost() {
         }
       });
 
-      // 3. ساختن تگ‌های جدید (در صورت وجود)
+      // 3. Create new tags if any
       let newTagIds: string[] = [];
 
       if (newTags.length > 0) {
         const createTagsMutation = `
-        mutation {
-          ${newTags.map((tag, index) => `
-            createTag${index}: createTag(data: { name: "${tag}" }) {
-              id
-            }
-          `).join('\n')}
-        }
-      `;
+          mutation {
+            ${newTags.map((tag, index) => `
+              createTag${index}: createTag(data: { name: "${tag}" }) {
+                id
+              }
+            `).join('\n')}
+          }
+        `;
 
         const createTagsRes = await fetch('http://localhost:3000/api/graphql', {
           method: 'POST',
@@ -219,40 +237,39 @@ export default function EditPost() {
 
       const allTagIds = [...tagIdsToConnect, ...newTagIds];
 
-
-
-
-      // 4. آپدیت پست با تگ‌های نهایی
+      // 4. Update the post
       const updatePostMutation = `
-      mutation {
-        updatePost(
-          where: { id: "${postId}" },
-          data: {
-            title: "${title}",
-            slug: "${slug}",
-            seoTitle: "${seoTitle}",
-            description: "${description}",
-            seoDescription: "${seoDescription}",
-            imageUrl: "${imageUrl}",
-            imageAlt: "${imageAlt}",
-            canonical: "${canonical}",
-            content: """${content.replace(/"/g, '\\"')}""",
-            isSlider: ${isSlider},
-            isFeature: ${isFeature},
-            isImportant: ${isImportant},
-            isDeleted: ${isDeleted},
-            ${publishDate ? `publishDate: "${new Date(publishDate).toISOString()}"` : 'publishDate: null'},
-            category: { connect: { id: "${categoryId}" } },
-            tags: {
-              connect: [${allTagIds.map(id => `{ id: "${id}" }`).join(', ')}]
+        mutation {
+          updatePost(
+            where: { id: "${postId}" },
+            data: {
+              title: "${title}",
+              slug: "${slug}",
+              seoTitle: "${seoTitle}",
+              description: "${description}",
+              seoDescription: "${seoDescription}",
+              imageUrl: "${imageUrl}",
+              imageAlt: "${imageAlt}",
+              canonical: "${canonical}",
+              content: """${content.replace(/"/g, '\\"')}""",
+              isSlider: ${isSlider},
+              isFeature: ${isFeature},
+              isImportant: ${isImportant},
+              isDeleted: ${isDeleted},
+              status: "${statusValue}",
+              ${publishDate ? `publishDate: "${new Date(publishDate).toISOString()}"` : 'publishDate: null'},
+              category: { connect: { id: "${categoryId}" } },
+              tags: {
+                connect: [${allTagIds.map(id => `{ id: "${id}" }`).join(', ')}]
+              }
             }
+          ) {
+            id
+            title
+            status
           }
-        ) {
-          id
-          title
         }
-      }
-    `;
+      `;
 
       const updateRes = await fetch('http://localhost:3000/api/graphql', {
         method: 'POST',
@@ -268,6 +285,11 @@ export default function EditPost() {
       } else {
         setStatus('پست بروزرسانی شد!');
         setShowMessage(true);
+        // Update local status to reflect the change
+        setPostStatus(statusValue);
+        if (statusValue === 'published') {
+          setAllowScheduling(false);
+        }
       }
 
     } catch (error) {
@@ -275,33 +297,10 @@ export default function EditPost() {
       setStatus('❌ خطای غیرمنتظره‌ای رخ داد');
     }
   };
-  const handleConfirm = () => {
-    if (tempDate && !isPastDate(tempDate)) {
-      setPublishDate(tempDate);
-      setPostStatus('scheduled');
-    }
-    setShowCalendar(false);
-  };
-  const handleStatusChange = (isDraft: boolean) => {
-    setStatusDraft(isDraft);
-    if (!isDraft) {
-      // If switching to published, clear any scheduled date
-      setPublishDate(null);
-      setAllowScheduling(true);
-    }
-  };
-  const isPastDate = (date: Date) => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0); // Remove time part for comparison
-    return date < now;
-  };
   if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
-
   return (
-
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6">
-
         <div className="w-full md:w-3/4">
           <ComponentCard title="ویرایش پست">
             <div>
@@ -309,13 +308,11 @@ export default function EditPost() {
               <input type="text" value={title} onChange={e => setTitle(e.target.value)} required
                 className="w-full mt-1 p-2 rounded-md border border-gray-300" />
             </div>
-
             <div>
               <Label className='font-bold text-md'>آدرس صفحه</Label>
               <input type="text" value={slug} onChange={e => setSlug(e.target.value)} required
                 className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="آدرس صفحه" />
             </div>
-
             <div>
               <Label className='font-bold text-md'>عنوان سئو</Label>
               <input type="text" value={seoTitle} onChange={e => setSeoTitle(e.target.value)}
@@ -481,7 +478,7 @@ export default function EditPost() {
             </select>
           </div>
           {/* Post status (draft/published) select */}
-          <div className="mt-6 border border-gray-200 p-5 rounded-2xl shadow">
+          <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
             <label className="block mb-2 font-semibold">زمان انتشار</label>
 
             {!allowScheduling ? (
@@ -502,7 +499,7 @@ export default function EditPost() {
                       'انتخاب تاریخ انتشار'}
                   </button>
                   {showCalendar && allowScheduling && (
-                    <div className="absolute top-20 z-10 mt-1 bg-white shadow-lg rounded-md">
+                    <div className="absolute top-20 z-10 mt-1 rounded-b-md">
                       <Calendar
                         value={tempDate}
                         onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
@@ -519,14 +516,14 @@ export default function EditPost() {
                             setPublishDate(null);
                             setShowCalendar(false);
                           }}
-                          className="w-1/2 p-2 text-red-600 hover:bg-gray-100"
+                          className="w-1/2 p-2 bg-stone-50 text-red-600 text-sm font-semibold rounded-b-md hover:bg-gray-100"
                         >
                           حذف زمان‌بندی
                         </button>
                         <button
                           type="button"
                           onClick={handleConfirm}
-                          className="w-1/2 p-2 text-green-600 hover:bg-gray-100"
+                          className="w-1/2 p-2  text-green-600 text-sm bg-stone-50 font-semibold rounded-b-md hover:bg-gray-100"
                         >
                           تأیید
                         </button>
@@ -553,7 +550,7 @@ export default function EditPost() {
                   checked={postStatus === 'draft'}
                   onChange={() => {
                     setPostStatus('draft');
-                    setPublishDate(null); // Clear publish date if switching to draft
+                    setPublishDate(null);
                   }}
                   className="peer hidden"
                 />
@@ -572,7 +569,8 @@ export default function EditPost() {
                   checked={postStatus === 'published'}
                   onChange={() => {
                     setPostStatus('published');
-                    setPublishDate(null); // Clear publish date if switching to published
+                    setPublishDate(null);
+                    setAllowScheduling(true);
                   }}
                   className="peer hidden"
                 />
