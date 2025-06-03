@@ -144,7 +144,7 @@ export default function PostsTable() {
                             <Image
                               width={40}
                               height={40}
-                              src={post.imageUrl || '/noimage.jpg'}
+                              src={post.imageUrl || '/image'}
                               alt={post.imageAlt || 'Post image'}
                               className="object-cover w-full h-full"
                               onError={(e) => {

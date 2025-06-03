@@ -334,6 +334,17 @@ const AppSidebar: React.FC = () => {
                   )}
                 </span>
               </Link>
+                <Link className="m-2" href="/menu">
+                <span
+                  className="text-black relative text-xl  font-shabnam hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">
+
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    "منو"
+                  ) : (
+                    <HorizontaLDots />
+                  )}
+                </span>
+              </Link>
               <Link className="m-2" href="/categories">
                 <span
                   className="text-black text-xl  font-shabnam relative hover:text-blue-900 after:bg-[#0365b0] after:absolute after:h-[2px] after:top-8 after:w-0 after:bottom-0 after:right-0 hover:after:w-full after:transition-all after:duration-300 cursor-pointer">

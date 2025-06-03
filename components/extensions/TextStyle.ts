@@ -1,7 +1,6 @@
 // extensions/TextSize.ts
 import { Mark, mergeAttributes, CommandProps } from '@tiptap/core'
 
-// 👇 این بخش دستورات سفارشی رو به سیستم tiptap معرفی می‌کنه
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     textSize: {
@@ -10,8 +9,14 @@ declare module '@tiptap/core' {
     }
   }
 }
+
 export const TextSize = Mark.create({
   name: 'textSize',
+
+  inclusive: true,
+  excludes: '',
+  // در صورت نیاز به اطمینان بیشتر برای ادامه دار بودن، گزینه زیر اضافه می‌شه:
+  // spanning: true, // (غیررسمی)
 
   addAttributes() {
     return {
@@ -27,6 +32,7 @@ export const TextSize = Mark.create({
       },
     }
   },
+
   parseHTML() {
     return [
       {
@@ -34,16 +40,21 @@ export const TextSize = Mark.create({
       },
     ]
   },
+
   renderHTML({ HTMLAttributes }) {
     return ['span', mergeAttributes(HTMLAttributes), 0]
   },
+
   addCommands() {
     return {
       setTextSize:
         (size: string) =>
         ({ chain }: CommandProps) => {
-          return chain().setMark(this.name, { size }).run()
+          return chain()
+            .setMark(this.name, { size })
+            .run()
         },
+
       unsetTextSize:
         () =>
         ({ chain }: CommandProps) => {

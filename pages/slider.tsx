@@ -94,7 +94,7 @@ export default function AddSliderPage() {
 
           <input
             type="text"
-            placeholder="آدرس سایت (اختیاری)"
+            placeholder="آدرس سایت"
             className="w-full border p-2 rounded"
             value={formData.link}
             onChange={(e) =>
