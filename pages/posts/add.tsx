@@ -374,7 +374,7 @@ export default function AddPost() {
                             </select>
                         </div>
                         {/* Post status (draft/published/scheduled) select */}
-                        <div className="mt-6 border border-gray-200 p-5 rounded-2xl shadow">
+                        <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
                             <label className="block mb-2 font-semibold">زمان انتشار</label>
 
                                 <>
@@ -390,8 +390,9 @@ export default function AddPost() {
                                                 'انتخاب تاریخ انتشار'}
                                         </button>
                                         {showCalendar  && (
-                                            <div className="absolute top-20 z-10 mt-1 bg-white shadow-lg rounded-md">
+                                            <div className="absolute top-20 z-10 mt-1 rounded-b-md">
                                                 <Calendar
+                                                className='p-4'
                                                     value={tempDate}
                                                     onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
                                                     calendar={persian}
@@ -407,14 +408,14 @@ export default function AddPost() {
                                                             setPublishDate(null);
                                                             setShowCalendar(false);
                                                         }}
-                                                        className="w-1/2 p-2 text-red-600 hover:bg-gray-100"
+                                                        className="w-1/2 p-2 bg-stone-50 text-red-600 text-sm font-semibold rounded-b-md hover:bg-gray-100"
                                                     >
                                                         حذف زمان‌بندی
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={handleConfirm}
-                                                        className="w-1/2 p-2 text-green-600 hover:bg-gray-100"
+                                                        className="w-1/2 p-2  text-green-600 text-sm bg-stone-50 font-semibold rounded-b-md hover:bg-gray-100"
                                                     >
                                                         تأیید
                                                     </button>
