@@ -4,6 +4,12 @@ import { useState } from "react";
 import { GraphQLClient, gql } from "graphql-request";
 import AdminLayout from "../layout/AdminLayout";
 import ComponentCard from "../components/common/ComponentCard";
+import {
+  DragDropContext,
+  Droppable,
+  Draggable,
+  DropResult,
+} from "@hello-pangea/dnd";
 
 const endpoint = "http://localhost:3000/api/graphql";
 
@@ -52,26 +58,35 @@ export default function AddSliderPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [savedSlides, setSavedSlides] = useState<Slider[]>([]);
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
 
   const client = new GraphQLClient(endpoint);
 
-  const handlePriorityChange = async (id: string, newPriority: number) => {
+  const updatePrioritiesInDB = async (slides: Slider[]) => {
     try {
-      // بفرست به سرور
-      await client.request(UPDATE_PRIORITY_MUTATION, {
-        id,
-        data: { priority: newPriority },
-      });
-
-      // لوکالی آپدیت کن و بعد مرتب کن
-      const updated = savedSlides.map((slide) =>
-        slide.id === id ? { ...slide, priority: newPriority } : slide
-      );
-      updated.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
-      setSavedSlides(updated);
+      for (let i = 0; i < slides.length; i++) {
+        const slide = slides[i];
+        await client.request(UPDATE_PRIORITY_MUTATION, {
+          id: slide.id,
+          data: { priority: i + 1 },
+        });
+      }
+      setMessage("✅ اولویت‌ها با موفقیت بروزرسانی شدند.");
     } catch (err: any) {
       setMessage(`❌ خطا در ذخیره اولویت: ${err.message}`);
     }
+  };
+
+  const handleDragEnd = async (result: DropResult) => {
+    if (!result.destination) return;
+
+    const items = Array.from(savedSlides);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+
+    setSavedSlides(items);
+
+    await updatePrioritiesInDB(items);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -84,6 +99,7 @@ export default function AddSliderPage() {
 
     setLoading(true);
     setMessage("");
+    setShowSuccessMessage(false);
 
     try {
       const res = await client.request<AddSliderResponse>(ADD_SLIDE_MUTATION, {
@@ -103,8 +119,15 @@ export default function AddSliderPage() {
 
       setFormData({ title: "", link: "", priority: 1, imageUrl: "" });
       setImageUrl("");
+
+      // نمایش پیام موفقیت وسط صفحه زیر کادرها
+      setShowSuccessMessage(true);
+
+      // پنهان کردن پیام پس از 3 ثانیه
+      setTimeout(() => setShowSuccessMessage(false), 3000);
     } catch (error: any) {
       setMessage(`❌ خطا در افزودن اسلاید: ${error.message}`);
+      setShowSuccessMessage(false);
     } finally {
       setLoading(false);
     }
@@ -112,80 +135,96 @@ export default function AddSliderPage() {
 
   return (
     <AdminLayout>
-      <div className="max-w-xl mx-auto p-6">
-        <ComponentCard title="">
-          <h2 className="text-2xl font-bold mb-4">افزودن اسلاید جدید</h2>
+      <ComponentCard title="">
+        <div className="flex flex-col lg:flex-row gap-6 relative">
+          {/* ستون چپ: فرم افزودن اسلاید */}
+          <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-25">
+            <h3 className="text-xl font-semibold mb-4">افزودن اسلاید جدید</h3>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <input
-              type="text"
-              placeholder="عنوان اسلاید"
-              className="w-full border p-2 rounded"
-              value={formData.title}
-              onChange={(e) =>
-                setFormData({ ...formData, title: e.target.value })
-              }
-              required
-            />
-
-            <input
-              type="text"
-              placeholder="آدرس سایت"
-              className="w-full border p-2 rounded"
-              value={formData.link}
-              onChange={(e) =>
-                setFormData({ ...formData, link: e.target.value })
-              }
-            />
-
-            <input
-              type="number"
-              placeholder="اولویت نمایش"
-              className="w-full border p-2 rounded"
-              value={formData.priority}
-              onChange={(e) =>
-                setFormData({ ...formData, priority: +e.target.value })
-              }
-              min={1}
-              required
-            />
-
-            {/* آپلود عکس */}
-            <div>
+            <form onSubmit={handleSubmit} className="space-y-4">
               <input
-                id="thumbnailUpload"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const fd = new FormData();
-                  fd.append("image", file);
-                  const res = await fetch("/api/upload", {
-                    method: "POST",
-                    body: fd,
-                  });
-                  const data = await res.json();
-                  setImageUrl(data.url);
-                }}
+                type="text"
+                placeholder="عنوان اسلاید"
+                className="w-full border p-2 rounded"
+                value={formData.title}
+                onChange={(e) =>
+                  setFormData({ ...formData, title: e.target.value })
+                }
+                required
               />
-              {imageUrl && (
-                <div className="relative mt-3">
-                  <img
-                    src={imageUrl}
-                    alt="پیش‌نمایش"
-                    className="rounded-md w-full"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl("")}
-                    className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                  >
-                    &times;
-                  </button>
-                </div>
-              )}
+              <input
+                type="text"
+                placeholder="آدرس سایت"
+                className="w-full border p-2 rounded"
+                value={formData.link}
+                onChange={(e) =>
+                  setFormData({ ...formData, link: e.target.value })
+                }
+              />
+              <input
+                type="number"
+                placeholder="اولویت نمایش"
+                className="w-full border p-2 rounded"
+                value={formData.priority}
+                onChange={(e) =>
+                  setFormData({ ...formData, priority: +e.target.value })
+                }
+                min={1}
+                required
+              />
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-2 px-4 bg-green-600 text-white rounded-md hover:bg-green-700"
+              >
+                {loading ? "در حال ارسال..." : "افزودن اسلاید"}
+              </button>
+            </form>
+
+            {message && !showSuccessMessage && (
+              <p className="mt-4 text-sm text-red-600">{message}</p>
+            )}
+          </div>
+
+          {/* ستون وسط: آپلود تصویر */}
+          <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-25 flex flex-col items-center justify-center">
+            <h3 className="text-xl font-semibold mb-4">آپلود تصویر</h3>
+
+            <input
+              id="thumbnailUpload"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const fd = new FormData();
+                fd.append("image", file);
+                const res = await fetch("/api/upload", {
+                  method: "POST",
+                  body: fd,
+                });
+                const data = await res.json();
+                setImageUrl(data.url);
+              }}
+            />
+            {imageUrl ? (
+              <div className="relative mt-3 w-full">
+                <img
+                  src={imageUrl}
+                  alt="پیش‌ نمایش"
+                  className="rounded-md w-full"
+                />
+                <button
+                  type="button"
+                  onClick={() => setImageUrl("")}
+                  className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
+                >
+                  &times;
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
                 onClick={() =>
@@ -195,64 +234,100 @@ export default function AddSliderPage() {
               >
                 انتخاب تصویر
               </button>
-            </div>
+            )}
+          </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2 px-4 bg-green-600 text-white rounded-md hover:bg-green-700"
-            >
-              {loading ? "در حال ارسال..." : "افزودن اسلاید"}
-            </button>
-          </form>
+          {/* ستون راست: مرتب سازی اسلاید ها */}
+          <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-50">
+            <h3 className="text-xl font-semibold mb-4">مرتب‌ سازی اسلاید ها</h3>
 
-          {message && <p className="mt-4">{message}</p>}
+            {savedSlides.length > 0 ? (
+              <DragDropContext onDragEnd={handleDragEnd}>
+                <Droppable droppableId="slides">
+                  {(provided) => (
+                    <div
+                      {...provided.droppableProps}
+                      ref={provided.innerRef}
+                      className="space-y-3"
+                    >
+                      {savedSlides.map((slide, index) => (
+                        <Draggable
+                          key={slide.id}
+                          draggableId={slide.id}
+                          index={index}
+                        >
+                          {(provided, snapshot) => (
+                            <div
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              className={`border p-2 rounded bg-white flex items-center space-x-2 cursor-default ${
+                                snapshot.isDragging
+                                  ? "bg-gray-100 shadow-lg"
+                                  : ""
+                              }`}
+                            >
+                              {/* آیکون Drag */}
+                              <div
+                                {...provided.dragHandleProps}
+                                className="text-gray-400 cursor-grab pr-2"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  className="h-6 w-6"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M4 8h16M4 16h16"
+                                  />
+                                </svg>
+                              </div>
 
-          {savedSlides.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-xl font-semibold mb-4">اسلاید های ذخیره‌ شده</h3>
-              <div className="space-y-4">
-                {savedSlides.map((slide) => (
-                  <div
-                    key={slide.id}
-                    className="border rounded p-4 flex items-center space-x-4 rtl"
-                  >
-                    <img
-                      src={slide.imageUrl}
-                      alt={slide.title}
-                      className="w-24 h-16 object-cover rounded"
-                    />
-                    <div className="flex flex-col flex-grow">
-                      <h4 className="font-bold">{slide.title}</h4>
-                      <p className="text-sm text-gray-600">
-                        لینک: {slide.link || "-"}
-                      </p>
+                              {/* عکس */}
+                              <img
+                                src={slide.imageUrl}
+                                alt={slide.title}
+                                className="w-20 h-14 object-cover rounded"
+                              />
+
+                              {/* title */}
+                              <div className="flex-grow">
+                                <h4 className="font-bold text-sm">{slide.title}</h4>
+                                <p className="text-xs text-gray-500">
+                                  لینک : {slide.link || "-"}
+                                </p>
+                              </div>
+
+                              {/* شماره اولویت */}
+                              <span className="font-bold text-left direction-ltr w-6">
+                                {index + 1}
+                              </span>
+                            </div>
+                          )}
+                        </Draggable>
+                      ))}
+                      {provided.placeholder}
                     </div>
-                    <div>
-                      <label
-                        htmlFor={`priority-${slide.id}`}
-                        className="block text-sm font-medium text-gray-700"
-                      >
-                        اولویت
-                      </label>
-                      <input
-                        id={`priority-${slide.id}`}
-                        type="number"
-                        min={1}
-                        value={slide.priority || 1}
-                        onChange={(e) =>
-                          handlePriorityChange(slide.id, +e.target.value)
-                        }
-                        className="w-20 border p-1 rounded"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  )}
+                </Droppable>
+              </DragDropContext>
+            ) : (
+              <p className="text-sm text-gray-500">هیچ اسلایدی موجود نیست.</p>
+            )}
+          </div>
+
+          {/* پیام موفقیت وسط صفحه و زیر کادرها */}
+          {showSuccessMessage && (
+            <div className="absolute bottom-[-60px] left-1/2 -translate-x-1/2  text-black px-6 py-2 rounded mt-2  z-50">
+              {message}
             </div>
           )}
-        </ComponentCard>
-      </div>
+        </div>
+      </ComponentCard>
     </AdminLayout>
   );
 }

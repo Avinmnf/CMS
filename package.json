@@ -17,6 +17,7 @@
     "@fullcalendar/list": "^6.1.15",
     "@fullcalendar/react": "^6.1.15",
     "@fullcalendar/timegrid": "^6.1.15",
+    "@hello-pangea/dnd": "^18.0.1",
     "@milkdown/core": "^7.10.4",
     "@milkdown/preset-gfm": "^7.10.4",
     "@milkdown/react": "^7.10.4",
