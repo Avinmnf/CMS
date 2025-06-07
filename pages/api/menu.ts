@@ -1,32 +1,123 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextApiRequest, NextApiResponse } from 'next';
 
-// داده‌های شبیه‌سازی‌شده در حافظه
-let menus = [
-  { id: '1', title: 'منوی اصلی' },
-  { id: '2', title: 'فوتر سایت' },
-  { id: '3', title: 'منوی موبایل' },
-];
+export default async function menuHandler(req: NextApiRequest, res: NextApiResponse) {
+  const { method } = req;
 
-// GET: دریافت لیست فهرست‌ها
-export async function GET() {
-  return NextResponse.json(menus);
-}
+  const endpoint = 'http://localhost:3000/api/graphql';
 
-// POST: افزودن فهرست جدید
-export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const title = body.title?.trim();
+  switch (method) {
+    case 'GET':
+      // دریافت لیست منوها
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: `
+              query {
+                menus {
+                  id
+                  title
+                }
+              }
+            `,
+          }),
+        });
 
-  if (!title) {
-    return NextResponse.json({ error: 'عنوان الزامی است.' }, { status: 400 });
+        const data = await response.json();
+        return res.status(200).json(data.data.menus);
+      } catch (error) {
+        return res.status(500).json({ message: 'خطا در دریافت منوها', error });
+      }
+
+    case 'POST':
+      // ایجاد منوی جدید
+      const { title } = req.body;
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: `
+            mutation CreateMenu($title: String!, $slug: String) {
+              createMenu(data: {
+                title: $title,
+                slug: $slug
+              }) {
+                id
+                title
+              }
+            }
+            `,
+            variables: { title },
+          }),
+        });
+        const data = await response.json();
+        if (!data.data.createMenu) {
+          return res.status(400).json({ message: 'خطا در ایجاد منو' });
+        }
+        return res.status(201).json(data.data.createMenu);
+      } catch (error) {
+        return res.status(500).json({ message: 'خطا در ایجاد منو', error });
+      }
+    case 'PATCH':
+      // ویرایش منو
+      const { id, title: updatedTitle } = req.body;
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: `
+              mutation UpdateMenu($id: ID!, $title: String!) {
+                updateMenu(id: $id, data: { title: $title }) {
+                  id
+                  title
+                }
+              }
+            `,
+            variables: { id, title: updatedTitle },
+          }),
+        });
+        const data = await response.json();
+        if (!data.data.updateMenu) {
+          return res.status(400).json({ message: 'خطا در ویرایش منو' });
+        }
+
+        return res.status(200).json(data.data.updateMenu);
+      } catch (error) {
+        return res.status(500).json({ message: 'خطا در ویرایش منو', error });
+      }
+    case 'DELETE':
+      // حذف منو
+      const { menuId } = req.query;
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: `
+              mutation DeleteMenu($id: ID!) {
+                deleteMenu(id: $id) {
+                  id
+                }
+              }
+            `,
+            variables: { id: menuId },
+          }),
+        });
+
+        const data = await response.json();
+        if (!data.data.deleteMenu) {
+          return res.status(400).json({ message: 'خطا در حذف منو' });
+        }
+
+        return res.status(200).json({ message: 'منو با موفقیت حذف شد' });
+      } catch (error) {
+        return res.status(500).json({ message: 'خطا در حذف منو', error });
+      }
+
+    default:
+      res.status(405).json({ message: 'متد مجاز نیست' });
   }
-
-  const newMenu = {
-    id: Date.now().toString(), // یا استفاده از uuid
-    title,
-  };
-
-  menus.push(newMenu);
-
-  return NextResponse.json(newMenu, { status: 201 });
 }
