@@ -9,7 +9,7 @@ import {
   Droppable,
   Draggable,
   DropResult,
-} from "@hello-pangea/dnd";
+} from "@hello-pangea/dnd"
 
 const endpoint = "http://localhost:3000/api/graphql";
 

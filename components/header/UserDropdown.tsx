@@ -37,7 +37,7 @@ function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
           />
         </span>
 
-        <span className="block mr-1 font-medium text-theme-sm ml-2">Musharof</span>
+        <span className="block mr-1 font-medium text-theme-sm ml-2">dorsa salimi</span>
 
         <svg
           className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${

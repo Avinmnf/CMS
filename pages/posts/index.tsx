@@ -113,7 +113,7 @@ export default function PostsTable() {
 
   return (
     <AdminLayout>
-      <div className="max-w-7xl mx-auto p-6">
+      <div className="">
 
         {/* Add Post Button */}
         <div className="flex justify-between mb-10 border-b-4 border-gray-200 pb-6">
