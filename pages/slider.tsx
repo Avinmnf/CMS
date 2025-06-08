@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GraphQLClient, gql } from "graphql-request";
 import AdminLayout from "../layout/AdminLayout";
 import ComponentCard from "../components/common/ComponentCard";
@@ -9,7 +9,7 @@ import {
   Droppable,
   Draggable,
   DropResult,
-} from "@hello-pangea/dnd"
+} from "@hello-pangea/dnd";
 
 const endpoint = "http://localhost:3000/api/graphql";
 
@@ -34,6 +34,37 @@ const UPDATE_PRIORITY_MUTATION = gql`
   }
 `;
 
+const UPDATE_SLIDE_MUTATION = gql`
+  mutation UpdateSlider($id: ID!, $data: SliderUpdateInput!) {
+    updateSlider(where: { id: $id }, data: $data) {
+      id
+      title
+      imageUrl
+      link
+    }
+  }
+`;
+
+const DELETE_SLIDE_MUTATION = gql`
+  mutation DeleteSlider($id: ID!) {
+    deleteSlider(where: { id: $id }) {
+      id
+    }
+  }
+`;
+
+const GET_SLIDES_QUERY = gql`
+  query {
+    sliders {
+      id
+      title
+      imageUrl
+      link
+      priority
+    }
+  }
+`;
+
 type Slider = {
   id: string;
   title: string;
@@ -46,6 +77,10 @@ type AddSliderResponse = {
   createSlider: Slider;
 };
 
+type GetSlidersResponse = {
+  sliders: Slider[];
+};
+
 export default function AddSliderPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [formData, setFormData] = useState({
@@ -55,12 +90,30 @@ export default function AddSliderPage() {
     imageUrl: "",
   });
 
+  const [editingSlide, setEditingSlide] = useState<Slider | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [savedSlides, setSavedSlides] = useState<Slider[]>([]);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
 
   const client = new GraphQLClient(endpoint);
+
+  const fetchSlides = async () => {
+    try {
+      const data = await client.request<GetSlidersResponse>(GET_SLIDES_QUERY);
+      const sortedSlides = data.sliders.sort(
+        (a, b) => (a.priority ?? 0) - (b.priority ?? 0)
+      );
+      setSavedSlides(sortedSlides);
+    } catch (error) {
+      console.error("Error loading slides:", error);
+      setMessage("خطا در بارگذاری اسلایدها");
+    }
+  };
+
+  useEffect(() => {
+    fetchSlides();
+  }, []);
 
   const updatePrioritiesInDB = async (slides: Slider[]) => {
     try {
@@ -77,15 +130,33 @@ export default function AddSliderPage() {
     }
   };
 
+  const deleteSlide = async (id: string) => {
+    try {
+      await client.request(DELETE_SLIDE_MUTATION, { id });
+      alert("✅ اسلاید با موفقیت حذف شد");
+      fetchSlides();
+    } catch (error: any) {
+      console.error("Delete error:", error);
+      alert("❌ حذف اسلاید با خطا مواجه شد");
+    }
+  };
+
+  const updateSlide = async (id: string, data: Partial<Slider>) => {
+    try {
+      await client.request(UPDATE_SLIDE_MUTATION, { id, data });
+      setEditingSlide(null);
+      fetchSlides();
+    } catch (error: any) {
+      alert("❌ خطا در ویرایش: " + error.message);
+    }
+  };
+
   const handleDragEnd = async (result: DropResult) => {
     if (!result.destination) return;
-
     const items = Array.from(savedSlides);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
-
     setSavedSlides(items);
-
     await updatePrioritiesInDB(items);
   };
 
@@ -112,7 +183,6 @@ export default function AddSliderPage() {
       });
 
       setMessage(`✅ اسلاید "${res.createSlider.title}" با موفقیت اضافه شد.`);
-
       const updated = [...savedSlides, res.createSlider];
       updated.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
       setSavedSlides(updated);
@@ -120,10 +190,7 @@ export default function AddSliderPage() {
       setFormData({ title: "", link: "", priority: 1, imageUrl: "" });
       setImageUrl("");
 
-      // نمایش پیام موفقیت وسط صفحه زیر کادرها
       setShowSuccessMessage(true);
-
-      // پنهان کردن پیام پس از 3 ثانیه
       setTimeout(() => setShowSuccessMessage(false), 3000);
     } catch (error: any) {
       setMessage(`❌ خطا در افزودن اسلاید: ${error.message}`);
@@ -137,10 +204,9 @@ export default function AddSliderPage() {
     <AdminLayout>
       <ComponentCard title="">
         <div className="flex flex-col lg:flex-row gap-6 relative">
-          {/* ستون چپ: فرم افزودن اسلاید */}
-          <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-25">
+          {/* فرم افزودن اسلاید */}
+          <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-25 max-h-[420px] overflow-auto">
             <h3 className="text-xl font-semibold mb-4">افزودن اسلاید جدید</h3>
-
             <form onSubmit={handleSubmit} className="space-y-4">
               <input
                 type="text"
@@ -172,7 +238,6 @@ export default function AddSliderPage() {
                 min={1}
                 required
               />
-
               <button
                 type="submit"
                 disabled={loading}
@@ -181,16 +246,14 @@ export default function AddSliderPage() {
                 {loading ? "در حال ارسال..." : "افزودن اسلاید"}
               </button>
             </form>
-
             {message && !showSuccessMessage && (
               <p className="mt-4 text-sm text-red-600">{message}</p>
             )}
           </div>
 
-          {/* ستون وسط: آپلود تصویر */}
-          <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-25 flex flex-col items-center justify-center">
-            <h3 className="text-xl font-semibold mb-4">آپلود تصویر</h3>
-
+          {/* آپلود تصویر */}
+          <div className="lg:w-1/3 border rounded p-4 bg-gray-25 flex flex-col max-h-[420px] overflow-auto ">
+            <h3 className="text-xl font-semibold mb-1">آپلود تصویر</h3>
             <input
               id="thumbnailUpload"
               type="file"
@@ -237,10 +300,9 @@ export default function AddSliderPage() {
             )}
           </div>
 
-          {/* ستون راست: مرتب سازی اسلاید ها */}
+          {/* مرتب سازی اسلایدها */}
           <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-50">
             <h3 className="text-xl font-semibold mb-4">مرتب‌ سازی اسلاید ها</h3>
-
             {savedSlides.length > 0 ? (
               <DragDropContext onDragEnd={handleDragEnd}>
                 <Droppable droppableId="slides">
@@ -250,66 +312,174 @@ export default function AddSliderPage() {
                       ref={provided.innerRef}
                       className="space-y-3"
                     >
-                      {savedSlides.map((slide, index) => (
-                        <Draggable
-                          key={slide.id}
-                          draggableId={slide.id}
-                          index={index}
+                  {savedSlides.map((slide, index) => (
+                    <Draggable key={slide.id} draggableId={slide.id} index={index}>
+                      {(provided, snapshot) => (
+                        <div
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          className={`border p-2 rounded bg-white flex flex-col gap-2 ${
+                            snapshot.isDragging ? "bg-gray-100 shadow-lg" : ""
+                          }`}
                         >
-                          {(provided, snapshot) => (
+                          <div className="flex items-center space-x-2 relative">
                             <div
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                              className={`border p-2 rounded bg-white flex items-center space-x-2 cursor-default ${
-                                snapshot.isDragging
-                                  ? "bg-gray-100 shadow-lg"
-                                  : ""
-                              }`}
+                              {...provided.dragHandleProps}
+                              className="text-gray-400 cursor-grab pr-2"
                             >
-                              {/* آیکون Drag */}
-                              <div
-                                {...provided.dragHandleProps}
-                                className="text-gray-400 cursor-grab pr-2"
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="h-6 w-6"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
                               >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  className="h-6 w-6"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M4 8h16M4 16h16"
-                                  />
-                                </svg>
-                              </div>
-
-                              {/* عکس */}
-                              <img
-                                src={slide.imageUrl}
-                                alt={slide.title}
-                                className="w-20 h-14 object-cover rounded"
-                              />
-
-                              {/* title */}
-                              <div className="flex-grow">
-                                <h4 className="font-bold text-sm">{slide.title}</h4>
-                                <p className="text-xs text-gray-500">
-                                  لینک : {slide.link || "-"}
-                                </p>
-                              </div>
-
-                              {/* شماره اولویت */}
-                              <span className="font-bold text-left direction-ltr w-6">
-                                {index + 1}
-                              </span>
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M4 8h16M4 16h16"
+                                />
+                              </svg>
                             </div>
-                          )}
-                        </Draggable>
-                      ))}
+
+                            {editingSlide?.id === slide.id ? (
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  updateSlide(slide.id, {
+                                    title: editingSlide.title,
+                                    link: editingSlide.link,
+                                  });
+                                }}
+                                className="flex flex-col gap-2 w-full"
+                              >
+                                <input
+                                  className="border p-1 rounded text-sm"
+                                  value={editingSlide.title}
+                                  onChange={(e) =>
+                                    setEditingSlide({
+                                      ...editingSlide,
+                                      title: e.target.value,
+                                    })
+                                  }
+                                />
+                                <input
+                                  className="border p-1 rounded text-sm"
+                                  value={editingSlide.link || ""}
+                                  onChange={(e) =>
+                                    setEditingSlide({
+                                      ...editingSlide,
+                                      link: e.target.value,
+                                    })
+                                  }
+                                />
+                                <div className="flex gap-2 mt-1">
+                                  <button
+                                    type="submit"
+                                    className="bg-green-600 text-white text-sm px-2 py-1 rounded"
+                                  >
+                                    ذخیره
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingSlide(null)}
+                                    className="text-gray-600 text-sm px-2 py-1"
+                                  >
+                                    لغو
+                                  </button>
+                                </div>
+                              </form>
+                            ) : (
+                              <>
+                                <div className="relative">
+                                  <img
+                                    src={slide.imageUrl}
+                                    alt={slide.title}
+                                    className="w-20 h-14 object-cover rounded"
+                                  />
+                                  <button
+                                    onClick={() =>
+                                      document.getElementById(`fileInput-${slide.id}`)?.click()
+                                    }
+                                    className="absolute top-1 right-1 bg-white bg-opacity-90 hover:bg-opacity-100 text-black p-1 rounded-full shadow"
+                                    title="تغییر تصویر"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      className="w-4 h-4"
+                                      fill="none"
+                                      viewBox="0 0 24 24"
+                                      stroke="currentColor"
+                                      strokeWidth={2}
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M15.232 5.232l3.536 3.536M9 11l6.586-6.586a2 2 0 112.828 2.828L11.828 13.828a2 2 0 01-1.414.586H7v-3.414a2 2 0 01.586-1.414z"
+                                      />
+                                    </svg>
+                                  </button>
+
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    id={`fileInput-${slide.id}`}
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      if (!file) return;
+
+                                      const fd = new FormData();
+                                      fd.append("image", file);
+
+                                      try {
+                                        const res = await fetch("/api/upload", {
+                                          method: "POST",
+                                          body: fd,
+                                        });
+                                        const data = await res.json();
+                                        await updateSlide(slide.id, { imageUrl: data.url });
+                                      } catch (err) {
+                                        alert("❌ خطا در آپلود تصویر جدید");
+                                      }
+                                    }}
+                                  />
+                                </div>
+                                <div className="flex-grow">
+                                  <h4 className="font-bold text-sm">{slide.title}</h4>
+                                  <p className="text-xs text-gray-500">
+                                    لینک : {slide.link || "-"}
+                                  </p>
+                                </div>
+                                <span className="font-bold direction-ltr w-6 text-sm text-gray-700">
+                                  {index + 1}
+                                </span>
+                                <button
+                                  onClick={() => setEditingSlide(slide)}
+                                  className="text-blue-600 hover:text-blue-800 text-sm px-2"
+                                >
+                                  ویرایش
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    if (confirm(`حذف "${slide.title}"؟`)) {
+                                      deleteSlide(slide.id);
+                                    }
+                                  }}
+                                  className="text-red-600 hover:text-red-800 text-sm px-2"
+                                >
+                                  حذف
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </Draggable>
+                  ))},
+
+                
                       {provided.placeholder}
                     </div>
                   )}
@@ -320,9 +490,8 @@ export default function AddSliderPage() {
             )}
           </div>
 
-          {/* پیام موفقیت وسط صفحه و زیر کادرها */}
           {showSuccessMessage && (
-            <div className="absolute bottom-[-60px] left-1/2 -translate-x-1/2  text-black px-6 py-2 rounded mt-2  z-50">
+            <div className="absolute bottom-[-60px] left-1/2 -translate-x-1/2 text-black px-6 py-2 rounded mt-2 z-50">
               {message}
             </div>
           )}
