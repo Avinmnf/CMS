@@ -9,20 +9,33 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const { file, folder } = req.query
-  if (typeof file !== 'string' || typeof folder !== 'string') {
-    return res.status(400).json({ error: 'File and folder query parameters are required' })
+  const { file, folder, isFolder } = req.query
+
+  if (typeof folder !== 'string') {
+    return res.status(400).json({ error: 'Folder query parameter is required' })
   }
 
-  const filePath = path.join(UPLOAD_DIR, folder, file)
+  const targetPath = isFolder === 'true'
+    ? path.join(UPLOAD_DIR, folder) // Delete the entire folder
+    : path.join(UPLOAD_DIR, folder, file as string) // Delete a file
 
   try {
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ error: 'File not found' })
+    if (!fs.existsSync(targetPath)) {
+      return res.status(404).json({ error: isFolder === 'true' ? 'Folder not found' : 'File not found' })
     }
-    fs.unlinkSync(filePath)
-    return res.status(200).json({ message: 'File deleted' })
+
+    if (isFolder === 'true') {
+      fs.rmSync(targetPath, { recursive: true, force: true })
+      return res.status(200).json({ message: 'Folder deleted' })
+    } else {
+      if (typeof file !== 'string') {
+        return res.status(400).json({ error: 'File query parameter is required for file deletion' })
+      }
+      fs.unlinkSync(targetPath)
+      return res.status(200).json({ message: 'File deleted' })
+    }
   } catch (err) {
-    return res.status(500).json({ error: 'Failed to delete file' })
+    console.error(err)
+    return res.status(500).json({ error: 'Failed to delete' })
   }
 }
