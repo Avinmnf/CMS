@@ -12,9 +12,11 @@ import {
   Droppable,
   DropResult,
 } from "@hello-pangea/dnd";
+import ConfirmModal from '@/components/ui/ConfirmModal';
 
 const endpoint = "http://localhost:3000/api/graphql";
 
+// GraphQL Queries & Mutations (بدون تغییر)
 const GET_MENUS_QUERY = gql`
   query {
     menus(orderBy: { priority: asc }) {
@@ -92,14 +94,19 @@ export default function AddMenuWithParent() {
   const [newTitle, setNewTitle] = useState("");
   const [newLink, setNewLink] = useState("");
   const [newParentId, setNewParentId] = useState<string | null>(null);
+  const [newPriority, setNewPriority] = useState<number>(1);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-const [newPriority, setNewPriority] = useState<number>(1);
+
   const [editMenu, setEditMenu] = useState<MenuItem | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editLink, setEditLink] = useState("");
   const [editParentId, setEditParentId] = useState<string | null>(null);
   const [editPriority, setEditPriority] = useState<number>(1);
+
+  // ✅ Modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const client = new GraphQLClient(endpoint);
 
@@ -117,51 +124,62 @@ const [newPriority, setNewPriority] = useState<number>(1);
     fetchMenus();
   }, []);
 
-const handleAddMenu = async () => {
-  if (!newTitle.trim()) {
-    setStatus("لطفاً عنوان منو را وارد کنید.");
-    return;
-  }
-  if (newPriority < 1) {
-    setStatus("اولویت باید عددی بزرگتر یا مساوی یک باشد.");
-    return;
-  }
-  setSaving(true);
-  setStatus("");
-
-  try {
-    const res = await client.request<AddMenuResponse>(ADD_MENU_MUTATION, {
-      data: {
-        title: newTitle.trim(),
-        priority: newPriority,
-        parent: newParentId ? { connect: { id: newParentId } } : null,
-        ...(newLink.trim() ? { link: newLink.trim() } : {}),
-      },
-    });
-
-    setNewTitle("");
-    setNewLink("");
-    setNewParentId(null);
-    setNewPriority(1);
-    setStatus("✅ منو با موفقیت اضافه شد.");
-    fetchMenus();
-  } catch (error: any) {
-    console.error("Add menu error:", error);
-    setStatus(`❌ خطا در افزودن منو: ${error.message}`);
-  } finally {
-    setSaving(false);
-  }
-};
-  const handleDeleteMenu = async (id: string) => {
-    if (!confirm("آیا از حذف این منو مطمئن هستید؟")) return;
+  const handleAddMenu = async () => {
+    if (!newTitle.trim()) {
+      setStatus("لطفاً عنوان منو را وارد کنید.");
+      return;
+    }
+    if (newPriority < 1) {
+      setStatus("اولویت باید عددی بزرگتر یا مساوی یک باشد.");
+      return;
+    }
+    setSaving(true);
+    setStatus("");
 
     try {
-      await client.request(DELETE_MENU_MUTATION, { id });
+      const res = await client.request<AddMenuResponse>(ADD_MENU_MUTATION, {
+        data: {
+          title: newTitle.trim(),
+          priority: newPriority,
+          parent: newParentId ? { connect: { id: newParentId } } : null,
+          ...(newLink.trim() ? { link: newLink.trim() } : {}),
+        },
+      });
+
+      setNewTitle("");
+      setNewLink("");
+      setNewParentId(null);
+      setNewPriority(1);
+      setStatus("✅ منو با موفقیت اضافه شد.");
+      fetchMenus();
+    } catch (error: any) {
+      console.error("Add menu error:", error);
+      setStatus(`❌ خطا در افزودن منو: ${error.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ✅ Show ConfirmModal
+  const handleDeleteClick = (id: string) => {
+    setDeleteId(id);
+    setIsModalOpen(true);
+  };
+
+  // ✅ Confirm delete
+  const deleteMenu = async () => {
+    if (!deleteId) return;
+
+    try {
+      await client.request(DELETE_MENU_MUTATION, { id: deleteId });
       setStatus("✅ منو با موفقیت حذف شد.");
       fetchMenus();
     } catch (error: any) {
       console.error("Delete menu error:", error);
       setStatus(`❌ خطا در حذف منو: ${error.message}`);
+    } finally {
+      setIsModalOpen(false);
+      setDeleteId(null);
     }
   };
 
@@ -206,13 +224,12 @@ const handleAddMenu = async () => {
   const handleDragEnd = async (result: DropResult) => {
     if (!result.destination) return;
 
-    // فقط منوهای اصلی قابل جابجایی هستند (parent == null)
     const mainMenus = menus.filter((menu) => !menu.parent);
     const draggedMenu = mainMenus[result.source.index];
 
     const reordered = Array.from(mainMenus);
     reordered.splice(result.source.index, 1);
-    reordered.splice(result.destination.index, 1, draggedMenu);
+    reordered.splice(result.destination.index, 0, draggedMenu);
 
     try {
       await Promise.all(
@@ -239,7 +256,7 @@ const handleAddMenu = async () => {
       <div className="p-8 flex flex-col md:flex-row gap-8 max-w-7xl mx-auto">
         {/* فرم افزودن منو */}
         <div className="md:w-1/2">
-          <ComponentCard title="افزودن منو"className="font-shabnam text-xl">
+          <ComponentCard title="افزودن منو" className="font-shabnam text-xl">
             <div className="space-y-6">
               <div>
                 <Label className="font-shabnam text-xl">عنوان منو</Label>
@@ -252,8 +269,7 @@ const handleAddMenu = async () => {
                   className="font-shabnam"
                 />
               </div>
-
-              <div> 
+              <div>
                 <Label className="font-shabnam text-xl">لینک</Label>
                 <Input
                   name="link"
@@ -264,25 +280,28 @@ const handleAddMenu = async () => {
                 />
               </div>
               <div>
-              <Label className="font-shabnam text-xl">اولویت</Label>
-              <Input
-                name="priority"
-                type="number"
-                placeholder="1"
-                onChange={(e) => setNewPriority(parseInt(e.target.value) || 1)}
-                disabled={saving}
-              />
-            </div>
-
+                <Label className="font-shabnam text-xl">اولویت</Label>
+                <Input
+                  name="priority"
+                  type="number"
+                  placeholder="1"
+                  onChange={(e) =>
+                    setNewPriority(parseInt(e.target.value) || 1)
+                  }
+                  disabled={saving}
+                />
+              </div>
               <div>
-                <Label className="font-shabnam text-xl text-black">انتخاب فهرست </Label>
+                <Label className="font-shabnam text-xl text-black">
+                  انتخاب فهرست
+                </Label>
                 <select
                   className="w-full border rounded px-3 py-2"
                   value={newParentId || ""}
                   onChange={(e) => setNewParentId(e.target.value || null)}
                   disabled={saving}
                 >
-                  <option value="" className="text-l"> فهرست اصلی</option>
+                  <option value="">فهرست اصلی</option>
                   {mainMenus.map((menu) => (
                     <option key={menu.id} value={menu.id}>
                       {menu.title}
@@ -307,7 +326,7 @@ const handleAddMenu = async () => {
 
         {/* لیست منوها */}
         <div className="md:w-1/2">
-          <ComponentCard title="لیست منو  ها ">
+          <ComponentCard title="لیست منو ها">
             <DragDropContext onDragEnd={handleDragEnd}>
               <Droppable droppableId="menu-list">
                 {(provided) => (
@@ -333,7 +352,7 @@ const handleAddMenu = async () => {
                               <div className="flex items-center gap-2">
                                 <span className="cursor-grab">☰</span>
                                 <strong>{menu.title}</strong>
-                                <span className="ml-2 px-2 py-0.5 text-xs rounded bg-gray-200 text-gray-600">
+                                <span className="ml-2 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600">
                                   اولویت: {menu.priority}
                                 </span>
                               </div>
@@ -345,7 +364,7 @@ const handleAddMenu = async () => {
                                   ویرایش
                                 </button>
                                 <button
-                                  onClick={() => handleDeleteMenu(menu.id)}
+                                  onClick={() => handleDeleteClick(menu.id)}
                                   className="text-red-600 hover:text-red-800 text-sm"
                                 >
                                   حذف
@@ -362,8 +381,8 @@ const handleAddMenu = async () => {
                                     className="flex justify-between items-center text-sm bg-gray-100 p-1 rounded"
                                   >
                                     <div>
-                                       <strong>{sub.title}</strong>
-                                      <span className="ml-2 px-1 py-0.5 text-xs rounded bg-gray-300 text-gray-700">
+                                      <strong>{sub.title}</strong>
+                                      <span className="ml-2 px-1 py-0.5 text-xs rounded bg-gray-200 text-gray-700">
                                         اولویت: {sub.priority}
                                       </span>
                                     </div>
@@ -375,7 +394,7 @@ const handleAddMenu = async () => {
                                         ویرایش
                                       </button>
                                       <button
-                                        onClick={() => handleDeleteMenu(sub.id)}
+                                        onClick={() => handleDeleteClick(sub.id)}
                                         className="text-red-600 hover:text-red-800 text-xs"
                                       >
                                         حذف
@@ -399,94 +418,102 @@ const handleAddMenu = async () => {
       </div>
 
       {/* فرم ویرایش */}
-          {editMenu && (
-  <div
-    className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-    onClick={() => setEditMenu(null)} // کلیک روی بک‌دراپ مودال رو می‌بنده
-  >
-    <div
-      className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 relative"
-      onClick={(e) => e.stopPropagation()} // جلوگیری از بسته‌شدن روی کلیک داخل مودال
-    >
-      {/* دکمه بستن بالا سمت چپ */}
-      <button
-        onClick={() => setEditMenu(null)}
-        className="absolute top-2 left-2 text-gray-600 hover:text-red-600 text-xl"
-      >
-        ×
-      </button>
-
-      <h3 className="text-lg font-bold mb-4">ویرایش منو: {editMenu.title}</h3>
-
-      <div className="space-y-4">
-        <div>
-          <Label>عنوان</Label>
-          <Input
-            name="editTitle"
-            type="text"
-            onChange={(e) => setEditTitle(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <Label>لینک</Label>
-          <Input
-            name="editLink"
-            type="text"
-            onChange={(e) => setEditLink(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <Label>والد</Label>
-          <select
-            className="w-full border rounded px-3 py-2"
-            value={editParentId || ""}
-            onChange={(e) => setEditParentId(e.target.value || null)}
+      {editMenu && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+          onClick={() => setEditMenu(null)}
+        >
+          <div
+            className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 relative"
+            onClick={(e) => e.stopPropagation()}
           >
-            <option value="">منوی اصلی</option>
-            {mainMenus
-              .filter((menu) => menu.id !== editMenu.id)
-              .map((menu) => (
-                <option key={menu.id} value={menu.id}>
-                  {menu.title}
-                </option>
-              ))}
-          </select>
+            <button
+              onClick={() => setEditMenu(null)}
+              className="absolute top-2 left-2 text-gray-600 hover:text-red-600 text-xl"
+            >
+              ×
+            </button>
+
+            <h3 className="text-lg font-bold mb-4">ویرایش منو: {editMenu.title}</h3>
+
+            <div className="space-y-4">
+              <div>
+                <Label>عنوان</Label>
+                <Input
+                  name="editTitle"
+                  type="text"
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>لینک</Label>
+                <Input
+                  name="editLink"
+                  type="text"
+                  onChange={(e) => setEditLink(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>والد</Label>
+                <select
+                  className="w-full border rounded px-3 py-2"
+                  value={editParentId || ""}
+                  onChange={(e) => setEditParentId(e.target.value || null)}
+                >
+                  <option value="">منوی اصلی</option>
+                  {mainMenus
+                    .filter((menu) => menu.id !== editMenu.id)
+                    .map((menu) => (
+                      <option key={menu.id} value={menu.id}>
+                        {menu.title}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <Label>اولویت</Label>
+                <Input
+                  name="editPriority"
+                  type="number"
+                  placeholder="1"
+                  onChange={(e) =>
+                    setEditPriority(parseInt(e.target.value) || 1)
+                  }
+                />
+              </div>
+
+              <div className="flex justify-between mt-4">
+                <button
+                  onClick={handleSaveEdit}
+                  className="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700"
+                >
+                  ذخیره تغییرات
+                </button>
+                <button
+                  onClick={() => setEditMenu(null)}
+                  className="bg-gray-400 text-white py-2 px-4 rounded hover:bg-gray-500"
+                >
+                  انصراف
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
+      )}
 
-        <div>
-          <Label>اولویت</Label>
-          <Input
-            name="editPriority"
-            type="number"
-            placeholder="1"
-            onChange={(e) =>
-              setEditPriority(parseInt(e.target.value) || 1)
-            }
-          />
-        </div>
-
-        <div className="flex justify-between mt-4">
-          <button
-            onClick={handleSaveEdit}
-            className="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700"
-          >
-            ذخیره تغییرات
-          </button>
-          <button
-            onClick={() => setEditMenu(null)}
-            className="bg-gray-400 text-white py-2 px-4 rounded hover:bg-gray-500"
-          >
-            انصراف
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-)}
-
-
+      {/* ✅ Confirm Modal */}
+      <ConfirmModal
+        isOpen={isModalOpen}
+        message="آیا مطمئن هستید که می‌خواهید این منو را حذف کنید؟"
+        onConfirm={deleteMenu}
+        onCancel={() => {
+          setIsModalOpen(false);
+          setDeleteId(null);
+        }}
+      />
     </AdminLayout>
   );
 }
