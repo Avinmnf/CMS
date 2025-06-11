@@ -28,7 +28,7 @@ export default function GalleryModal({ image, onClose, onDelete, onCopy }: Galle
       aria-labelledby="modal-title"
       tabIndex={-1}
       onClick={onClose}
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-gray-100 bg-opacity-60 backdrop-blur-sm transition-all duration-300 animate-in fade-in-0"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 bg-opacity-60 backdrop-blur-sm transition-all duration-300 animate-in fade-in-0"
     >
       <div
         onClick={(e) => e.stopPropagation()}

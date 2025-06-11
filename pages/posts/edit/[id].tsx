@@ -9,7 +9,7 @@ import { Calendar } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
-
+import ImageSelector from '@/components/uppy/imageselector'
 export default function EditPost() {
   const router = useRouter()
   const postId = router.query.id as string
@@ -43,6 +43,13 @@ export default function EditPost() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
   const [allowScheduling, setAllowScheduling] = useState(true);
+  // Modal state to open/close ImageSelector
+  const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false)
+  const [selectedFolder, setSelectedFolder] = useState('') // default
+  const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [folders, setFolders] = useState<string[]>([])
+
 
   interface Category {
     id: string;
@@ -134,7 +141,7 @@ export default function EditPost() {
         .then((data) => setCategory(data.data.categories))
         .catch((err) => console.error('Error loading posts:', err))
     }
-    
+
     fetchPost()
     fetchCats()
   }, [postId])
@@ -297,6 +304,32 @@ export default function EditPost() {
       setStatus('❌ خطای غیرمنتظره‌ای رخ داد');
     }
   };
+
+  const handleOpenImageSelector = () => setIsImageSelectorOpen(true);
+  const handleCloseImageSelector = () => setIsImageSelectorOpen(false);
+
+
+  // ImageSelector will update imageUrl and imageAlt via props callbacks
+  const handleImageSelect = (url: string, alt: string) => {
+    setImageUrl(url);
+    setImageAlt(alt);
+    setIsImageSelectorOpen(false);
+  }
+
+  useEffect(() => {
+    // Fetch folders
+    fetch('/api/folders') // replace with your actual API endpoint
+      .then(res => res.json())
+      .then(data => setFolders(data))
+      .catch(console.error)
+
+    // Fetch uploaded images
+    fetch('/api/images') // replace with your actual API endpoint
+      .then(res => res.json())
+      .then(data => setUploadedImages(data))
+      .catch(console.error)
+  }, [])
+
   if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
   return (
     <AdminLayout>
@@ -394,52 +427,55 @@ export default function EditPost() {
 
         <div className="w-full md:w-1/4">
           <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
-            <p className='font-semibold'>تصویر شاخص</p>
-            <input
-              id="thumbnailUpload"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
+            <div>
+              <p className='font-semibold'>تصویر شاخص</p>
 
-                const formData = new FormData();
-                formData.append('image', file);
+              {imageUrl && (
+                <div className="relative mt-3">
+                  <img src={imageUrl} alt={imageAlt || "پیش‌ نمایش"} className="rounded-md w-full" />
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
+                    title="حذف تصویر"
+                  >
+                    &times;
+                  </button>
+                </div>
+              )}
 
-                const res = await fetch('/api/upload', {
-                  method: 'POST',
-                  body: formData,
-                });
 
-                const data = await res.json();
-                setImageUrl(data.url);
-              }}
-            />
-            {imageUrl && (
-              <div className="relative mt-3">
-                <img
-                  src={imageUrl}
-                  alt="پیش‌ نمایش"
-                  className="rounded-md w-full"
-                />
-                <button
-                  type="button"
-                  onClick={() => setImageUrl('')}
-                  className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                  title="حذف تصویر"
-                >
-                  ×
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => document.getElementById('thumbnailUpload')?.click()}
-              className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-            >
-              انتخاب تصویر
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              >
+                انتخاب یا آپلود تصویر
+              </button>
+
+              {isModalOpen && (
+                <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
+                  <div className="bg-white p-4 rounded-2xl shadow  w-8/12 h-8/12 overflow-hidden relative">
+                    <button
+                      onClick={() => setIsModalOpen(false)}
+                      className="absolute top-2 right-2 text-red-600 text-lg z-9999"
+                      aria-label="Close modal"
+                    >
+                      ✕
+                    </button>
+
+                    <ImageSelector
+                      folders={folders}
+                      selectedFolder={selectedFolder}
+                      setSelectedFolder={setSelectedFolder}
+                      uploadedImages={uploadedImages}
+                      setSelectedImageUrl={setImageUrl}
+                      setIsModalOpen={setIsModalOpen}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
             <div>
               <Label className='mt-4'>توضیح تصویر</Label>
               <input type="text" value={imageAlt} onChange={e => setImageAlt(e.target.value)}
@@ -605,6 +641,8 @@ export default function EditPost() {
           </div>
         </div>
       </div>
+
+
     </AdminLayout>
   );
 }

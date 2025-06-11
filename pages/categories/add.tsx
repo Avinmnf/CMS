@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import AdminLayout from "../../layout/AdminLayout";
 import TiptapEditor from '../../components/form/editor';
 import ComponentCard from '../../components/common/ComponentCard';
 import Label from '../../components/form/Label';
 import Input from '../../components/form/input/InputField';
+import ImageSelector from '@/components/uppy/imageselector';
 
 export default function AddPost() {
   const [title, setTitle] = useState('');
@@ -24,6 +25,10 @@ export default function AddPost() {
   const [content, setContent] = useState('');
   const [isDeleted, setIsDeleted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [selectedFolder, setSelectedFolder] = useState('') // default
+  const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [folders, setFolders] = useState<string[]>([])
 
   const [categories, setCategory] = useState<Category[]>([]);
 
@@ -64,15 +69,36 @@ export default function AddPost() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: mutation }),
     });
-
+    
+    if (res.status === 204) {
+      setStatus('⚠️ درخواست انجام شد ولی هیچ داده‌ای برنگشت.');
+      return;
+    }
+    
     const json = await res.json();
+    
     if (json.data?.createCategory) {
       setStatus('✅ دسته بندی با موفقیت ایجاد شد!');
     } else {
       setStatus('❌ خطا در ایجاد دسته بندی');
       console.error(json.errors);
-    } 
+    }
+    
   };
+      useEffect(() => {
+          if (!isModalOpen) return
+  
+          const fetchGalleryData = async () => {
+              const res = await fetch(`/api/gallery-images?folder=${selectedFolder}`)
+              const data = await res.json()
+              setUploadedImages(data.images || [])
+              setFolders(data.folders || [])
+          }
+  
+          fetchGalleryData()
+      }, [isModalOpen, selectedFolder])
+
+
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6">
@@ -82,7 +108,7 @@ export default function AddPost() {
             <div className="space-y-6">
               <div>
                 <Label className='text-xl text-black font-shabnam'>عنوان</Label>
-                <Input name="title" onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان"  />
+                <Input name="title" onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان" />
               </div>
               <div>
                 <Label className='text-xl text-black font-shabnam'>آدرس صفحه</Label>
@@ -134,64 +160,62 @@ export default function AddPost() {
         </div>
         <div className="w-full md:w-1/4">
           <ComponentCard title="" >
-            <label className="block mb-1 text-xl text-black font-shabnam">تصویر شاخص</label>
-              <div className="space-y-4 ">
-              <div style={{ marginBottom: '1rem' }}>
-                <label></label>
-                <input
-                  id="thumbnailUpload"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    const res = await fetch('/api/upload', {
-                      method: 'POST',
-                      body: formData,
-                    });
-                    const data = await res.json();
-                    setImageUrl(data.url);
-                  }}
-                />
-                {imageUrl && (
-                  <div className="relative mt-3">
-                    <img
-                      src={imageUrl}
-                      alt="پیش‌ نمایش"
-                      className="rounded-md w-full"
-                    />
+            <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
+              <p className='font-semibold'>تصویر شاخص</p>
+
+              {imageUrl && (
+                <div className="relative mt-3">
+                  <img src={imageUrl} alt="پیش‌ نمایش" className="rounded-md w-full" />
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
+                    title="حذف تصویر"
+                  >
+                    &times;
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              >
+                انتخاب یا آپلود تصویر
+              </button>
+
+              {isModalOpen && (
+                <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
+                  <div className="bg-white p-4 rounded-2xl shadow  w-8/12 h-8/12 overflow-hidden relative">
                     <button
-                      type="button"
-                      onClick={() => setImageUrl('')}
-                      className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                      title="حذف تصویر"
+                      onClick={() => setIsModalOpen(false)}
+                      className="absolute top-2 right-2 text-red-600 text-lg"
                     >
-                      &times;
+                      ✕
                     </button>
+
+                    <ImageSelector
+                      folders={folders}
+                      selectedFolder={selectedFolder}
+                      setSelectedFolder={setSelectedFolder}
+                      uploadedImages={uploadedImages}
+                      setSelectedImageUrl={setImageUrl}
+                      setIsModalOpen={setIsModalOpen}
+                    />
                   </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => document.getElementById('thumbnailUpload')?.click()}
-                  className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                >
-                  انتخاب تصویر
-                </button>
+                </div>
+              )}
+
+              <div className="mt-4">
+                <label className='block mb-1'>توضیح تصویر</label>
+                <input
+                  type="text"
+                  value={imageAlt}
+                  onChange={(e) => setImageAlt(e.target.value)}
+                  className="w-full p-2 rounded-md border border-gray-300 text-sm"
+                />
               </div>
-            </div>
-            <div>
-              <Label className='mt-4 text-xl text-black  font-shabnam'>توضیحات عکس</Label>
-              <input type="text" onChange={(e) => setImageAlt(e.target.value)} placeholder='توضیحات عکس'
-                className="w-full p-2 text-sm rounded-md border border-gray-300" />
-            </div>
-            <div className="p-4 border rounded mt-12 bg-gray-25">
-              <label className="block  mt-4 mb-2 text-xl text-black  font-shabnam text-gray-70 ">زبان </label>
-              <select className="mt-1 p-2 border-2 block w-full bg-blue-100 rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
-                <option value="" className='text-black '>فارسی</option>
-              </select>
             </div>
           </ComponentCard>
         </div>

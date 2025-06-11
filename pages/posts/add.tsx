@@ -9,6 +9,7 @@ import { Calendar } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
+import ImageSelector from '@/components/uppy/imageselector';
 export default function AddPost() {
     const [title, setTitle] = useState('');
     const [slug, setSlug] = useState('');
@@ -38,6 +39,10 @@ export default function AddPost() {
     const [publishDate, setPublishDate] = useState<Date | null>(null);
     const [showCalendar, setShowCalendar] = useState(false);
     const [tempDate, setTempDate] = useState<Date | null>(publishDate);
+    const [selectedFolder, setSelectedFolder] = useState('') // default
+    const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
+    const [isModalOpen, setIsModalOpen] = useState(false)
+    const [folders, setFolders] = useState<string[]>([])
 
 
     interface Category {
@@ -79,16 +84,16 @@ export default function AddPost() {
     }, [])
     const handleConfirm = () => {
         if (tempDate && !isPastDate(tempDate)) {
-          setPublishDate(tempDate);
-          setPostStatus('scheduled');
+            setPublishDate(tempDate);
+            setPostStatus('scheduled');
         }
         setShowCalendar(false);
-      };
-      const isPastDate = (date: Date) => {
+    };
+    const isPastDate = (date: Date) => {
         const now = new Date();
         now.setHours(0, 0, 0, 0); // Remove time part for comparison
         return date < now;
-      };
+    };
     const handleSubmit = async () => {
         try {
             // 1. گرفتن همه‌ی تگ‌های موجود
@@ -202,7 +207,18 @@ export default function AddPost() {
         }
 
     };
+    useEffect(() => {
+        if (!isModalOpen) return
 
+        const fetchGalleryData = async () => {
+            const res = await fetch(`/api/gallery-images?folder=${selectedFolder}`)
+            const data = await res.json()
+            setUploadedImages(data.images || [])
+            setFolders(data.folders || [])
+        }
+
+        fetchGalleryData()
+    }, [isModalOpen, selectedFolder])
     return (
         <AdminLayout>
             <div className="flex flex-col md:flex-row gap-6">
@@ -316,42 +332,71 @@ export default function AddPost() {
                     </ComponentCard>
                 </div>
 
+
+
+
+
                 {/* Image + Category card — unchanged */}
                 <div className="w-full md:w-1/4">
                     <div>
                         <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
                             <p className='font-semibold'>تصویر شاخص</p>
-                            <input id="thumbnailUpload" type="file" accept="image/*" className="hidden"
-                                onChange={async (e) => {
-                                    const file = e.target.files?.[0];
-                                    if (!file) return;
-                                    const formData = new FormData();
-                                    formData.append('image', file);
-                                    const res = await fetch('/api/upload', { method: 'POST', body: formData });
-                                    const data = await res.json();
-                                    setImageUrl(data.url);
-                                }} />
+
                             {imageUrl && (
                                 <div className="relative mt-3">
                                     <img src={imageUrl} alt="پیش‌ نمایش" className="rounded-md w-full" />
-                                    <button type="button" onClick={() => setImageUrl('')}
+                                    <button
+                                        type="button"
+                                        onClick={() => setImageUrl('')}
                                         className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                                        title="حذف تصویر">
+                                        title="حذف تصویر"
+                                    >
                                         &times;
                                     </button>
                                 </div>
                             )}
-                            <button type="button"
-                                onClick={() => document.getElementById('thumbnailUpload')?.click()}
-                                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-                                انتخاب تصویر
+
+                            <button
+                                type="button"
+                                onClick={() => setIsModalOpen(true)}
+                                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                            >
+                                انتخاب یا آپلود تصویر
                             </button>
-                            <div>
-                                <Label className='mt-4'>توضیح تصویر</Label>
-                                <input type="text" onChange={(e) => setImageAlt(e.target.value)}
-                                    className="w-full p-2 rounded-md border border-gray-300 text-sm" />
+
+                            {isModalOpen && (
+                                <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
+                                    <div className="bg-white p-4 rounded-2xl shadow  w-8/12 h-8/12 overflow-hidden relative">
+                                        <button
+                                            onClick={() => setIsModalOpen(false)}
+                                            className="absolute top-2 right-2 text-red-600 text-lg"
+                                        >
+                                            ✕
+                                        </button>
+
+                                        <ImageSelector
+                                            folders={folders}
+                                            selectedFolder={selectedFolder}
+                                            setSelectedFolder={setSelectedFolder}
+                                            uploadedImages={uploadedImages}
+                                            setSelectedImageUrl={setImageUrl}
+                                            setIsModalOpen={setIsModalOpen}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="mt-4">
+                                <label className='block mb-1'>توضیح تصویر</label>
+                                <input
+                                    type="text"
+                                    value={imageAlt}
+                                    onChange={(e) => setImageAlt(e.target.value)}
+                                    className="w-full p-2 rounded-md border border-gray-300 text-sm"
+                                />
                             </div>
                         </div>
+
                         <div className="p-4 border rounded-2xl border-gray-200 shadow mt-8">
                             <label className="block mb-2 font-semibold">کتگوری </label>
                             <label className="block mt-4 text-sm font-medium text-gray-700">دسته‌ بندی</label>
@@ -377,58 +422,58 @@ export default function AddPost() {
                         <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
                             <label className="block mb-2 font-semibold">زمان انتشار</label>
 
-                                <>
-                                    <div className="relative">
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowCalendar(!showCalendar)}
-                                            className="w-full p-2 border border-gray-300 rounded-md text-right"
-                                           
-                                        >
-                                            {publishDate ?
-                                                new Date(publishDate).toLocaleString('fa-IR') :
-                                                'انتخاب تاریخ انتشار'}
-                                        </button>
-                                        {showCalendar  && (
-                                            <div className="absolute top-20 z-10 mt-1 rounded-b-md">
-                                                <Calendar
+                            <>
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCalendar(!showCalendar)}
+                                        className="w-full p-2 border border-gray-300 rounded-md text-right"
+
+                                    >
+                                        {publishDate ?
+                                            new Date(publishDate).toLocaleString('fa-IR') :
+                                            'انتخاب تاریخ انتشار'}
+                                    </button>
+                                    {showCalendar && (
+                                        <div className="absolute top-20 z-10 mt-1 rounded-b-md">
+                                            <Calendar
                                                 className='p-4'
-                                                    value={tempDate}
-                                                    onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
-                                                    calendar={persian}
-                                                    locale={persian_fa}
-                                                    format="YYYY/MM/DD HH:mm"
-                                                    plugins={[<TimePicker position="bottom" />]}
-                                                    minDate={new Date()} // جلوگیری از تاریخ گذشته
-                                                />
-                                                <div className="flex border-t divide-x">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setPublishDate(null);
-                                                            setShowCalendar(false);
-                                                        }}
-                                                        className="w-1/2 p-2 bg-stone-50 text-red-600 text-sm font-semibold rounded-b-md hover:bg-gray-100"
-                                                    >
-                                                        حذف زمان‌بندی
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleConfirm}
-                                                        className="w-1/2 p-2  text-green-600 text-sm bg-stone-50 font-semibold rounded-b-md hover:bg-gray-100"
-                                                    >
-                                                        تأیید
-                                                    </button>
-                                                </div>
+                                                value={tempDate}
+                                                onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
+                                                calendar={persian}
+                                                locale={persian_fa}
+                                                format="YYYY/MM/DD HH:mm"
+                                                plugins={[<TimePicker position="bottom" />]}
+                                                minDate={new Date()} // جلوگیری از تاریخ گذشته
+                                            />
+                                            <div className="flex border-t divide-x">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setPublishDate(null);
+                                                        setShowCalendar(false);
+                                                    }}
+                                                    className="w-1/2 p-2 bg-stone-50 text-red-600 text-sm font-semibold rounded-b-md hover:bg-gray-100"
+                                                >
+                                                    حذف زمان‌بندی
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleConfirm}
+                                                    className="w-1/2 p-2  text-green-600 text-sm bg-stone-50 font-semibold rounded-b-md hover:bg-gray-100"
+                                                >
+                                                    تأیید
+                                                </button>
                                             </div>
-                                        )}
-                                    </div>
-                                    {publishDate && (
-                                        <p className="mt-2 text-sm text-gray-600">
-                                            زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
-                                        </p>
+                                        </div>
                                     )}
-                                </>
+                                </div>
+                                {publishDate && (
+                                    <p className="mt-2 text-sm text-gray-600">
+                                        زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
+                                    </p>
+                                )}
+                            </>
                         </div>
 
                         <div className='flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow'>

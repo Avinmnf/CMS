@@ -116,7 +116,7 @@ export default function PostsTable() {
               </svg>
             </div>
             <button
-              onClick={() => router.push('/posts/add')}
+              onClick={() => router.push('/categories/add')}
               className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
             >
               <FaPlus /> افزودن پست جدید

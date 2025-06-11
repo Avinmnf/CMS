@@ -10,11 +10,29 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       const folders = fs.readdirSync(uploadsDir, { withFileTypes: true })
         .filter(dirent => dirent.isDirectory())
         .map(dirent => dirent.name)
-      res.status(200).json({ folders })
+
+      const selectedFolder = req.query.folder as string
+      let images: { url: string; fileName: string }[] = []
+
+      if (selectedFolder && folders.includes(selectedFolder)) {
+        const folderPath = path.join(uploadsDir, selectedFolder)
+        const files = fs.readdirSync(folderPath)
+        images = files
+          .filter(file => /\.(jpe?g|png|gif|webp)$/i.test(file))
+          .map(file => ({
+            url: `/uploads/${selectedFolder}/${file}`,
+            fileName: file
+          }))
+      }
+
+      res.status(200).json({ folders, images })
     } catch (error) {
-      res.status(500).json({ error: 'Failed to read folders' })
+      console.error(error)
+      res.status(500).json({ error: 'Failed to read folders or images' })
     }
-  } else if (req.method === 'POST') {
+  }
+
+  else if (req.method === 'POST') {
     const { folderName } = req.body
     if (!folderName || folderName.trim() === '') {
       return res.status(400).json({ error: 'Folder name required' })
@@ -30,7 +48,9 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     } catch (error) {
       return res.status(500).json({ error: 'Failed to create folder' })
     }
-  } else {
+  }
+
+  else {
     res.status(405).json({ error: 'Method not allowed' })
   }
 }
