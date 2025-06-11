@@ -2,16 +2,17 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSidebar } from "../context/SidebarContext";
-import UserDropdown from "@/components/header/UserDropdown";
-import { HorizontaLDots } from "../icons/index";
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const [openSubmenus, setOpenSubmenus] = useState<{ [key: string]: boolean }>({});
   const router = useRouter();
 
   // Store current active path (you can also use router.pathname directly)
   const [activePath, setActivePath] = useState(router.pathname);
-
+  const toggleSubmenu = (label: string) => {
+    setOpenSubmenus(prev => ({ ...prev, [label]: !prev[label] }));
+  };
   const links = [
     {
       href: "/dashboard", label: "داشبورد", icon: (
@@ -159,6 +160,18 @@ const AppSidebar: React.FC = () => {
         </svg>)
     },
     {
+      href: "/products", label: "محصولات", icon: (
+        <svg viewBox="0 0 24 24"
+          className="w-5 ml-2"
+          xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path fill="#FFF" fill-opacity=".01" fill-rule="nonzero" d="M24 0H0v24h24z" /><path stroke="#fff" stroke-linejoin="round" stroke-width="1.5" d="M22 7 12 2 2 7v10l10 5 10-5z" /><path stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m2 7 10 5M12 22V12M22 7l-10 5M17 4.5l-10 5" /></g></svg>
+      ),
+      children: [
+        { href: "/products", label: "لیست محصولات" },
+        { href: "/products/new", label: "محصول جدید" },
+        { href: "/products/categories", label: "دسته‌بندی‌ها" },
+      ]
+    },
+    {
       href: "/gallery", label: "گالری", icon: (
         <svg viewBox="0 0 24 24" fill="none"
           className="w-5 ml-2"
@@ -176,6 +189,7 @@ const AppSidebar: React.FC = () => {
         </svg>
       )
     },
+
   ];
 
   return (
@@ -198,21 +212,73 @@ const AppSidebar: React.FC = () => {
       <nav className="flex flex-col mt-6 bg-gray-400 py-6 rounded-lg gap-4">
         {links.map((link) => {
           const isActive = router.pathname === link.href;
+          const hasChildren = Array.isArray(link.children);
+          const isOpen = openSubmenus?.[link.label];
 
           return (
-            <Link key={link.href} href={link.href}>
-              <div
-                className={`flex items-center p-2 rounded-lg cursor-pointer transition-all ${isActive ? 'bg-gray-500 text-black' : 'hover:bg-gray-700 text-white'
-                  }`}
-              >
-                {link.icon}
-                <span className="text-sm">{link.label}</span>
-              </div>
-            </Link>
+            <div key={link.href || link.label} className="flex flex-col">
+              {hasChildren ? (
+                <>
+                  <div
+                    onClick={() =>
+                      setOpenSubmenus((prev) => ({
+                        ...prev,
+                        [link.label]: !prev?.[link.label],
+                      }))
+                    }
+                    className={`flex items-center p-2 rounded-lg cursor-pointer transition-all ${isOpen ? "bg-gray-600 text-white" : "hover:bg-gray-700 text-white"
+                      }`}
+                  >
+                    {link.icon}
+                    <span className="text-sm">{link.label}</span>
+                    <svg
+                      className={`ml-auto mr-1 w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""
+                        }`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                  {isOpen && (
+                    <div className="ml-4 mt-1 flex flex-col gap-2">
+                      {link.children?.map((child) => {
+                        const isChildActive = router.pathname === child.href;
+                        return (
+                          <Link key={child.href} href={child.href}>
+                            <div
+                              className={`p-2 rounded-lg text-sm cursor-pointer transition-all ${isChildActive
+                                  ? "bg-gray-500 text-black"
+                                  : "text-white hover:bg-gray-700"
+                                }`}
+                            >
+                              {child.label}
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                </>
+              ) : (
+                <Link key={link.href} href={link.href}>
+                  <div
+                    className={`flex items-center p-2 rounded-lg cursor-pointer transition-all ${isActive ? "bg-gray-500 text-black" : "hover:bg-gray-700 text-white"
+                      }`}
+                  >
+                    {link.icon}
+                    <span className="text-sm">{link.label}</span>
+                  </div>
+                </Link>
+              )}
+            </div>
           );
         })}
-
       </nav>
+
     </aside>
   );
 };
