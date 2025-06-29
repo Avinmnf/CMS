@@ -29,6 +29,7 @@ export default function AddPost() {
   const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [folders, setFolders] = useState<string[]>([])
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
 
   const [categories, setCategory] = useState<Category[]>([]);
 
@@ -69,34 +70,52 @@ export default function AddPost() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: mutation }),
     });
-    
+
     if (res.status === 204) {
       setStatus('⚠️ درخواست انجام شد ولی هیچ داده‌ای برنگشت.');
       return;
     }
-    
+
     const json = await res.json();
-    
+
     if (json.data?.createCategory) {
       setStatus('✅ دسته بندی با موفقیت ایجاد شد!');
     } else {
       setStatus('❌ خطا در ایجاد دسته بندی');
       console.error(json.errors);
     }
-    
+
   };
-      useEffect(() => {
-          if (!isModalOpen) return
+
+  useEffect(() => {
+    // fetch folders on mount once
+    async function fetchFolders() {
+      const res = await fetch('/api/folders');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.folders?.length) {
+          setFolders(data.folders);
+          setSelectedFolder(data.folders[0]);
+        }
+      }
+    }
+    fetchFolders();
+  }, []);
   
-          const fetchGalleryData = async () => {
-              const res = await fetch(`/api/gallery-images?folder=${selectedFolder}`)
-              const data = await res.json()
-              setUploadedImages(data.images || [])
-              setFolders(data.folders || [])
-          }
+
+  useEffect(() => {
+    if (!isModalOpen || !selectedFolder) return;
   
-          fetchGalleryData()
-      }, [isModalOpen, selectedFolder])
+    async function fetchGalleryData() {
+      const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
+      const data = await res.json();
+      setUploadedImages(data.images || []);
+      // remove setFolders here, folders come from separate call above
+    }
+  
+    fetchGalleryData();
+  }, [isModalOpen, selectedFolder]);
+  
 
 
   return (
@@ -199,10 +218,19 @@ export default function AddPost() {
                       folders={folders}
                       selectedFolder={selectedFolder}
                       setSelectedFolder={setSelectedFolder}
-                      uploadedImages={uploadedImages}
-                      setSelectedImageUrl={setImageUrl}
+                      selectedImages={selectedImages}
+                      setSelectedImages={setSelectedImages}
                       setIsModalOpen={setIsModalOpen}
+                      multiple={false} // or true for multiple
+                      onConfirm={(selected) => {
+                        if (selected.length > 0) setImageUrl(selected[0]); // set main image url
+                        setIsModalOpen(false);
+                      }}
                     />
+
+
+
+
                   </div>
                 </div>
               )}

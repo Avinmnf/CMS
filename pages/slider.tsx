@@ -10,8 +10,7 @@ import {
   Draggable,
   DropResult,
 } from "@hello-pangea/dnd";
-
-const endpoint = "http://localhost:3000/api/graphql";
+import ImageSelector from "../components/uppy/imageselector";
 
 const ADD_SLIDE_MUTATION = gql`
   mutation AddSlider($data: SliderCreateInput!) {
@@ -89,12 +88,20 @@ export default function AddSliderPage() {
     priority: 1,
     imageUrl: "",
   });
+  const endpoint = "http://localhost:3000/api/graphql";
 
   const [editingSlide, setEditingSlide] = useState<Slider | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [savedSlides, setSavedSlides] = useState<Slider[]>([]);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState("");
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [uploadedImages, setUploadedImages] = useState<{url:string,fileName:string}[]>([]);
+
+  
 
   const client = new GraphQLClient(endpoint);
 
@@ -114,6 +121,37 @@ export default function AddSliderPage() {
   useEffect(() => {
     fetchSlides();
   }, []);
+  useEffect(() => {
+    async function fetchFolders() {
+      const res = await fetch('/api/folders')
+      if (res.ok) {
+        const data = await res.json()
+        if (data.folders?.length) {
+          setFolders(data.folders)
+          setSelectedFolder(data.folders[0]) // default to first folder
+        }
+      }
+    }
+    fetchFolders()
+  }, [])
+
+  // Fetch images for selected folder when modal is open or folder changes
+  useEffect(() => {
+    if (!isModalOpen || !selectedFolder) return
+
+    async function fetchImages() {
+      const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`)
+      if (res.ok) {
+        const data = await res.json()
+        const adaptedImages = (data.images || []).map((url: string) => ({
+          url,
+          fileName: url.split('/').pop() || '',
+        }))
+        setUploadedImages(adaptedImages)
+      }
+    }
+    fetchImages()
+  }, [isModalOpen, selectedFolder])
 
   const updatePrioritiesInDB = async (slides: Slider[]) => {
     try {
@@ -253,25 +291,8 @@ export default function AddSliderPage() {
 
           {/* آپلود تصویر */}
           <div className="lg:w-1/3 border rounded p-4 bg-gray-25 flex flex-col max-h-[420px] overflow-auto ">
-            <h3 className="text-xl font-semibold mb-1">آپلود تصویر</h3>
-            <input
-              id="thumbnailUpload"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const fd = new FormData();
-                fd.append("image", file);
-                const res = await fetch("/api/upload", {
-                  method: "POST",
-                  body: fd,
-                });
-                const data = await res.json();
-                setImageUrl(data.url);
-              }}
-            />
+            <h3 className="text-xl font-semibold mb-1">انتخاب یا آپلود تصویر</h3>
+
             {imageUrl ? (
               <div className="relative mt-3 w-full">
                 <img
@@ -283,22 +304,52 @@ export default function AddSliderPage() {
                   type="button"
                   onClick={() => setImageUrl("")}
                   className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
+                  title="حذف تصویر"
                 >
                   &times;
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  document.getElementById("thumbnailUpload")?.click()
-                }
-                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-              >
-                انتخاب تصویر
-              </button>
+              <p className="text-gray-500 mt-2">هیچ تصویری انتخاب نشده است.</p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            >
+              انتخاب یا آپلود تصویر
+            </button>
+
+            {isModalOpen && (
+              <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
+                <div className="bg-white p-4 rounded-2xl shadow w-10/12 h-10/12 overflow-hidden relative">
+                  <button
+                    onClick={() => setIsModalOpen(false)}
+                    className="absolute top-2 right-2 text-red-600 text-lg z-50"
+                    aria-label="Close modal"
+                  >
+                    ✕
+                  </button>
+
+                  <ImageSelector
+                    folders={folders}
+                    selectedFolder={selectedFolder}
+                    setSelectedFolder={setSelectedFolder}
+                    selectedImages={selectedImages}
+                    setSelectedImages={setSelectedImages}
+                    setIsModalOpen={setIsModalOpen}
+                    multiple={false} // or true for multiple
+                    onConfirm={(selected) => {
+                      if (selected.length > 0) setImageUrl(selected[0]); // set main image url
+                      setIsModalOpen(false);
+                    }}
+                  />
+                </div>
+              </div>
             )}
           </div>
+
 
           {/* مرتب سازی اسلایدها */}
           <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-50">
@@ -312,174 +363,173 @@ export default function AddSliderPage() {
                       ref={provided.innerRef}
                       className="space-y-3"
                     >
-                  {savedSlides.map((slide, index) => (
-                    <Draggable key={slide.id} draggableId={slide.id} index={index}>
-                      {(provided, snapshot) => (
-                        <div
-                          ref={provided.innerRef}
-                          {...provided.draggableProps}
-                          className={`border p-2 rounded bg-white flex flex-col gap-2 ${
-                            snapshot.isDragging ? "bg-gray-100 shadow-lg" : ""
-                          }`}
-                        >
-                          <div className="flex items-center space-x-2 relative">
+                      {savedSlides.map((slide, index) => (
+                        <Draggable key={slide.id} draggableId={slide.id} index={index}>
+                          {(provided, snapshot) => (
                             <div
-                              {...provided.dragHandleProps}
-                              className="text-gray-400 cursor-grab pr-2"
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              className={`border p-2 rounded bg-white flex flex-col gap-2 ${snapshot.isDragging ? "bg-gray-100 shadow-lg" : ""
+                                }`}
                             >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                className="h-6 w-6"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 8h16M4 16h16"
-                                />
-                              </svg>
-                            </div>
-
-                            {editingSlide?.id === slide.id ? (
-                              <form
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  updateSlide(slide.id, {
-                                    title: editingSlide.title,
-                                    link: editingSlide.link,
-                                  });
-                                }}
-                                className="flex flex-col gap-2 w-full"
-                              >
-                                <input
-                                  className="border p-1 rounded text-sm"
-                                  value={editingSlide.title}
-                                  onChange={(e) =>
-                                    setEditingSlide({
-                                      ...editingSlide,
-                                      title: e.target.value,
-                                    })
-                                  }
-                                />
-                                <input
-                                  className="border p-1 rounded text-sm"
-                                  value={editingSlide.link || ""}
-                                  onChange={(e) =>
-                                    setEditingSlide({
-                                      ...editingSlide,
-                                      link: e.target.value,
-                                    })
-                                  }
-                                />
-                                <div className="flex gap-2 mt-1">
-                                  <button
-                                    type="submit"
-                                    className="bg-green-600 text-white text-sm px-2 py-1 rounded"
+                              <div className="flex items-center space-x-2 relative">
+                                <div
+                                  {...provided.dragHandleProps}
+                                  className="text-gray-400 cursor-grab pr-2"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    className="h-6 w-6"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
                                   >
-                                    ذخیره
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingSlide(null)}
-                                    className="text-gray-600 text-sm px-2 py-1"
-                                  >
-                                    لغو
-                                  </button>
-                                </div>
-                              </form>
-                            ) : (
-                              <>
-                                <div className="relative">
-                                  <img
-                                    src={slide.imageUrl}
-                                    alt={slide.title}
-                                    className="w-20 h-14 object-cover rounded"
-                                  />
-                                  <button
-                                    onClick={() =>
-                                      document.getElementById(`fileInput-${slide.id}`)?.click()
-                                    }
-                                    className="absolute top-1 right-1 bg-white bg-opacity-90 hover:bg-opacity-100 text-black p-1 rounded-full shadow"
-                                    title="تغییر تصویر"
-                                  >
-                                    <svg
-                                      xmlns="http://www.w3.org/2000/svg"
-                                      className="w-4 h-4"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
                                       strokeWidth={2}
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M15.232 5.232l3.536 3.536M9 11l6.586-6.586a2 2 0 112.828 2.828L11.828 13.828a2 2 0 01-1.414.586H7v-3.414a2 2 0 01.586-1.414z"
-                                      />
-                                    </svg>
-                                  </button>
+                                      d="M4 8h16M4 16h16"
+                                    />
+                                  </svg>
+                                </div>
 
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    id={`fileInput-${slide.id}`}
-                                    className="hidden"
-                                    onChange={async (e) => {
-                                      const file = e.target.files?.[0];
-                                      if (!file) return;
-
-                                      const fd = new FormData();
-                                      fd.append("image", file);
-
-                                      try {
-                                        const res = await fetch("/api/upload", {
-                                          method: "POST",
-                                          body: fd,
-                                        });
-                                        const data = await res.json();
-                                        await updateSlide(slide.id, { imageUrl: data.url });
-                                      } catch (err) {
-                                        alert("❌ خطا در آپلود تصویر جدید");
-                                      }
+                                {editingSlide?.id === slide.id ? (
+                                  <form
+                                    onSubmit={(e) => {
+                                      e.preventDefault();
+                                      updateSlide(slide.id, {
+                                        title: editingSlide.title,
+                                        link: editingSlide.link,
+                                      });
                                     }}
-                                  />
-                                </div>
-                                <div className="flex-grow">
-                                  <h4 className="font-bold text-sm">{slide.title}</h4>
-                                  <p className="text-xs text-gray-500">
-                                    لینک : {slide.link || "-"}
-                                  </p>
-                                </div>
-                                <span className="font-bold direction-ltr w-6 text-sm text-gray-700">
-                                  {index + 1}
-                                </span>
-                                <button
-                                  onClick={() => setEditingSlide(slide)}
-                                  className="text-blue-600 hover:text-blue-800 text-sm px-2"
-                                >
-                                  ویرایش
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    if (confirm(`حذف "${slide.title}"؟`)) {
-                                      deleteSlide(slide.id);
-                                    }
-                                  }}
-                                  className="text-red-600 hover:text-red-800 text-sm px-2"
-                                >
-                                  حذف
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </Draggable>
-                  ))},
+                                    className="flex flex-col gap-2 w-full"
+                                  >
+                                    <input
+                                      className="border p-1 rounded text-sm"
+                                      value={editingSlide.title}
+                                      onChange={(e) =>
+                                        setEditingSlide({
+                                          ...editingSlide,
+                                          title: e.target.value,
+                                        })
+                                      }
+                                    />
+                                    <input
+                                      className="border p-1 rounded text-sm"
+                                      value={editingSlide.link || ""}
+                                      onChange={(e) =>
+                                        setEditingSlide({
+                                          ...editingSlide,
+                                          link: e.target.value,
+                                        })
+                                      }
+                                    />
+                                    <div className="flex gap-2 mt-1">
+                                      <button
+                                        type="submit"
+                                        className="bg-green-600 text-white text-sm px-2 py-1 rounded"
+                                      >
+                                        ذخیره
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingSlide(null)}
+                                        className="text-gray-600 text-sm px-2 py-1"
+                                      >
+                                        لغو
+                                      </button>
+                                    </div>
+                                  </form>
+                                ) : (
+                                  <>
+                                    <div className="relative">
+                                      <img
+                                        src={slide.imageUrl}
+                                        alt={slide.title}
+                                        className="w-20 h-14 object-cover rounded"
+                                      />
+                                      <button
+                                        onClick={() =>
+                                          document.getElementById(`fileInput-${slide.id}`)?.click()
+                                        }
+                                        className="absolute top-1 right-1 bg-white bg-opacity-90 hover:bg-opacity-100 text-black p-1 rounded-full shadow"
+                                        title="تغییر تصویر"
+                                      >
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          className="w-4 h-4"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          stroke="currentColor"
+                                          strokeWidth={2}
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="M15.232 5.232l3.536 3.536M9 11l6.586-6.586a2 2 0 112.828 2.828L11.828 13.828a2 2 0 01-1.414.586H7v-3.414a2 2 0 01.586-1.414z"
+                                          />
+                                        </svg>
+                                      </button>
 
-                
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        id={`fileInput-${slide.id}`}
+                                        className="hidden"
+                                        onChange={async (e) => {
+                                          const file = e.target.files?.[0];
+                                          if (!file) return;
+
+                                          const fd = new FormData();
+                                          fd.append("image", file);
+
+                                          try {
+                                            const res = await fetch("/api/upload", {
+                                              method: "POST",
+                                              body: fd,
+                                            });
+                                            const data = await res.json();
+                                            await updateSlide(slide.id, { imageUrl: data.url });
+                                          } catch (err) {
+                                            alert("❌ خطا در آپلود تصویر جدید");
+                                          }
+                                        }}
+                                      />
+                                    </div>
+                                    <div className="flex-grow">
+                                      <h4 className="font-bold text-sm">{slide.title}</h4>
+                                      <p className="text-xs text-gray-500">
+                                        لینک : {slide.link || "-"}
+                                      </p>
+                                    </div>
+                                    <span className="font-bold direction-ltr w-6 text-sm text-gray-700">
+                                      {index + 1}
+                                    </span>
+                                    <button
+                                      onClick={() => setEditingSlide(slide)}
+                                      className="text-blue-600 hover:text-blue-800 text-sm px-2"
+                                    >
+                                      ویرایش
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        if (confirm(`حذف "${slide.title}"؟`)) {
+                                          deleteSlide(slide.id);
+                                        }
+                                      }}
+                                      className="text-red-600 hover:text-red-800 text-sm px-2"
+                                    >
+                                      حذف
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </Draggable>
+                      ))},
+
+
                       {provided.placeholder}
                     </div>
                   )}

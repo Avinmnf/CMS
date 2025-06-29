@@ -49,6 +49,7 @@ export default function EditPost() {
   const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [folders, setFolders] = useState<string[]>([])
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
 
 
   interface Category {
@@ -316,19 +317,34 @@ export default function EditPost() {
     setIsImageSelectorOpen(false);
   }
 
-  useEffect(() => {
-    // Fetch folders
-    fetch('/api/folders') // replace with your actual API endpoint
-      .then(res => res.json())
-      .then(data => setFolders(data))
-      .catch(console.error)
-
-    // Fetch uploaded images
-    fetch('/api/images') // replace with your actual API endpoint
-      .then(res => res.json())
-      .then(data => setUploadedImages(data))
-      .catch(console.error)
-  }, [])
+    useEffect(() => {
+        // fetch folders on mount once
+        async function fetchFolders() {
+          const res = await fetch('/api/folders');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.folders?.length) {
+              setFolders(data.folders);
+              setSelectedFolder(data.folders[0]);
+            }
+          }
+        }
+        fetchFolders();
+      }, []);
+      
+    
+      useEffect(() => {
+        if (!isModalOpen || !selectedFolder) return;
+      
+        async function fetchGalleryData() {
+          const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
+          const data = await res.json();
+          setUploadedImages(data.images || []);
+          // remove setFolders here, folders come from separate call above
+        }
+      
+        fetchGalleryData();
+      }, [isModalOpen, selectedFolder]);
 
   if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
   return (
@@ -464,13 +480,19 @@ export default function EditPost() {
                       ✕
                     </button>
 
+
                     <ImageSelector
                       folders={folders}
                       selectedFolder={selectedFolder}
                       setSelectedFolder={setSelectedFolder}
-                      uploadedImages={uploadedImages}
-                      setSelectedImageUrl={setImageUrl}
+                      selectedImages={selectedImages}
+                      setSelectedImages={setSelectedImages}
                       setIsModalOpen={setIsModalOpen}
+                      multiple={false} // or true for multiple
+                      onConfirm={(selected) => {
+                        if (selected.length > 0) setImageUrl(selected[0]); // set main image url
+                        setIsModalOpen(false);
+                      }}
                     />
                   </div>
                 </div>
