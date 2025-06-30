@@ -209,34 +209,34 @@ export default function AddPost() {
         }
 
     };
-    useEffect(() => {
-        // fetch folders on mount once
-        async function fetchFolders() {
-          const res = await fetch('/api/folders');
-          if (res.ok) {
-            const data = await res.json();
-            if (data.folders?.length) {
-              setFolders(data.folders);
-              setSelectedFolder(data.folders[0]);
-            }
-          }
+  useEffect(() => {
+    // fetch folders on mount once
+    async function fetchFolders() {
+      const res = await fetch('/api/folders');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.folders?.length) {
+          setFolders(data.folders);
+          setSelectedFolder(data.folders[0]);
         }
-        fetchFolders();
-      }, []);
-      
-    
-      useEffect(() => {
-        if (!isModalOpen || !selectedFolder) return;
-      
-        async function fetchGalleryData() {
-          const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
-          const data = await res.json();
-          setUploadedImages(data.images || []);
-          // remove setFolders here, folders come from separate call above
-        }
-      
-        fetchGalleryData();
-      }, [isModalOpen, selectedFolder]);
+      }
+    }
+    fetchFolders();
+  }, []);
+  
+
+  useEffect(() => {
+    if (!isModalOpen || !selectedFolder) return;
+  
+    async function fetchGalleryData() {
+      const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
+      const data = await res.json();
+      setUploadedImages(data.images || []);
+      // remove setFolders here, folders come from separate call above
+    }
+  
+    fetchGalleryData();
+  }, [isModalOpen, selectedFolder]);
     return (
         <AdminLayout>
             <div className="flex flex-col md:flex-row gap-6">

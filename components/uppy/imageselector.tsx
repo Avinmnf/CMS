@@ -5,15 +5,17 @@ import dynamic from "next/dynamic";
 
 const FullUppyDashboard = dynamic(() => import("./uppydashboard"), { ssr: false });
 
+type SelectedImage = { id: string; url: string };
+
 type ImageSelectorProps = {
   folders: string[];               // controlled from parent
   selectedFolder: string;
   setSelectedFolder: (folder: string) => void;
-  selectedImages: string[];
-  setSelectedImages: React.Dispatch<React.SetStateAction<string[]>>;
+  selectedImages: SelectedImage[];
+  setSelectedImages: React.Dispatch<React.SetStateAction<SelectedImage[]>>;
   setIsModalOpen: (open: boolean) => void;
   multiple?: boolean;
-  onConfirm?: (selected: string[]) => void; // new callback to notify parent on confirm
+  onConfirm?: (selected: SelectedImage[]) => void; // updated callback to notify parent on confirm
 };
 
 export default function ImageSelector({
@@ -26,7 +28,8 @@ export default function ImageSelector({
   multiple = false,
   onConfirm,
 }: ImageSelectorProps) {
-  const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([]);
+  // Uploaded images now must have id, url, and fileName
+  const [uploadedImages, setUploadedImages] = useState<{ id: string; url: string; fileName: string }[]>([]);
   const [refreshFlag, setRefreshFlag] = useState(false);
 
   useEffect(() => {
@@ -38,10 +41,15 @@ export default function ImageSelector({
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
-          const adaptedImages = data.images.map((url: string) => ({
-            url,
-            fileName: url.split('/').pop() || '',
+          // Expecting data.images to be array of { id, url } objects now
+          const adaptedImages = data.images
+          .filter((img: { url?: string }) => !!img.url)
+          .map((img: { id: string; url: string }) => ({
+            id: img.id,
+            url: img.url,
+            fileName: img.url.split('/').pop() || '',
           }));
+        
           setUploadedImages(adaptedImages);
         }
       } catch (error) {
@@ -55,15 +63,17 @@ export default function ImageSelector({
     setRefreshFlag((prev) => !prev); // refresh images after upload
   }
 
-  function handleImageClick(url: string) {
+  function handleImageClick(selectedImg: SelectedImage) {
     if (multiple) {
       setSelectedImages((prev) =>
-        prev.includes(url) ? prev.filter((u) => u !== url) : [...prev, url]
+        prev.find(img => img.id === selectedImg.id)
+          ? prev.filter(img => img.id !== selectedImg.id)
+          : [...prev, selectedImg]
       );
     } else {
-      setSelectedImages([url]);
+      setSelectedImages([selectedImg]);
       if (onConfirm) {
-        onConfirm([url]);
+        onConfirm([selectedImg]);
       } else {
         setIsModalOpen(false);
       }
@@ -119,7 +129,8 @@ export default function ImageSelector({
             </div>
           </div>
         </div>
-        {/* Folder Buttons (your original style) */}
+
+        {/* Folder Buttons */}
         <div className="mb-4 flex gap-3 px-4">
           {folders.map((folder) => (
             <button
@@ -160,10 +171,13 @@ export default function ImageSelector({
           <div className="grid grid-cols-4 gap-4">
             {uploadedImages.map((img) => (
               <div
-                key={img.url}
-                className={`cursor-pointer border-2 rounded overflow-hidden ${selectedImages.includes(img.url) ? "border-blue-500" : "border-transparent"
-                  }`}
-                onClick={() => handleImageClick(img.url)}
+                key={img.id}
+                className={`cursor-pointer border-2 rounded overflow-hidden ${
+                  selectedImages.some(selected => selected.id === img.id)
+                    ? "border-blue-500"
+                    : "border-transparent"
+                }`}
+                onClick={() => handleImageClick({ id: img.id, url: img.url })}
               >
                 <img src={img.url} alt={img.fileName} className="w-full h-40 object-cover" />
                 <div className="text-sm p-2 text-center truncate">{img.fileName}</div>
@@ -171,8 +185,6 @@ export default function ImageSelector({
             ))}
           </div>
         </div>
-
-
       </div>
     </div>
   );
