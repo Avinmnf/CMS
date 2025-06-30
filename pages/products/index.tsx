@@ -21,7 +21,9 @@ type Product = {
   title: string;
   slug: string;
   variants: Variant[];
+  
   imageUrl?: string | null;
+    createdAt?: string;
 };
 
 export default function ProductsTable() {
@@ -49,6 +51,7 @@ export default function ProductsTable() {
             variants
           seoTitle
           imageUrl
+            createdAt
         
           }
         }
@@ -152,7 +155,7 @@ export default function ProductsTable() {
   return (
     <AdminLayout>
       <div className="mb-8 flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-gray-900">محصولات</h1>
+        <h1 className="text-3xl font-bold text-gray-900">لیست محصولات</h1>
         <button
           onClick={() => router.push('/products/add')}
           className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-300"
@@ -163,127 +166,145 @@ export default function ProductsTable() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border min-w-[1102px] border-gray-300 bg-white shadow-sm">
-        <Table>
-          <TableHeader className="bg-gray-50 border-b border-gray-300">
-            <TableRow>
-              <TableCell
-                isHeader
-                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-              >
-                تصویر
-              </TableCell>
-              <TableCell
-                isHeader
-                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-              >
-                عنوان
-              </TableCell>
-              <TableCell
-                isHeader
-                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-              >
-                قیمت
-              </TableCell>
-              <TableCell
-                isHeader
-                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-              >
-                موجودی
-              </TableCell>
-              <TableCell
-                isHeader
-                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-              >
-                عملیات
-              </TableCell>
-            </TableRow>
-          </TableHeader>
+    <Table>
+  <TableHeader className="bg-gray-50 border-b border-gray-300">
+    <TableRow>
+      <TableCell
+        isHeader
+        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+      >
+        تصویر
+      </TableCell>
+      <TableCell
+        isHeader
+        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+      >
+        عنوان
+      </TableCell>
+      <TableCell
+        isHeader
+        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+      >
+        قیمت
+      </TableCell>
+      <TableCell
+        isHeader
+        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+      >
+        موجودی
+      </TableCell>
+      <TableCell
+        isHeader
+        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+      >
+        تاریخ
+      </TableCell>
+      <TableCell
+        isHeader
+        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+      >
+        عملیات
+      </TableCell>
+    </TableRow>
+  </TableHeader>
 
-          <TableBody>
-            {products.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  className="text-center py-6 text-gray-500 text-lg border-b border-gray-300"
-                >
-                  محصولی یافت نشد
-                </TableCell>
-              </TableRow>
+  <TableBody>
+    {products.length === 0 ? (
+      <TableRow>
+        <TableCell
+          className="text-center py-6 text-gray-500 text-lg border-b border-gray-300"
+        >
+          محصولی یافت نشد
+        </TableCell>
+      </TableRow>
+    ) : (
+      products.map((product) => (
+        <TableRow
+          key={product.id}
+          className="hover:bg-gray-100 transition-colors duration-200 cursor-pointer border-b border-gray-300"
+        >
+          <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
+            {product.imageUrl ? (
+              <img
+                src={
+                  product.imageUrl.startsWith('http')
+                    ? product.imageUrl
+                    : `/uploads/${product.imageUrl}`
+                }
+                alt={product.title}
+                width={40}
+                height={40}
+                className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
+                onError={(e) => {
+                  e.currentTarget.src = '/noimage.jpg';
+                }}
+              />
             ) : (
-              products.map((product) => (
-                <TableRow
-                  key={product.id}
-                  className="hover:bg-gray-100 transition-colors duration-200 cursor-pointer border-b border-gray-300"
-                >
-                  <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
-                    {product.imageUrl ? (
-                    <img
-  src={
-    product.imageUrl?.startsWith('http')
-      ? product.imageUrl
-      : `/uploads/${product.imageUrl}`
-  }
-  alt={product.title}
-  width={40}
-  height={40}
-  className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
-  onError={(e) => {
-    e.currentTarget.src = '/noimage.jpg';
-  }}
-/>
+              <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
+            )}
+          </TableCell>
 
-                    ) : (
-                      <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
-                    )}
-                  </TableCell>
+          <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
+            {product.title}
+          </TableCell>
 
-                  <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
-                    {product.title}
-                  </TableCell>
+          <TableCell className="text-center px-6 py-4 text-blue-700 font-medium align-middle border-l border-gray-300">
+            {getPriceRange(product.variants)}
+          </TableCell>
 
-                  <TableCell className="text-center px-6 py-4 text-blue-700 font-medium align-middle border-l border-gray-300">
-                    {getPriceRange(product.variants)}
-                  </TableCell>
+          <TableCell className="text-center px-6 py-4 text-gray-700 font-medium align-middle border-l border-gray-300">
+            {getTotalStock(product.variants).toLocaleString()}
+          </TableCell>
 
-                  <TableCell className="text-center px-6 py-4 text-gray-700 font-medium align-middle border-l border-gray-300">
-                    {getTotalStock(product.variants).toLocaleString()}
-                  </TableCell>
+          <TableCell className="text-center px-6 py-4 text-gray-500 font-medium align-middle border-l border-gray-300">
+            {product.createdAt
+              ? new Date(product.createdAt).toLocaleDateString('fa-IR')
+              : '-'}
+          </TableCell>
 
-                  <TableCell className="text-center px-6 py-4 flex justify-center gap-6 text-gray-600 align-middle">
-                    <button
-                      onClick={() => router.push(`/products/view/${product.slug}`)}
-                      title="مشاهده"
-                      className=" text-green-600 transition-colors duration-200"
-                    >
-                      <FaEye size={18} />
-                    </button>
-                    <button
-                      onClick={() => router.push(`/products/edit/${product.id}`)}
-                      title="ویرایش"
-                      className=" text-blue-600 transition-colors duration-200"
-                    >
-                      <FaEdit size={18} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDeleteId(product.id);
-                        setIsModalOpen(true);
-                      }}
-                      title="حذف"
-                      className=" text-red-600 transition-colors duration-200"
-                    >
-                      <FaTrash size={18} />
-                    </button>
-                  </TableCell>
+        <TableCell className="flex flex-wrap justify-between p-4 m-2 text-sm ">
+          <button
+            onClick={() => router.push(`/products/view/${product.id}`)}
+            title="نمایش"
+            className="flex items-center gap-1 text-green-600 hover:text-green-700"
+          >
+            <FaEye size={14} />
+            <span>نمایش</span>
+          </button>
+
+          <button
+            onClick={() => router.push(`/products/edit/${product.id}`)}
+            title="ویرایش"
+            className="flex items-center gap-1 text-blue-600 hover:text-blue-700"
+          >
+            <FaEdit size={14} />
+            <span>ویرایش</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setDeleteId(product.id);
+              setIsModalOpen(true);
+            }}
+            title="حذف"
+            className="flex items-center gap-1 text-red-600 hover:text-red-700"
+          >
+            <FaTrash size={14} />
+            <span>حذف</span>
+          </button>
+        </TableCell>
+
                 </TableRow>
               ))
             )}
           </TableBody>
         </Table>
+
       </div>
 
       <ConfirmModal
         isOpen={isModalOpen}
-        message="آیا مطمئن هستید که می‌خواهید این محصول را حذف کنید؟"
+        message="آیا مطمئن هستید که می ‌خواهید این محصول را حذف کنید؟"
         onConfirm={deleteProduct}
         onCancel={() => {
           setIsModalOpen(false);

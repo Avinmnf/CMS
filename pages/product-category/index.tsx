@@ -16,6 +16,7 @@ type Variant = {
   stock: number;
 };
 
+
 type Product = {
   id: string;
   title: string;
@@ -32,48 +33,45 @@ export default function ProductsTable() {
   const [error, setError] = useState('');
   const router = useRouter();
 
-  const fetchProducts = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
+const fetchProducts = async () => {
+  setLoading(true);
+  setError('');
+  try {
+    const res = await fetch('http://localhost:3000/api/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: `
           query {
-          products {
-            id
-            title
-            slug
-            variants
-          seoTitle
-          imageUrl
-        
+            productCategories {
+              id
+              title
+              slug
+              description
+            }
           }
-        }
+        `,
+      }),
+    });
 
-          `,
-        }),
-      });
-
-      const result = await res.json();
-      if (result.errors) {
-        setError('خطا در دریافت محصولات');
-        setProducts([]);
-      } else if (!result.data || !result.data.products) {
-        setError('محصولی یافت نشد');
-        setProducts([]);
-      } else {
-        setProducts(result.data.products);
-      }
-    } catch (err) {
-      setError('خطا در ارتباط با سرور');
+    const result = await res.json();
+    if (result.errors) {
+      setError('خطا در دریافت دسته‌بندی‌ها');
       setProducts([]);
-    } finally {
-      setLoading(false);
+    } else if (!result.data || !result.data.productCategories) {
+      setError('دسته‌بندی‌ای یافت نشد');
+      setProducts([]);
+    } else {
+      setProducts(result.data.productCategories);
     }
-  };
+  } catch (err) {
+    setError('خطا در ارتباط با سرور');
+    setProducts([]);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     fetchProducts();
@@ -153,7 +151,7 @@ export default function ProductsTable() {
       <div className="mb-8 flex justify-between items-center">
         <h1 className="text-3xl font-bold text-gray-900">دسته بندی محصولات</h1>
         <button
-          onClick={() => router.push('/products/add')}
+          onClick={() => router.push('product-category/add')}
           className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-300"
           title="افزودن محصول جدید"
         >

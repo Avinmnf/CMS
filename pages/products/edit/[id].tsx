@@ -1,562 +1,239 @@
-import { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation'; // یا useParams اگر از next 13 app router استفاده میکنی
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import AdminLayout from '@/layout/AdminLayout';
-import InputField from '@/components/form/input/InputField';
-import Label from '@/components/form/Label';
-import ComponentCard from '@/components/common/ComponentCard';
 import TiptapEditor from '@/components/form/editor';
+import Label from '@/components/form/Label';
 import ImageSelector from '@/components/uppy/imageselector';
-import MessageModal from '@/components/ui/MessageModal';
 
-type Attribute = {
-  name: string;
-  values: string[];
-};
-
-type VariantAttribute = {
-  name: string;
-  value: string;
+type ImageType = {
+  id: string;
+  url: string;
 };
 
 type Variant = {
-  attributes: VariantAttribute[];
+  id: string;
+  name: string;
+  sku: string;
   price: number;
-  stock: number;
+  inventory: number;
 };
 
-type ImageType = { id: string; url: string };
-
-export default function EditProduct() {
+export default function EditProductPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const productId = searchParams.get('id'); // فرض می‌کنیم آیدی محصول را از query میگیریم
+  const { id: productId } = router.query;
 
-  // استیت‌ها
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
-  const [description, setDescription] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
-  const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [description, setDescription] = useState('');
+  const [status, setStatus] = useState('DRAFT');
   const [image, setImage] = useState<ImageType | null>(null);
-  const [gallery, setGallery] = useState<ImageType[]>([]);
-  const [attributes, setAttributes] = useState<Attribute[]>([]);
-  const [variants, setVariants] = useState<Variant[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [showMessage, setShowMessage] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedFolder, setSelectedFolder] = useState('');
-  const [folders, setFolders] = useState<string[]>([]);
-  const [defaultPrice, setDefaultPrice] = useState(0);
-  const [postStatus, setPostStatus] = useState<'draft' | 'published'>('draft');
+  const [attributes, setAttributes] = useState<string[]>([]);
+  const [attributeInput, setAttributeInput] = useState('');
+  const [variants, setVariants] = useState<Variant[]>([]);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  // ایجاد اسلاگ اتوماتیک بر اساس عنوان
-  useEffect(() => {
-    if (!slug) {
-      const s = title
-        .toLowerCase()
-        .replace(/[^a-z0-9؀-ۿ]+/g, '-')
-        .replace(/(^-|-$)+/g, '');
-      setSlug(s);
-    }
-  }, [title]);
-
-  // گرفتن فولدرها
-  useEffect(() => {
-    async function fetchFolders() {
-      const res = await fetch('/api/folders');
-      if (res.ok) {
-        const data = await res.json();
-        if (data.folders?.length) {
-          setFolders(data.folders);
-          setSelectedFolder(data.folders[0]);
-        }
-      }
-    }
-    fetchFolders();
-  }, []);
-
-  // گرفتن اطلاعات محصول برای ادیت
   useEffect(() => {
     if (!productId) return;
-    setLoading(true);
-    fetch(`/api/product/${productId}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.product) {
-          const p = data.product;
-          setTitle(p.title || '');
-          setSlug(p.slug || '');
+
+    const fetchProduct = async () => {
+      const query = `
+        query {
+          product(where: { id: "${productId}" }) {
+            id
+            title
+            slug
+            variants
+            seoTitle
+            imageUrl
+          }
+        }
+      `;
+
+      try {
+        const res = await fetch('http://localhost:3000/api/graphql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+
+        const result = await res.json();
+        const p = result.data?.product;
+
+        if (p) {
+          setTitle(p.title);
+          setSlug(p.slug);
           setSeoTitle(p.seoTitle || '');
           setSeoDescription(p.seoDescription || '');
           setDescription(p.description || '');
-          setStatus(p.status || 'draft');
-          setPostStatus(p.status || 'draft');
+          setStatus(p.status || 'DRAFT');
           setImage(p.image || null);
-          setGallery(p.gallery || []);
           setAttributes(p.attributes || []);
           setVariants(p.variants || []);
-          if (p.variants && p.variants.length > 0) {
-            setDefaultPrice(p.variants[0].price || 0);
-          }
         }
-      })
-      .catch(() => setMessage('خطا در بارگذاری اطلاعات محصول'))
-      .finally(() => setLoading(false));
+      } catch {
+        setMessage('❌ خطا در دریافت اطلاعات محصول');
+      }
+    };
+
+    fetchProduct();
   }, [productId]);
 
-  // تولید ترکیب واریانت‌ها از اتریبیوت‌ها
-  function generateVariants(attrs: Attribute[]): Variant[] {
-    if (attrs.length === 0) return [];
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
 
-    const helper = (index: number, current: VariantAttribute[]): Variant[] => {
-      if (index === attrs.length) {
-        return [{ attributes: current, price: defaultPrice, stock: 0 }];
-      }
-      const variantsHere: Variant[] = [];
-      for (const val of attrs[index].values) {
-        variantsHere.push(...helper(index + 1, [...current, { name: attrs[index].name, value: val }]));
-      }
-      return variantsHere;
-    };
-
-    return helper(0, []);
-  }
-
-  // اضافه کردن اتریبیوت جدید
-  const [newAttrName, setNewAttrName] = useState('');
-  const [newAttrValuesRaw, setNewAttrValuesRaw] = useState('');
-
-  const handleAddAttribute = () => {
-    const name = newAttrName.trim();
-    if (!name) return;
-    const values = newAttrValuesRaw
-      .split(',')
-      .map(v => v.trim())
-      .filter(v => v !== '');
-    if (values.length === 0) return;
-
-    if (attributes.some(attr => attr.name.toLowerCase() === name.toLowerCase())) {
-      alert('نام مشخصه تکراری است');
+    if (!title.trim()) {
+      setMessage('❗ عنوان الزامی است');
       return;
     }
 
-    const newAttributes = [...attributes, { name, values }];
-    setAttributes(newAttributes);
-
-    const newVariants = generateVariants(newAttributes);
-
-    // نگهداری قیمت قبلی اگر ممکن بود
-    const mergedVariants = newVariants.map((nv) => {
-      const found = variants.find((v) =>
-        v.attributes.length === nv.attributes.length &&
-        v.attributes.every((a, i) => a.name === nv.attributes[i].name && a.value === nv.attributes[i].value)
-      );
-      return found ? { ...nv, price: found.price, stock: found.stock } : nv;
-    });
-
-    setVariants(mergedVariants);
-    setNewAttrName('');
-    setNewAttrValuesRaw('');
-  };
-
-  // تغییر قیمت یک واریانت
-  const handleVariantPriceChange = (index: number, priceStr: string) => {
-    const price = parseInt(priceStr);
-    if (isNaN(price) || price < 0) return;
-    setVariants((prev) =>
-      prev.map((v, i) => (i === index ? { ...v, price } : v))
-    );
-  };
-
-  // تغییر موجودی یک واریانت
-  const handleVariantStockChange = (index: number, stockStr: string) => {
-    const stock = parseInt(stockStr);
-    if (isNaN(stock) || stock < 0) return;
-    setVariants((prev) =>
-      prev.map((v, i) => (i === index ? { ...v, stock } : v))
-    );
-  };
-
-  // حذف اتریبیوت و بازسازی واریانت‌ها
-  const handleRemoveAttribute = (attrName: string) => {
-    const filteredAttrs = attributes.filter(a => a.name !== attrName);
-    setAttributes(filteredAttrs);
-
-    const newVariants = generateVariants(filteredAttrs);
-
-    const mergedVariants = newVariants.map((nv) => {
-      const found = variants.find((v) =>
-        v.attributes.length === nv.attributes.length &&
-        v.attributes.every((a, i) => a.name === nv.attributes[i].name && a.value === nv.attributes[i].value)
-      );
-      return found ? { ...nv, price: found.price, stock: found.stock } : nv;
-    });
-
-    setVariants(mergedVariants);
-  };
-
-  // حذف واریانت
-  const handleRemoveVariant = (index: number) => {
-    setVariants(prev => prev.filter((_, i) => i !== index));
-  };
-
-  // ذخیره تغییرات (ادیت یا افزودن)
-  const handleSubmit = async () => {
-    if (!title) {
-      setMessage('عنوان را وارد کنید');
-      setShowMessage(true);
-      return;
-    }
-    if (variants.length === 0) {
-      setMessage('حداقل یک نوع ترکیبی اضافه کنید');
-      setShowMessage(true);
-      return;
-    }
-    if (variants.some(v => v.price <= 0)) {
-      setMessage('قیمت تمام ترکیب‌ها باید بیشتر از صفر باشد');
-      setShowMessage(true);
-      return;
-    }
-
-    setLoading(true);
-    setMessage('');
-
-    const payload = {
-      title,
-      slug,
-      seoTitle,
-      seoDescription,
-      description,
-      status: postStatus,
-      imageId: image?.id || null,
-      galleryIds: gallery.map(img => img.id),
-      attributes,
-      variants,
-    };
-
-    try {
-      const url = productId ? `/api/product/update?id=${productId}` : '/api/product/create';
-      const method = productId ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        setMessage(productId ? 'محصول با موفقیت ویرایش شد' : 'محصول جدید اضافه شد');
-        setShowMessage(true);
-        if (!productId) {
-          // بعد از ایجاد جدید، فرم را ریست کن
-          setTitle('');
-          setSlug('');
-          setSeoTitle('');
-          setSeoDescription('');
-          setDescription('');
-          setStatus('draft');
-          setImage(null);
-          setGallery([]);
-          setAttributes([]);
-          setVariants([]);
-          setPostStatus('draft');
-        } else {
-          // بعد از ادیت میتونی ریدایرکت کنی یا کاری انجام بدی
-          router.push('/products');
+    const mutation = `
+      mutation {
+        updateProduct(
+          where: { id: "${productId}" },
+          data: {
+            title: ${JSON.stringify(title)},
+            slug: ${JSON.stringify(slug)},
+            seoTitle: ${JSON.stringify(seoTitle)},
+            seoDescription: ${JSON.stringify(seoDescription)},
+            description: ${JSON.stringify(description)},
+            status: ${JSON.stringify(status)},
+            image: ${image ? `{ connect: { id: "${image.id}" } }` : 'null'},
+            attributes: { set: ${JSON.stringify(attributes)} },
+            variants: { set: ${JSON.stringify(variants)} }
+          }
+        ) {
+          id
         }
-      } else {
-        setMessage(`خطا: ${data.message || 'مشکلی رخ داد'}`);
-        setShowMessage(true);
       }
-    } catch (err) {
-      setMessage('خطا در ارتباط با سرور');
-      setShowMessage(true);
-      console.error(err);
-    } finally {
-      setLoading(false);
+    `;
+    setLoading(true);
+    const res = await fetch('/api/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: mutation })
+    });
+
+    const json = await res.json();
+
+    if (json.errors) {
+      setMessage(`❌ خطا: ${json.errors[0].message}`);
+    } else {
+      setMessage('✅ محصول با موفقیت بروزرسانی شد');
+      router.push('/products');
     }
+
+    setLoading(false);
   };
 
-  if (loading && !showMessage) {
-    return (
-      <AdminLayout>
-        <div className="py-20 text-center text-xl font-semibold text-gray-700">
-          در حال بارگذاری...
-        </div>
-      </AdminLayout>
-    );
-  }
-
+  const addAttribute = () => {
+    if (!attributeInput.trim()) return;
+    setAttributes([...attributes, attributeInput.trim()]);
+    setAttributeInput('');
+  };
   return (
     <AdminLayout>
-      <div className="flex flex-col md:flex-row gap-6">
-        <div className="w-full md:w-3/4">
-          <ComponentCard title={productId ? 'ویرایش محصول' : 'افزودن محصول جدید'}>
+      <form onSubmit={handleSubmit} className="flex flex-col lg:flex-row gap-6 p-6">
+        {/* فرم اصلی */}
+        <div className="w-full lg:w-2/3 bg-white p-6 rounded-xl border space-y-6">
+          <h2 className="text-2xl font-bold">ویرایش محصول</h2>
+
+          <div>
             <Label>عنوان</Label>
-            <InputField  onChange={e => setTitle(e.target.value)} />
-
-            <Label className="mt-4">آدرس صفحه</Label>
-            <InputField  onChange={e => setSlug(e.target.value)} />
-
-            <Label className="mt-4">عنوان سئو</Label>
-            <InputField  onChange={e => setSeoTitle(e.target.value)} />
-
-            <Label className="mt-4">توضیحات سئو</Label>
-            <InputField  onChange={e => setSeoDescription(e.target.value)} />
-
-            <Label className="mt-6">قیمت پایه برای همه‌ی ترکیب‌ها</Label>
-            <input
-              type="number"
-              className="border p-2 rounded w-40 mb-4"
-              value={defaultPrice}
-              onChange={(e) => {
-                const newPrice = parseInt(e.target.value);
-                if (!isNaN(newPrice)) {
-                  setDefaultPrice(newPrice);
-                  setVariants((prev) =>
-                    prev.map((v) =>
-                      v.price === defaultPrice ? { ...v, price: newPrice } : v
-                    )
-                  );
-                }
-              }}
-              placeholder="مثلاً 100000"
-            />
-
-            <Label className="mt-6">افزودن مشخصه جدید</Label>
-            <div className="flex gap-2 items-center mb-2">
-              <input
-                type="text"
-                placeholder="نام مشخصه (مثال: رنگ)"
-                className="border p-1 rounded flex-grow"
-                value={newAttrName}
-                onChange={e => setNewAttrName(e.target.value)}
-              />
-              <input
-                type="text"
-                placeholder="مقادیر (با کاما جدا کنید: قرمز,آبی)"
-                className="border p-1 rounded flex-grow"
-                value={newAttrValuesRaw}
-                onChange={e => setNewAttrValuesRaw(e.target.value)}
-              />
-              <button
-                type="button"
-                onClick={handleAddAttribute}
-                className="bg-blue-950 text-white px-3 py-1 rounded"
-              >
-                اضافه کن
-              </button>
-            </div>
-
-            {attributes.length > 0 && (
-              <div className="mb-4">
-                <h3 className="font-semibold mb-2">مشخصات تعریف شده:</h3>
-                <ul className="mb-2">
-                  {attributes.map(attr => (
-                    <li key={attr.name} className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold">{attr.name}:</span>{' '}
-                      <span>{attr.values.join(', ')}</span>
-                      <button
-                        className="text-red-600 text-xs ml-4"
-                        onClick={() => handleRemoveAttribute(attr.name)}
-                        type="button"
-                      >
-                        حذف
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {variants.length > 0 && (
-              <div className="mb-4">
-                <h3 className="font-semibold mb-2">انواع ترکیبی محصولات (و قیمت):</h3>
-                <ul className="space-y-2 max-h-64 overflow-auto border rounded p-2">
-                  {variants.map((v, i) => (
-                    <li
-                      key={i}
-                      className="flex flex-wrap items-center gap-4 justify-between bg-gray-50 p-2 rounded"
-                    >
-                      <div className="flex-1 min-w-0">
-                        {v.attributes.map((a, idx) => (
-                          <span
-                            key={idx}
-                            className="mr-2 bg-gray-100 p-1 rounded text-sm inline-block mb-1"
-                          >
-                            {a.name}: {a.value}
-                          </span>
-                        ))}
-                      </div>
-                      <label>قیمت</label>
-                      <input
-                        type="number"
-                        className={`border p-1 rounded w-24 ${v.price === defaultPrice ? 'text-gray-500' : 'text-black'}`}
-                        placeholder="قیمت"
-                        value={v.price === 0 ? '' : v.price}
-                        onChange={(e) => handleVariantPriceChange(i, e.target.value)}
-                        min={0}
-                      />
-                      <label>موجودی</label>
-                      <input
-                        type="number"
-                        className="border p-1 rounded w-20"
-                        placeholder="موجودی"
-                        value={v.stock ?? 0}
-                        onChange={(e) => handleVariantStockChange(i, e.target.value)}
-                        min={0}
-                      />
-                      <button
-                        className="text-red-600 text-xs"
-                        onClick={() => handleRemoveVariant(i)}
-                        type="button"
-                      >
-                        حذف
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <Label className="mt-6">توضیحات محصول</Label>
-            <TiptapEditor value={description} onChange={setDescription} />
-
-            <div className="flex items-center gap-4 mt-4">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="radio"
-                  name="postStatus"
-                  checked={postStatus === 'draft'}
-                  onChange={() => {
-                    setPostStatus('draft');
-                  }}
-                  className="peer hidden"
-                />
-                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                  {postStatus === 'draft' && (
-                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
-                  )}
-                </span>
-                <span className="text-gray-700 text-base">پیش نویس</span>
-              </label>
-
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="radio"
-                  name="postStatus"
-                  checked={postStatus === 'published'}
-                  onChange={() => {
-                    setPostStatus('published');
-                  }}
-                  className="peer hidden"
-                />
-                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                  {postStatus === 'published' && (
-                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
-                  )}
-                </span>
-                <span className="text-gray-700 text-base">منتشر شده</span>
-              </label>
-            </div>
-
-            <button
-              className="mt-6 px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-60"
-              onClick={handleSubmit}
-              disabled={loading}
-            >
-              {loading ? 'در حال بارگذاری...' : 'ذخیره'}
-            </button>
-
-            {message && (
-              <MessageModal
-                message={message}
-                onClose={() => setShowMessage(false)}
-              />
-            )}
-          </ComponentCard>
-        </div>
-
-        {/* بخش گالری تصاویر */}
-        <div className="w-full md:w-1/4">
-          <Label className=" mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
-          <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 border border-gray-300 rounded-lg bg-white">
-            {gallery.length === 0 && (
-              <p className="col-span-3 text-center text-gray-400 text-sm">تصویری اضافه نشده</p>
-            )}
-            {gallery.map((img) => (
-              <div
-                key={img.id}
-                className="relative rounded overflow-hidden cursor-pointer border border-gray-200"
-              >
-                <img
-                  src={img.url}
-                  alt="تصویر محصول"
-                  className="w-full h-24 object-cover"
-                />
-                <button
-                  onClick={() => setGallery(gallery.filter((g) => g.id !== img.id))}
-                  className="absolute top-1 right-1 bg-red-600 rounded-full w-6 h-6 text-white flex justify-center items-center text-xs"
-                  type="button"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
+            <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full border p-2 rounded" />
           </div>
 
-           {gallery.map((img) => {
-      const isSelected = image?.id === img.id;
-      return (
-        <button
-          key={img.id}
-          type="button"
-          onClick={() => setImage(img)}
-          className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
-            ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
-          `}
-          aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
-        >
-          <img
-            src={img.url}
-            alt="gallery"
-            className="w-full h-full object-cover"
-            draggable={false}
-          />
-          {isSelected && (
-            <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
-              شاخص
-            </span>
-          )}
-          <span
-            onClick={(e) => {
-              e.stopPropagation();
-              setGallery((prev) => prev.filter((g) => g.id !== img.id));
-              if (image?.id === img.id) setImage(null);
-            }}
-            className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-            title="حذف تصویر"
-          >
-            ×
-          </span>
-        </button>
-      );
-    })}
-      <button
-    type="button"
-    onClick={() => setIsModalOpen(true)}
-    className="mt-3 bg-gray-200 text-sm px-4 py-2 rounded hover:bg-gray-300 w-full"
-  >
-    انتخاب تصویر
-  </button>
+          <div>
+            <Label>آدرس صفحه</Label>
+            <input value={slug} onChange={(e) => setSlug(e.target.value)} className="w-full border p-2 rounded" />
+          </div>
 
+          <div>
+            <Label>عنوان سئو</Label>
+            <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className="w-full border p-2 rounded" />
+          </div>
+
+          <div>
+            <Label>توضیحات سئو</Label>
+            <textarea value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} className="w-full border p-2 rounded" />
+          </div>
+
+          <div>
+            <Label>مشخصات محصول</Label>
+            <div className="flex gap-2">
+              <input
+                value={attributeInput}
+                onChange={(e) => setAttributeInput(e.target.value)}
+                placeholder="مثلاً رنگ یا سایز"
+                className="flex-1 border p-2 rounded"
+              />
+              <button
+                onClick={addAttribute}
+                type="button"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+              >
+                افزودن
+              </button>
+            </div>
+            <ul className="list-disc pr-5 mt-2 text-sm text-gray-700">
+              {attributes.map((attr, idx) => (
+                <li key={idx}>{attr}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <Label>توضیحات محصول</Label>
+            <TiptapEditor value={description} onChange={setDescription} />
+          </div>
+
+          <div className="text-center">
+            <button
+              type="submit"
+              className="bg-green-700 hover:bg-green-800 text-white px-6 py-3 rounded"
+              disabled={loading}
+            >
+              {loading ? 'در حال ذخیره…' : 'ذخیره محصول'}
+            </button>
+          </div>
+
+          {message && <p className="text-center text-red-600">{message}</p>}
         </div>
-        
-      </div>
+
+        {/* تصویر شاخص */}
+        <div className="w-full lg:w-1/3 bg-gray-50 p-4 rounded-xl border h-fit">
+          <h3 className="text-lg font-semibold mb-4">تصویر شاخص</h3>
+          {image ? (
+            <img src={image.url} alt="Selected" className="rounded-lg w-full mb-4" />
+          ) : (
+            <p className="text-gray-500 mb-4">تصویری انتخاب نشده است.</p>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded"
+          >
+            انتخاب تصویر
+          </button>
+        </div>
+      </form>
+
+      {/* مودال انتخاب تصویر */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-xl w-3/4 h-4/5 overflow-auto relative">
+            <button
+              className="absolute top-2 right-4 text-red-500 text-2xl"
+              onClick={() => setIsModalOpen(false)}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
     </AdminLayout>
   );
 }
