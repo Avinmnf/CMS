@@ -28,7 +28,8 @@ export default function EditPost() {
   const [folders, setFolders] = useState<string[]>([])
   const [selectedFolder, setSelectedFolder] = useState('')
   const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([])
-  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  type SelectedImage = { id: string; url: string };
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
   // Fetch post data
   useEffect(() => {
@@ -98,9 +99,10 @@ export default function EditPost() {
       const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`)
       if (res.ok) {
         const data = await res.json()
-        const adaptedImages = (data.images || []).map((url: string) => ({
-          url,
-          fileName: url.split('/').pop() || '',
+        const adaptedImages = (data.images || []).map((img: { id: string; url: string }) => ({
+          id: img.id,
+          url: img.url,
+          fileName: img.url.split('/').pop() || '',
         }))
         setUploadedImages(adaptedImages)
       }
@@ -258,7 +260,6 @@ export default function EditPost() {
                   >
                     ✕
                   </button>
-
                     <ImageSelector
                       folders={folders}
                       selectedFolder={selectedFolder}
@@ -266,15 +267,12 @@ export default function EditPost() {
                       selectedImages={selectedImages}
                       setSelectedImages={setSelectedImages}
                       setIsModalOpen={setIsModalOpen}
-                      multiple={false} // or true for multiple
+                      multiple={false}
                       onConfirm={(selected) => {
-                        if (selected.length > 0) setImageUrl(selected[0]); // set main image url
+                        if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
                         setIsModalOpen(false);
                       }}
                     />
-
-
-
                 </div>
               </div>
             )}

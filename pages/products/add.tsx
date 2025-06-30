@@ -223,8 +223,8 @@ export default function AddProduct() {
           slug,
           description,
           status,
-          imageId: image?.id || null,
-          galleryIds: gallery.map(img => img.id),
+          imageUrl: image?.url || '',         // extract url only
+          galleryUrls: gallery.map(img => img.url), // extract URLs from gallery
           attributes,
           variants,
         }),
@@ -455,18 +455,21 @@ export default function AddProduct() {
                         folders={folders}
                         selectedFolder={selectedFolder}
                         setSelectedFolder={setSelectedFolder}
-                        selectedImages={gallery}             // string[] URLs
-                        setSelectedImages={setGallery}       // setter for string[] URLs
+                        selectedImages={gallery}       // your selected images array [{id,url}]
+                        setSelectedImages={setGallery}
                         setIsModalOpen={setIsModalOpen}
                         multiple={true}
-                        onConfirm={(selectedUrls) => {
-                          if (selectedUrls.length > 0) {
-                            setImage(selectedUrls[0]);       // single URL string
-                            setGallery(selectedUrls);        // array of URL strings
+                        onConfirm={(selectedImages) => {
+                          if (selectedImages.length > 0) {
+                            setImage(selectedImages[0]);
+                            setGallery(selectedImages);
                           }
                           setIsModalOpen(false);
                         }}
                       />
+
+
+
 
 
                     </div>
@@ -485,57 +488,57 @@ export default function AddProduct() {
           </ComponentCard>
         </div>
         <div className="w-full md:w-1/4">
-  <Label className=" mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
-  <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 border border-gray-300 rounded-lg bg-white">
-    {gallery.length === 0 && (
-      <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
-    )}
-    {gallery.map((img) => {
-      const isSelected = image?.id === img.id;
-      return (
-        <button
-          key={img.id}
-          type="button"
-          onClick={() => setImage(img)}
-          className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
+          <Label className=" mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
+          <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 border border-gray-300 rounded-lg bg-white">
+            {gallery.length === 0 && (
+              <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
+            )}
+            {gallery.map((img) => {
+              const isSelected = image?.id === img.id;
+              return (
+                <button
+                  key={img.id}
+                  type="button"
+                  onClick={() => setImage(img)}
+                  className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
             ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
           `}
-          aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
-        >
-          <img
-            src={img.url}
-            alt="gallery"
-            className="w-full h-full object-cover"
-            draggable={false}
-          />
-          {isSelected && (
-            <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
-              شاخص
-            </span>
-          )}
-          <span
-            onClick={(e) => {
-              e.stopPropagation();
-              setGallery((prev) => prev.filter((g) => g.id !== img.id));
-              if (image?.id === img.id) setImage(null);
-            }}
-            className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-            title="حذف تصویر"
+                  aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
+                >
+                  <img
+                    src={img.url}
+                    alt="gallery"
+                    className="w-full h-full object-cover"
+                    draggable={false}
+                  />
+                  {isSelected && (
+                    <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
+                      شاخص
+                    </span>
+                  )}
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setGallery((prev) => prev.filter((g) => g.id !== img.id));
+                      if (image?.id === img.id) setImage(null);
+                    }}
+                    className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    title="حذف تصویر"
+                  >
+                    ×
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="mt-3 bg-gray-200 text-sm px-4 py-2 rounded hover:bg-gray-300 w-full"
           >
-            ×
-          </span>
-        </button>
-      );
-    })}
-  </div>
-  <button
-    type="button"
-    onClick={() => setIsModalOpen(true)}
-    className="mt-3 bg-gray-200 text-sm px-4 py-2 rounded hover:bg-gray-300 w-full"
-  >
-    انتخاب تصویر
-  </button>
-</div>
+            انتخاب تصویر
+          </button>
+        </div>
 
 
 

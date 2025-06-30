@@ -98,10 +98,11 @@ export default function AddSliderPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [selectedImages, setSelectedImages] = useState<string[]>([]);
-  const [uploadedImages, setUploadedImages] = useState<{url:string,fileName:string}[]>([]);
+  type SelectedImage = { id: string; url: string };
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([]);
 
-  
+
 
   const client = new GraphQLClient(endpoint);
 
@@ -143,9 +144,10 @@ export default function AddSliderPage() {
       const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`)
       if (res.ok) {
         const data = await res.json()
-        const adaptedImages = (data.images || []).map((url: string) => ({
-          url,
-          fileName: url.split('/').pop() || '',
+        const adaptedImages = (data.images || []).map((img: { id: string; url: string }) => ({
+          id: img.id,
+          url: img.url,
+          fileName: img.url.split('/').pop() || '',
         }))
         setUploadedImages(adaptedImages)
       }
@@ -339,9 +341,9 @@ export default function AddSliderPage() {
                     selectedImages={selectedImages}
                     setSelectedImages={setSelectedImages}
                     setIsModalOpen={setIsModalOpen}
-                    multiple={false} // or true for multiple
+                    multiple={false}
                     onConfirm={(selected) => {
-                      if (selected.length > 0) setImageUrl(selected[0]); // set main image url
+                      if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
                       setIsModalOpen(false);
                     }}
                   />

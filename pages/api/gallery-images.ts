@@ -16,7 +16,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
 
     const folder = req.query.folder as string | undefined
 
-    let images: string[] = []
+    let images: { id: string; url: string }[] = []
 
     if (folder) {
       // List images in specific folder
@@ -26,23 +26,26 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       }
       const files = fs.readdirSync(folderPath)
       images = files
-        .filter(file => /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i.test(file))
-        .map(file => `/uploads/${folder}/${file}`)
+      .filter(file => /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i.test(file))
+      .map(file => ({ id: file, url: `/uploads/${folder}/${file}` }));
+    
     } else {
       // List all images in all folders inside uploads
-      const entries = fs.readdirSync(uploadsDir, { withFileTypes: true })
-
+      const entries = fs.readdirSync(uploadsDir, { withFileTypes: true });
+    
       for (const entry of entries) {
         if (entry.isDirectory()) {
-          const folderPath = path.join(uploadsDir, entry.name)
-          const files = fs.readdirSync(folderPath)
+          const folderPath = path.join(uploadsDir, entry.name);
+          const files = fs.readdirSync(folderPath);
           const folderImages = files
             .filter(file => /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i.test(file))
-            .map(file => `/uploads/${entry.name}/${file}`)
-          images.push(...folderImages)
+            .map(file => ({ id: file, url: `/uploads/${entry.name}/${file}` }));
+    
+          images.push(...folderImages);
         }
       }
     }
+    
 
     return res.status(200).json({ images })
   } catch (error) {

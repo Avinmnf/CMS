@@ -49,7 +49,8 @@ export default function EditPost() {
   const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [folders, setFolders] = useState<string[]>([])
-  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  type SelectedImage = { id: string; url: string };
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
 
   interface Category {
@@ -479,8 +480,6 @@ export default function EditPost() {
                     >
                       ✕
                     </button>
-
-
                     <ImageSelector
                       folders={folders}
                       selectedFolder={selectedFolder}
@@ -488,9 +487,9 @@ export default function EditPost() {
                       selectedImages={selectedImages}
                       setSelectedImages={setSelectedImages}
                       setIsModalOpen={setIsModalOpen}
-                      multiple={false} // or true for multiple
+                      multiple={false}
                       onConfirm={(selected) => {
-                        if (selected.length > 0) setImageUrl(selected[0]); // set main image url
+                        if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
                         setIsModalOpen(false);
                       }}
                     />

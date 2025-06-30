@@ -43,7 +43,8 @@ export default function AddPost() {
     const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [folders, setFolders] = useState<string[]>([])
-    const [selectedImages, setSelectedImages] = useState<string[]>([]);
+    type SelectedImage = { id: string; url: string };
+    const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
 
 
@@ -209,34 +210,34 @@ export default function AddPost() {
         }
 
     };
-  useEffect(() => {
-    // fetch folders on mount once
-    async function fetchFolders() {
-      const res = await fetch('/api/folders');
-      if (res.ok) {
-        const data = await res.json();
-        if (data.folders?.length) {
-          setFolders(data.folders);
-          setSelectedFolder(data.folders[0]);
+    useEffect(() => {
+        // fetch folders on mount once
+        async function fetchFolders() {
+            const res = await fetch('/api/folders');
+            if (res.ok) {
+                const data = await res.json();
+                if (data.folders?.length) {
+                    setFolders(data.folders);
+                    setSelectedFolder(data.folders[0]);
+                }
+            }
         }
-      }
-    }
-    fetchFolders();
-  }, []);
-  
+        fetchFolders();
+    }, []);
 
-  useEffect(() => {
-    if (!isModalOpen || !selectedFolder) return;
-  
-    async function fetchGalleryData() {
-      const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
-      const data = await res.json();
-      setUploadedImages(data.images || []);
-      // remove setFolders here, folders come from separate call above
-    }
-  
-    fetchGalleryData();
-  }, [isModalOpen, selectedFolder]);
+
+    useEffect(() => {
+        if (!isModalOpen || !selectedFolder) return;
+
+        async function fetchGalleryData() {
+            const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
+            const data = await res.json();
+            setUploadedImages(data.images || []);
+            // remove setFolders here, folders come from separate call above
+        }
+
+        fetchGalleryData();
+    }, [isModalOpen, selectedFolder]);
     return (
         <AdminLayout>
             <div className="flex flex-col md:flex-row gap-6">
@@ -398,9 +399,9 @@ export default function AddPost() {
                                             selectedImages={selectedImages}
                                             setSelectedImages={setSelectedImages}
                                             setIsModalOpen={setIsModalOpen}
-                                            multiple={false} // or true for multiple
+                                            multiple={false}
                                             onConfirm={(selected) => {
-                                                if (selected.length > 0) setImageUrl(selected[0]); // set main image url
+                                                if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
                                                 setIsModalOpen(false);
                                             }}
                                         />
