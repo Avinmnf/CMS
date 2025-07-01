@@ -21,9 +21,9 @@ type Product = {
   title: string;
   slug: string;
   variants: Variant[];
-  
+  galleryUrls: Variant[];
   imageUrl?: string | null;
-    createdAt?: string;
+  createdAt?: string;
 };
 
 export default function ProductsTable() {
@@ -51,6 +51,7 @@ export default function ProductsTable() {
             variants
           seoTitle
           imageUrl
+          galleryUrls
             createdAt
         
           }
@@ -96,6 +97,25 @@ export default function ProductsTable() {
     if (!variants || variants.length === 0) return 0;
     return variants.reduce((acc, v) => acc + (v.stock || 0), 0);
   };
+
+  function normalizeImageUrl(url?: string) {
+    if (!url) return '/noimage.jpg'; // fallback
+
+    // If url is absolute (starts with http/https), return as is
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+
+    // Remove any leading slashes to avoid double slash when concatenating
+    const cleanedUrl = url.replace(/^\/+/, '');
+
+    // If cleanedUrl already starts with 'uploads/', just add leading slash
+    if (cleanedUrl.startsWith('uploads/')) {
+      return `/${cleanedUrl}`;
+    }
+
+    // Otherwise prefix with /uploads/
+    return `/uploads/${cleanedUrl}`;
+  }
+
 
   const deleteProduct = async () => {
     if (!deleteId) return;
@@ -166,133 +186,125 @@ export default function ProductsTable() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border min-w-[1102px] border-gray-300 bg-white shadow-sm">
-    <Table>
-  <TableHeader className="bg-gray-50 border-b border-gray-300">
-    <TableRow>
-      <TableCell
-        isHeader
-        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-      >
-        تصویر
-      </TableCell>
-      <TableCell
-        isHeader
-        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-      >
-        عنوان
-      </TableCell>
-      <TableCell
-        isHeader
-        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-      >
-        قیمت
-      </TableCell>
-      <TableCell
-        isHeader
-        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-      >
-        موجودی
-      </TableCell>
-      <TableCell
-        isHeader
-        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-      >
-        تاریخ
-      </TableCell>
-      <TableCell
-        isHeader
-        className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
-      >
-        عملیات
-      </TableCell>
-    </TableRow>
-  </TableHeader>
+        <Table>
+          <TableHeader className="bg-gray-50 border-b border-gray-300">
+            <TableRow>
+              <TableCell
+                isHeader
+                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+              >
+                تصویر
+              </TableCell>
+              <TableCell
+                isHeader
+                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+              >
+                عنوان
+              </TableCell>
+              <TableCell
+                isHeader
+                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+              >
+                قیمت
+              </TableCell>
+              <TableCell
+                isHeader
+                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+              >
+                موجودی
+              </TableCell>
+              <TableCell
+                isHeader
+                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+              >
+                تاریخ
+              </TableCell>
+              <TableCell
+                isHeader
+                className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
+              >
+                عملیات
+              </TableCell>
+            </TableRow>
+          </TableHeader>
 
-  <TableBody>
-    {products.length === 0 ? (
-      <TableRow>
-        <TableCell
-          className="text-center py-6 text-gray-500 text-lg border-b border-gray-300"
-        >
-          محصولی یافت نشد
-        </TableCell>
-      </TableRow>
-    ) : (
-      products.map((product) => (
-        <TableRow
-          key={product.id}
-          className="hover:bg-gray-100 transition-colors duration-200 cursor-pointer border-b border-gray-300"
-        >
-          <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
-            {product.imageUrl ? (
-              <img
-                src={
-                  product.imageUrl.startsWith('http')
-                    ? product.imageUrl
-                    : `/uploads/${product.imageUrl}`
-                }
-                alt={product.title}
-                width={40}
-                height={40}
-                className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
-                onError={(e) => {
-                  e.currentTarget.src = '/noimage.jpg';
-                }}
-              />
+          <TableBody>
+            {products.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  className="text-center py-6 text-gray-500 text-lg border-b border-gray-300"
+                >
+                  محصولی یافت نشد
+                </TableCell>
+              </TableRow>
             ) : (
-              <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
-            )}
-          </TableCell>
+              products.map((product) => (
+                <TableRow
+                  key={product.id}
+                  className="hover:bg-gray-100 transition-colors duration-200 cursor-pointer border-b border-gray-300"
+                >
+                  <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
+                    <img
+                      src={normalizeImageUrl(product.imageUrl ?? undefined)}
+                      alt={product.title}
+                      width={40}
+                      height={40}
+                      className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
+                      onError={(e) => {
+                        e.currentTarget.src = '/noimage.jpg';
+                      }}
+                    />
+                  </TableCell>
 
-          <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
-            {product.title}
-          </TableCell>
+                  <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
+                    {product.title}
+                  </TableCell>
 
-          <TableCell className="text-center px-6 py-4 text-blue-700 font-medium align-middle border-l border-gray-300">
-            {getPriceRange(product.variants)}
-          </TableCell>
+                  <TableCell className="text-center px-6 py-4 text-blue-700 font-medium align-middle border-l border-gray-300">
+                    {getPriceRange(product.variants)}
+                  </TableCell>
 
-          <TableCell className="text-center px-6 py-4 text-gray-700 font-medium align-middle border-l border-gray-300">
-            {getTotalStock(product.variants).toLocaleString()}
-          </TableCell>
+                  <TableCell className="text-center px-6 py-4 text-gray-700 font-medium align-middle border-l border-gray-300">
+                    {getTotalStock(product.variants).toLocaleString()}
+                  </TableCell>
 
-          <TableCell className="text-center px-6 py-4 text-gray-500 font-medium align-middle border-l border-gray-300">
-            {product.createdAt
-              ? new Date(product.createdAt).toLocaleDateString('fa-IR')
-              : '-'}
-          </TableCell>
+                  <TableCell className="text-center px-6 py-4 text-gray-500 font-medium align-middle border-l border-gray-300">
+                    {product.createdAt
+                      ? new Date(product.createdAt).toLocaleDateString('fa-IR')
+                      : '-'}
+                  </TableCell>
 
-        <TableCell className="flex flex-wrap justify-between p-4 m-2 text-sm ">
-          <button
-            onClick={() => router.push(`/products/view/${product.id}`)}
-            title="نمایش"
-            className="flex items-center gap-1 text-green-600 hover:text-green-700"
-          >
-            <FaEye size={14} />
-            <span>نمایش</span>
-          </button>
+                  <TableCell className="flex flex-wrap justify-between p-4 m-2 text-sm ">
+                    <button
+                      onClick={() => router.push(`/products/view/${product.id}`)}
+                      title="نمایش"
+                      className="flex items-center gap-1 text-green-600 hover:text-green-700"
+                    >
+                      <FaEye size={14} />
+                      <span>نمایش</span>
+                    </button>
 
-          <button
-            onClick={() => router.push(`/products/edit/${product.id}`)}
-            title="ویرایش"
-            className="flex items-center gap-1 text-blue-600 hover:text-blue-700"
-          >
-            <FaEdit size={14} />
-            <span>ویرایش</span>
-          </button>
+                    <button
+                      onClick={() => router.push(`/products/edit/${product.id}`)}
+                      title="ویرایش"
+                      className="flex items-center gap-1 text-blue-600 hover:text-blue-700"
+                    >
+                      <FaEdit size={14} />
+                      <span>ویرایش</span>
+                    </button>
 
-          <button
-            onClick={() => {
-              setDeleteId(product.id);
-              setIsModalOpen(true);
-            }}
-            title="حذف"
-            className="flex items-center gap-1 text-red-600 hover:text-red-700"
-          >
-            <FaTrash size={14} />
-            <span>حذف</span>
-          </button>
-        </TableCell>
+                    <button
+                      onClick={() => {
+                        setDeleteId(product.id);
+                        setIsModalOpen(true);
+                      }}
+                      title="حذف"
+                      className="flex items-center gap-1 text-red-600 hover:text-red-700"
+                    >
+                      <FaTrash size={14} />
+                      <span>حذف</span>
+                    </button>
+                  </TableCell>
 
                 </TableRow>
               ))

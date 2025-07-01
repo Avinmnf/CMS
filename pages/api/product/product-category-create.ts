@@ -4,29 +4,43 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method !== 'POST')
     return res.status(405).json({ message: 'Method not allowed' });
 
-  const { title, slug, seoTitle, seoDescription, description } = req.body;
+  const {
+    title,
+    slug,
+    description,
+    imageUrl,
+    galleryUrls, // ✅ added
+    attributes,  // from req.body
+    variants, 
+  } = req.body;
 
   const mutation = `
-    mutation CreateProductCategory($data: ProductCategoryCreateInput!) {
-      createProductCategory(data: $data) {
-        id
-        title
-        slug
-        description
-      }
+  mutation CreateProductCategory($data: ProductCategoryCreateInput!) {
+    createProductCategory(data: $data) {
+      id
+      title
+      slug
+      description
+      imageUrl
+      galleryUrls
+      attributes
+      variants
     }
-  `;
+  }
+`;
 
-  const variables = {
-    data: {
-      title,
-      slug,
-      description,
-      // Add SEO fields if you've defined them in the schema
-      // seoTitle,
-      // seoDescription
-    },
-  };
+const variables = {
+  data: {
+    title,
+    slug,
+    description,
+    imageUrl,
+    galleryUrls,
+    attributes,  // from req.body
+    variants,    // from req.body
+  },
+};
+
 
   try {
     const response = await fetch('http://localhost:3000/api/graphql', {

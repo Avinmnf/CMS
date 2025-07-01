@@ -7,15 +7,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const query = `
-    query {
-      productCategories {
-        id
-        title
-        slug
-        description
-      }
+  query {
+    productCategories {
+      id
+      title
+      slug
+      description
+      imageUrl
+      galleryUrls
+      attributes
+      variants
     }
-  `;
+  }
+`;
 
   try {
     const response = await fetch('http://localhost:3000/api/graphql', {

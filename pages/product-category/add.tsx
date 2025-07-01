@@ -47,6 +47,7 @@ export default function AddProductCategory() {
   const [attributeNewValues, setAttributeNewValues] = useState<{ [attrName: string]: string }>({});
   const [variantSearch, setVariantSearch] = useState('');
 
+  
 
 
 

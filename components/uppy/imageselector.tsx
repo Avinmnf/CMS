@@ -8,14 +8,14 @@ const FullUppyDashboard = dynamic(() => import("./uppydashboard"), { ssr: false 
 type SelectedImage = { id: string; url: string };
 
 type ImageSelectorProps = {
-  folders: string[];               // controlled from parent
+  folders: string[];
   selectedFolder: string;
   setSelectedFolder: (folder: string) => void;
   selectedImages: SelectedImage[];
   setSelectedImages: React.Dispatch<React.SetStateAction<SelectedImage[]>>;
   setIsModalOpen: (open: boolean) => void;
   multiple?: boolean;
-  onConfirm?: (selected: SelectedImage[]) => void; // updated callback to notify parent on confirm
+  onConfirm?: (selected: SelectedImage[]) => void;
 };
 
 export default function ImageSelector({

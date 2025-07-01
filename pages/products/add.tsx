@@ -5,6 +5,7 @@ import Label from '@/components/form/Label';
 import ComponentCard from '@/components/common/ComponentCard';
 import TiptapEditor from '@/components/form/editor';
 import MessageModal from '@/components/ui/MessageModal';
+import ImageSelector from '@/components/uppy/imageselector';
 
 type Attribute = {
   name: string;
@@ -20,10 +21,13 @@ type Variant = {
   attributes: VariantAttribute[];
   price: number;
   stock: number;
+  priceOverridden?: boolean;
+  stockOverridden?: boolean;
 };
+type SelectedImage = { id: string; url: string };
 
 export default function AddProduct() {
-  // state های اصلی
+  // Main states
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
@@ -34,30 +38,39 @@ export default function AddProduct() {
   const [publishDate, setPublishDate] = useState<Date | null>(null);
   const [image, setImage] = useState<{ id: string; url: string } | null>(null);
   const [gallery, setGallery] = useState<{ id: string; url: string }[]>([]);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState('');
+  const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
-  // دسته‌بندی‌ها
+
+
+  // Categories
   const [categories, setCategories] = useState<{ id: string; title: string }[]>([]);
   const [categoryId, setCategoryId] = useState('');
 
-  // مشخصات و ترکیب‌ها
+  // Attributes and variants
   const [attributes, setAttributes] = useState<Attribute[]>([]);
   const [variants, setVariants] = useState<Variant[]>([]);
 
-  // قیمت و موجودی پایه
-  const [defaultPrice, setDefaultPrice] = useState(0);
-  const [defaultStock, setDefaultStock] = useState(0);
+  // Base price and stock (initialize as empty)
+  const [defaultPrice, setDefaultPrice] = useState<number | ''>('');
+  const [defaultStock, setDefaultStock] = useState<number | ''>('');
+  const [priceInitialized, setPriceInitialized] = useState(false);
+  const [stockInitialized, setStockInitialized] = useState(false);
 
-  // پیام و وضعیت لودینگ
+
+  // Messages and loading
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [showMessage, setShowMessage] = useState(false);
 
-  // واکشی دسته‌بندی‌ها فقط یکبار
-  
+  // Fetch categories on mount
   useEffect(() => {
     async function fetchCats() {
       try {
-        const res = await fetch('/api/product-Categories');
+        const res = await fetch('/api/product/product-categories');
         const data = await res.json();
         setCategories(data.categories || []);
       } catch (err) {
@@ -67,7 +80,7 @@ export default function AddProduct() {
     fetchCats();
   }, []);
 
-  // وقتی دسته‌بندی انتخاب شد، مشخصاتش را واکشی کن و ترکیب‌ها رو بساز
+  // Fetch attributes and generate variants when category changes
   useEffect(() => {
     if (!categoryId) {
       setAttributes([]);
@@ -77,32 +90,46 @@ export default function AddProduct() {
 
     async function fetchCategoryAttributes() {
       try {
-        const res = await fetch(`/api/product-ategory/${categoryId}`);
+        const res = await fetch(`/api/product/${categoryId}`);
+        if (!res.ok) throw new Error('Category not found or error');
         const data = await res.json();
+
         if (data.attributes) {
           setAttributes(data.attributes);
-          const newVariants = generateVariants(data.attributes);
+
+          // ✅ Reset default price/stock here
+          setDefaultPrice('');
+          setDefaultStock('');
+
+          const newVariants = data.variants || generateVariants(data.attributes);
           setVariants(newVariants);
         } else {
           setAttributes([]);
           setVariants([]);
         }
       } catch (err) {
-        console.error('خطا در دریافت مشخصات دسته‌بندی:', err);
+        console.error('Error in fetchCategoryAttributes:', err);
         setAttributes([]);
         setVariants([]);
       }
     }
+
     fetchCategoryAttributes();
   }, [categoryId]);
 
-  // تولید ترکیب‌ها (variant) بر اساس مشخصات
+
   function generateVariants(attrs: Attribute[]): Variant[] {
     if (attrs.length === 0) return [];
 
     const helper = (index: number, current: VariantAttribute[]): Variant[] => {
       if (index === attrs.length) {
-        return [{ attributes: current, price: defaultPrice, stock: defaultStock }];
+        return [{
+          attributes: current,
+          price: typeof defaultPrice === 'number' && defaultPrice >= 0 ? defaultPrice : 0,
+          stock: typeof defaultStock === 'number' && defaultStock >= 0 ? defaultStock : 0,
+          priceOverridden: false,
+          stockOverridden: false,
+        }];
       }
       const variantsHere: Variant[] = [];
       for (const val of attrs[index].values) {
@@ -113,8 +140,30 @@ export default function AddProduct() {
 
     return helper(0, []);
   }
+  useEffect(() => {
+    if (typeof defaultPrice === 'number' && defaultPrice >= 0) {
+      setVariants(prev =>
+        prev.map(v => ({
+          ...v,
+          price: v.priceOverridden ? v.price : defaultPrice,
+        }))
+      );
+    }
+  }, [defaultPrice]);
 
-  // تولید اسلاگ خودکار اگر کاربر دستی نزده
+
+  useEffect(() => {
+    if (typeof defaultStock === 'number' && defaultStock >= 0) {
+      setVariants(prev =>
+        prev.map(v => ({
+          ...v,
+          stock: v.stockOverridden ? v.stock : defaultStock,
+        }))
+      );
+    }
+  }, [defaultStock]);
+
+  // Auto-generate slug from title
   useEffect(() => {
     if (slugTouched) return;
     const s = title
@@ -124,114 +173,218 @@ export default function AddProduct() {
     setSlug(s);
   }, [title, slugTouched]);
 
-  // آپدیت قیمت و موجودی ترکیب‌ها وقتی قیمت/موجودی پایه تغییر می‌کند (فقط در صورتی که برابر با مقدار قبلی بوده‌اند)
-  useEffect(() => {
-    setVariants((prev) =>
-      prev.map((v) => (v.price === defaultPrice ? { ...v, price: defaultPrice } : v))
-    );
-  }, [defaultPrice]);
+  // Handle default price change
+  const handleDefaultPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setDefaultPrice(value === '' ? '' : Math.max(0, parseInt(value)));
+  };
 
-  useEffect(() => {
-    setVariants((prev) =>
-      prev.map((v) => (v.stock === defaultStock ? { ...v, stock: defaultStock } : v))
-    );
-  }, [defaultStock]);
+  // Handle default stock change
+  const handleDefaultStockChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setDefaultStock(value === '' ? '' : Math.max(0, parseInt(value)));
+  };
 
-  // تغییر قیمت یک ترکیب خاص
-  const handleVariantPriceChange = (index: number, priceStr: string) => {
-    const price = parseInt(priceStr);
-    if (isNaN(price) || price < 0) return;
-    setVariants((prev) =>
-      prev.map((v, i) => (i === index ? { ...v, price } : v))
+  // Change price of a specific variant
+  const handleVariantPriceChange = (index: number, value: string) => {
+    const parsed = parseInt(value);
+    setVariants(prev =>
+      prev.map((v, i) =>
+        i === index
+          ? {
+            ...v,
+            price: isNaN(parsed) || parsed < 0 ? (typeof defaultPrice === 'number' ? defaultPrice : 0) : parsed,
+            priceOverridden: true,
+          }
+          : v
+      )
     );
   };
 
-  // تغییر موجودی یک ترکیب خاص
-  const handleVariantStockChange = (index: number, stockStr: string) => {
-    const stock = parseInt(stockStr);
-    if (isNaN(stock) || stock < 0) return;
-    setVariants((prev) =>
-      prev.map((v, i) => (i === index ? { ...v, stock } : v))
+
+  // Change stock of a specific variant
+  const handleVariantStockChange = (index: number, value: string) => {
+    const parsed = parseInt(value);
+    setVariants(prev =>
+      prev.map((v, i) =>
+        i === index
+          ? {
+            ...v,
+            stock: isNaN(parsed) || parsed < 0 ? (typeof defaultStock === 'number' ? defaultStock : 0) : parsed,
+            stockOverridden: true,
+          }
+          : v
+      )
     );
   };
 
-  // حذف ترکیب
+  // Remove variant
   const handleRemoveVariant = (index: number) => {
-    setVariants((prev) => prev.filter((_, i) => i !== index));
+    setVariants(prev => prev.filter((_, i) => i !== index));
   };
 
-  // ارسال داده‌ها به سرور
+
+  // images controll
+  const handleSelectedImagesChange = (imgs: SelectedImage[]) => {
+    if (imgs.length === 1) {
+      setImage(imgs[0]);
+      setGallery([]);
+    } else if (imgs.length > 1) {
+      setGallery(imgs);
+      setImage(null);
+    } else {
+      setImage(null);
+      setGallery([]);
+    }
+    // Update selectedImages to keep in sync with modal state
+    setSelectedImages(imgs);
+  };
+
+  useEffect(() => {
+    // fetch folders on mount once
+    async function fetchFolders() {
+      const res = await fetch('/api/folders');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.folders?.length) {
+          setFolders(data.folders);
+          setSelectedFolder(data.folders[0]);
+        }
+      }
+    }
+    fetchFolders();
+  }, []);
+
+
+  useEffect(() => {
+    if (!isModalOpen || !selectedFolder) return;
+
+    async function fetchGalleryData() {
+      const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
+      const data = await res.json();
+      setUploadedImages(data.images || []);
+      // remove setFolders here, folders come from separate call above
+    }
+
+    fetchGalleryData();
+  }, [isModalOpen, selectedFolder]);
+
+  useEffect(() => {
+    setSelectedImages([...(image ? [image] : []), ...gallery]);
+  }, [image, gallery]);
+  const handleDeleteImage = (idToDelete: string) => {
+    setGallery((prev) => prev.filter((img) => img.id !== idToDelete));
+    if (image?.id === idToDelete) {
+      setImage(null);
+    }
+    setSelectedImages((prev) => prev.filter((img) => img.id !== idToDelete));
+  };
+
+
+
+  // Submit form
   const handleSubmit = async () => {
     if (!title.trim()) {
       setMessage('عنوان را وارد کنید');
       setShowMessage(true);
       return;
     }
-    if (variants.length === 0) {
-      setMessage('لطفاً حداقل یک ترکیب اضافه کنید');
+
+    if (defaultPrice === '' || defaultStock === '') {
+      setMessage('لطفاً قیمت و موجودی پایه را وارد کنید');
       setShowMessage(true);
       return;
     }
-    if (variants.some((v) => v.price <= 0)) {
-      setMessage('لطفاً قیمت تمام ترکیب‌ها را وارد کنید');
+
+    const hasInvalidVariants = variants.some(v =>
+      typeof v.price !== 'number' || v.price <= 0 ||
+      typeof v.stock !== 'number' || v.stock < 0
+    );
+
+    if (hasInvalidVariants) {
+      setMessage('لطفاً قیمت و موجودی تمام ترکیب‌ها را بررسی کنید');
       setShowMessage(true);
       return;
     }
 
     setLoading(true);
     setMessage('');
+
     try {
+      const submissionData = {
+        title,
+        slug,
+        seoTitle: seoTitle || null,
+        seoDescription: seoDescription || null,
+        description: description || {},
+        status: postStatus,
+        publishDate: publishDate ? publishDate.toISOString() : null,
+        imageUrl: image?.url || null,
+        galleryUrls: gallery.map(img => img.url),
+        attributes,
+        variants: variants.map(v => ({
+          attributes: v.attributes,
+          price: Number(v.price),
+          stock: Number(v.stock)
+        })),
+        category: {
+          connect: {
+            id: categoryId
+          }
+        }
+      };
+
       const res = await fetch('/api/product/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          slug,
-          seoTitle,
-          seoDescription,
-          description,
-          status: postStatus,
-          publishDate: publishDate ? publishDate.toISOString() : null,
-          imageUrl: image?.url || '',
-          galleryUrls: gallery.map((img) => img.url),
-          attributes,
-          variants,
-          categoryId,
-        }),
+        body: JSON.stringify(submissionData),
       });
+
       const data = await res.json();
 
-      if (res.ok) {
-        setMessage('محصول با موفقیت اضافه شد');
-        setShowMessage(true);
-
-        // ریست فرم
-        setTitle('');
-        setSlug('');
-        setSlugTouched(false);
-        setSeoTitle('');
-        setSeoDescription('');
-        setDescription('');
-        setPostStatus('draft');
-        setPublishDate(null);
-        setImage(null);
-        setGallery([]);
-        setAttributes([]);
-        setVariants([]);
-        setDefaultPrice(0);
-        setDefaultStock(0);
-        setCategoryId('');
-      } else {
-        setMessage(`خطا: ${data.message || 'مشکلی پیش آمده'}`);
-        setShowMessage(true);
+      if (!res.ok) {
+        console.error('API Error:', data);
+        throw new Error(data.message || 'Failed to create product');
       }
+
+      if (!data || !data.id) {
+        throw new Error('Invalid response from server');
+      }
+
+      setMessage('محصول با موفقیت اضافه شد');
+      setShowMessage(true);
+      resetForm();
     } catch (err) {
-      setMessage('خطا در ارسال داده‌ها');
+      let errorMessage = 'مشکلی در ذخیره محصول پیش آمده';
+
+      if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+
+      setMessage(`خطا: ${errorMessage}`);
       setShowMessage(true);
       console.error(err);
     } finally {
       setLoading(false);
     }
+  };
+  // Reset form
+  const resetForm = () => {
+    setTitle('');
+    setSlug('');
+    setSlugTouched(false);
+    setSeoTitle('');
+    setSeoDescription('');
+    setDescription('');
+    setPostStatus('draft');
+    setPublishDate(null);
+    setImage(null);
+    setGallery([]);
+    setAttributes([]);
+    setVariants([]);
+    setDefaultPrice('');
+    setDefaultStock('');
+    setCategoryId('');
   };
 
   return (
@@ -266,21 +419,29 @@ export default function AddProduct() {
               onChange={(e) => setSeoDescription(e.target.value)}
             />
 
-            <Label className="mt-4">دسته‌بندی محصول</Label>
-            <select
-              className="w-full border border-gray-300 rounded px-3 py-2"
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-            >
-              <option value="">-- انتخاب دسته‌بندی --</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.title}
-                </option>
-              ))}
-            </select>
+            <div className="mt-6">
+              <h2 className="text-lg font-semibold mb-2">دسته‌بندی‌ها</h2>
+              <div className="flex flex-wrap gap-3">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      console.log('Selecting category:', cat.id, cat.title);
+                      setCategoryId(cat.id);
+                    }}
+                    className={`px-4 py-2 rounded ${categoryId === cat.id
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                      }`}
+                  >
+                    {cat.title}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            {/* قیمت و موجودی پایه */}
+            {/* Base price and stock */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6">
               <div>
                 <Label className="block mb-1 text-sm font-medium text-gray-700">
@@ -290,11 +451,9 @@ export default function AddProduct() {
                   type="number"
                   className="w-full border border-gray-300 px-4 py-2 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-right"
                   value={defaultPrice}
-                  onChange={(e) => {
-                    const newPrice = parseInt(e.target.value);
-                    if (!isNaN(newPrice)) setDefaultPrice(newPrice);
-                  }}
+                  onChange={handleDefaultPriceChange}
                   placeholder="مثلاً 100000"
+                  min="0"
                 />
               </div>
 
@@ -306,16 +465,14 @@ export default function AddProduct() {
                   type="number"
                   className="w-full border border-gray-300 px-4 py-2 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-right"
                   value={defaultStock}
-                  onChange={(e) => {
-                    const newStock = parseInt(e.target.value);
-                    if (!isNaN(newStock)) setDefaultStock(newStock);
-                  }}
+                  onChange={handleDefaultStockChange}
                   placeholder="مثلاً 50"
+                  min="0"
                 />
               </div>
             </div>
 
-            {/* نمایش ترکیب‌ها */}
+            {/* Variants list */}
             {variants.length > 0 && (
               <div className="my-8">
                 <h3 className="text-base font-semibold text-gray-700 mb-4">
@@ -346,9 +503,9 @@ export default function AddProduct() {
                           <input
                             type="number"
                             className="w-full px-3 py-1.5 rounded border border-gray-400 focus:ring-2 focus:ring-blue-500"
-                            value={v.price === 0 ? '' : v.price}
+                            value={v.price}
                             onChange={(e) => handleVariantPriceChange(i, e.target.value)}
-                            min={0}
+                            min="0"
                           />
                         </div>
 
@@ -359,9 +516,9 @@ export default function AddProduct() {
                           <input
                             type="number"
                             className="w-full px-3 py-1.5 rounded border border-gray-400 focus:ring-2 focus:ring-blue-500"
-                            value={v.stock === 0 ? '' : v.stock}
+                            value={v.stock}
                             onChange={(e) => handleVariantStockChange(i, e.target.value)}
-                            min={0}
+                            min="0"
                           />
                         </div>
 
@@ -428,15 +585,21 @@ export default function AddProduct() {
               </div>
             )}
 
-            {/* انتخاب تصویر و گالری و ... میتونی اضافه کنی */}
-
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="mt-8 bg-green-600 text-white rounded-lg px-6 py-3 font-semibold hover:bg-green-700 disabled:opacity-60"
-              type="button"
+              className={`mt-8 bg-green-600 text-white rounded-lg px-6 py-3 font-semibold hover:bg-green-700 disabled:opacity-60 ${loading ? 'cursor-not-allowed' : ''
+                }`}
             >
-              {loading ? 'در حال ذخیره...' : 'ذخیره محصول'}
+              {loading ? (
+                <span className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  در حال ذخیره...
+                </span>
+              ) : 'ذخیره محصول'}
             </button>
 
             {showMessage && (
@@ -458,11 +621,104 @@ export default function AddProduct() {
           </ComponentCard>
         </div>
 
-        {/* سمت راست میتونی بخش تصویر، آپلود، پیش‌نمایش و ... اضافه کنی */}
         <div className="w-full md:w-1/4">
-          {/* Placeholder */}
+              <div>
+                {message && <p className="mt-4 text-sm">{message}</p>}
+                {isModalOpen && (
+                  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white p-6 rounded-lg w-[90vw] h-[90vh] overflow-auto relative">
+                      <button
+                        onClick={() => setIsModalOpen(false)}
+                        className="absolute top-3 right-3 text-gray-500 hover:text-black text-xl font-bold"
+                        aria-label="Close"
+                      >
+                        ×
+                      </button>
+                      <ImageSelector
+                        folders={folders}
+                        selectedFolder={selectedFolder}
+                        setSelectedFolder={setSelectedFolder}
+                        selectedImages={gallery}       // your selected images array [{id,url}]
+                        setSelectedImages={setGallery}
+                        setIsModalOpen={setIsModalOpen}
+                        multiple={true}
+                        onConfirm={(selectedImages) => {
+                          if (selectedImages.length > 0) {
+                            setImage(selectedImages[0]);
+                            setGallery(selectedImages);
+                          }
+                          setIsModalOpen(false);
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+                {showMessage && (
+                  <MessageModal
+                    isOpen={showMessage}
+                    onClose={() => setShowMessage(false)}
+                    title="اطلاعیه"
+                    size="md"
+                  >
+                    <p>{message}</p>
+                  </MessageModal>
+                )}
+              </div>
+            </div>
         </div>
-      </div>
+        <div className="w-full md:w-1/4">
+          <Label className=" mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
+          <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 border border-gray-300 rounded-lg bg-white">
+            {gallery.length === 0 && (
+              <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
+            )}
+            {gallery.map((img) => {
+              const isSelected = image?.id === img.id;
+              return (
+                <button
+                  key={img.id}
+                  type="button"
+                  onClick={() => setImage(img)}
+                  className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
+            ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
+          `}
+                  aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
+                >
+                  <img
+                    src={img.url}
+                    alt="gallery"
+                    className="w-full h-full object-cover"
+                    draggable={false}
+                  />
+                  {isSelected && (
+                    <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
+                      شاخص
+                    </span>
+                  )}
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setGallery((prev) => prev.filter((g) => g.id !== img.id));
+                      if (image?.id === img.id) setImage(null);
+                    }}
+                    className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    title="حذف تصویر"
+                  >
+                    ×
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="mt-3 bg-gray-200 text-sm px-4 py-2 rounded hover:bg-gray-300 w-full"
+          >
+            انتخاب تصویر
+          </button>
+        </div>
+
     </AdminLayout>
   );
 }

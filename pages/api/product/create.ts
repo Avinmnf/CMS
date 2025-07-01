@@ -1,68 +1,94 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
-
-  const {
-    title,
-    slug,
-    seoTitle,
-    seoDescription,
-    description,
-    status,
-    imageUrl,
-    galleryUrls,
-    attributes,
-    variants,
-  } = req.body;
-
-  const mutation = `
-    mutation CreateProduct($data: ProductCreateInput!) {
-      createProduct(data: $data) {
-        id
-        title
-        slug
-        seoTitle
-        seoDescription
-        imageUrl
-        galleryUrls
-        attributes
-        variants
-      }
-    }
-  `;
-  const data = {
-    title,
-    slug,
-    seoTitle,
-    seoDescription,
-    status,
-    imageUrl,
-    description: description || {},      // ensure it's an object or valid JSON
-    galleryUrls: Array.isArray(galleryUrls) ? galleryUrls : [],
-    attributes: Array.isArray(attributes) ? attributes : [],
-    variants: Array.isArray(variants) ? variants : [],
-  };
+  if (req.method !== 'POST') {
+    return res.status(405).json({ message: 'Method not allowed' });
+  }
 
   try {
+    const {
+      title,
+      slug,
+      seoTitle,
+      seoDescription,
+      description,
+      status,
+      publishDate,
+      imageUrl,
+      galleryUrls,
+      attributes,
+      variants,
+      category
+    } = req.body;
+
+    // Validate required fields
+    if (!title || !slug || !category?.connect?.id) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    // Validate variants
+    if (!Array.isArray(variants) || variants.length === 0) {
+      return res.status(400).json({ message: 'At least one variant is required' });
+    }
+
+    const mutation = `
+      mutation CreateProduct($data: ProductCreateInput!) {
+        createProduct(data: $data) {
+          id
+          title
+          slug
+          status
+          variants {
+            attributes {
+              name
+              value
+            }
+            price
+            stock
+          }
+        }
+      }
+    `;
+
+    const variables = {
+      data: {
+        title,
+        slug,
+        seoTitle,
+        seoDescription,
+        description,
+        status,
+        publishDate,
+        imageUrl,
+        galleryUrls,
+        attributes,
+        variants,
+        category
+      }
+    };
+
     const response = await fetch('http://localhost:3000/api/graphql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         query: mutation,
-        variables: { data },
+        variables
       }),
     });
 
     const json = await response.json();
 
     if (json.errors) {
-      console.error('GraphQL Errors:', JSON.stringify(json.errors, null, 2));
-      return res.status(400).json({ errors: json.errors });
+      console.error('GraphQL Errors:', json.errors);
+      return res.status(400).json({ 
+        message: 'Failed to create product',
+        errors: json.errors 
+      });
     }
 
-    return res.status(200).json(json.data);
+    return res.status(200).json(json.data.createProduct);
   } catch (error) {
-    return res.status(500).json({ message: 'Internal server error', error: (error as Error).message });
+    console.error('Server error:', error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
