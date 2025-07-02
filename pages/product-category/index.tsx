@@ -17,7 +17,7 @@ type Variant = {
 };
 
 
-type Product = {
+type ProductCategory = {
   id: string;
   title: string;
   slug: string;
@@ -26,52 +26,72 @@ type Product = {
 };
 
 export default function ProductsTable() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<ProductCategory[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const router = useRouter();
 
-const fetchProducts = async () => {
-  setLoading(true);
-  setError('');
-  try {
-    const res = await fetch('http://localhost:3000/api/graphql', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: `
+  const fetchProducts = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('http://localhost:3000/api/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: `
           query {
             productCategories {
               id
               title
               slug
               description
+              imageUrl
+              galleryUrls
             }
           }
         `,
-      }),
-    });
+        }),
+      });
 
-    const result = await res.json();
-    if (result.errors) {
-      setError('خطا در دریافت دسته‌بندی‌ها');
+      const result = await res.json();
+      if (result.errors) {
+        setError('خطا در دریافت دسته‌بندی‌ها');
+        setProducts([]);
+      } else if (!result.data || !result.data.productCategories) {
+        setError('دسته‌بندی‌ای یافت نشد');
+        setProducts([]);
+      } else {
+        setProducts(result.data.productCategories); // ✅ correct data key
+      }
+    } catch (err) {
+      setError('خطا در ارتباط با سرور');
       setProducts([]);
-    } else if (!result.data || !result.data.productCategories) {
-      setError('دسته‌بندی‌ای یافت نشد');
-      setProducts([]);
-    } else {
-      setProducts(result.data.productCategories);
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    setError('خطا در ارتباط با سرور');
-    setProducts([]);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
+
+  function normalizeImageUrl(url?: string) {
+    if (!url) return '/noimage.jpg'; // fallback
+
+    // If url is absolute (starts with http/https), return as is
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+
+    // Remove any leading slashes to avoid double slash when concatenating
+    const cleanedUrl = url.replace(/^\/+/, '');
+
+    // If cleanedUrl already starts with 'uploads/', just add leading slash
+    if (cleanedUrl.startsWith('uploads/')) {
+      return `/${cleanedUrl}`;
+    }
+
+    // Otherwise prefix with /uploads/
+    return `/uploads/${cleanedUrl}`;
+  };
 
   useEffect(() => {
     fetchProducts();
@@ -101,13 +121,15 @@ const fetchProducts = async () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: `
-            mutation DeleteProduct($id: ID!) {
-              deleteProduct(where: { id: $id }) {
+            mutation DeleteProductCategory($id: ID!) {
+              deleteProductCategory(where: { id: $id }) {
                 id
               }
             }
           `,
-          variables: { id: deleteId },
+          variables: {
+            id: deleteId,
+          },
         }),
       });
 
@@ -116,7 +138,7 @@ const fetchProducts = async () => {
         throw new Error(result.errors[0].message);
       }
 
-      alert('✅ محصول با موفقیت حذف شد');
+      console.log('✅ دسته‌بندی با موفقیت حذف شد');
       fetchProducts();
     } catch (err) {
       alert('❌ حذف محصول انجام نشد');
@@ -213,20 +235,16 @@ const fetchProducts = async () => {
                 >
                   <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
                     {product.imageUrl ? (
-                    <img
-                    src={
-                      product.imageUrl?.startsWith('http')
-                        ? product.imageUrl
-                        : `/uploads/${product.imageUrl}`
-                    }
-                    alt={product.title}
-                    width={40}
-                    height={40}
-                    className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
-                    onError={(e) => {
-                      e.currentTarget.src = '/noimage.jpg';
-                    }}
-                  />
+                      <img
+                        src={normalizeImageUrl(product.imageUrl ?? undefined)}
+                        alt={product.title}
+                        width={40}
+                        height={40}
+                        className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
+                        onError={(e) => {
+                          e.currentTarget.src = '/noimage.jpg';
+                        }}
+                      />
 
                     ) : (
                       <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
@@ -254,7 +272,7 @@ const fetchProducts = async () => {
                       <FaEye size={18} />
                     </button>
                     <button
-                       onClick={() => router.push(`/product-category/edit/${product.id}`)}
+                      onClick={() => router.push(`/product-category/edit/${product.id}`)}
                       title="ویرایش"
                       className=" text-blue-600 transition-colors duration-200"
                     >
