@@ -23,7 +23,6 @@ type Product = {
   slug: string;
   variants: Variant[];
   imageUrl?: string | null;
-
 };
 
 export default function ProductsTable() {
@@ -34,49 +33,44 @@ export default function ProductsTable() {
   const [error, setError] = useState('');
   const router = useRouter();
 
-  const fetchProducts = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-            query {
-              productCategories {
-                id
-                title
-                slug
-                description
-                imageUrl
-                galleryUrls
-              }
+const fetchProducts = async () => {
+  setLoading(true);
+  setError('');
+  try {
+    const res = await fetch('http://localhost:3000/api/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: `
+          query {
+            productCategories {
+              id
+              title
+              slug
+              description
             }
-          `,
-        }),
-      });
+          }
+        `,
+      }),
+    });
 
-      const result = await res.json();
-
-      if (result.errors) {
-        setError('خطا در دریافت دسته‌بندی‌ها');
-        setProducts([]);
-      } else if (!result.data || !result.data.productCategories) {
-        setError('دسته‌بندی‌ای یافت نشد');
-        setProducts([]);
-      } else {
-        setProducts(result.data.productCategories); // ✅ correct data key
-      }
-    } catch (err) {
-      setError('خطا در ارتباط با سرور');
+    const result = await res.json();
+    if (result.errors) {
+      setError('خطا در دریافت دسته‌بندی‌ها');
       setProducts([]);
-    } finally {
-      setLoading(false);
+    } else if (!result.data || !result.data.productCategories) {
+      setError('دسته‌بندی‌ای یافت نشد');
+      setProducts([]);
+    } else {
+      setProducts(result.data.productCategories);
     }
-  };
-
-
+  } catch (err) {
+    setError('خطا در ارتباط با سرور');
+    setProducts([]);
+  } finally {
+    setLoading(false);
+  }
+};
 
 
   useEffect(() => {
@@ -97,64 +91,41 @@ export default function ProductsTable() {
     if (!variants || variants.length === 0) return 0;
     return variants.reduce((acc, v) => acc + (v.stock || 0), 0);
   };
-  function normalizeImageUrl(url?: string) {
-    if (!url) return '/noimage.jpg'; // fallback
 
-    // If url is absolute (starts with http/https), return as is
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-
-    // Remove any leading slashes to avoid double slash when concatenating
-    const cleanedUrl = url.replace(/^\/+/, '');
-
-    // If cleanedUrl already starts with 'uploads/', just add leading slash
-    if (cleanedUrl.startsWith('uploads/')) {
-      return `/${cleanedUrl}`;
-    }
-
-    // Otherwise prefix with /uploads/
-    return `/uploads/${cleanedUrl}`;
-  }
   const deleteProduct = async () => {
     if (!deleteId) return;
-  
+
     try {
       const res = await fetch('http://localhost:3000/api/graphql', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: `
-            mutation DeleteProductCategory($id: ID!) {
-              deleteProductCategory(where: { id: $id }) {
+            mutation DeleteProduct($id: ID!) {
+              deleteProduct(where: { id: $id }) {
                 id
               }
             }
           `,
-          variables: {
-            id: deleteId,
-          },
+          variables: { id: deleteId },
         }),
       });
-  
+
       const result = await res.json();
-  
       if (result.errors) {
-        console.error('GraphQL Error:', result.errors);
-        alert('❌ خطا در حذف دسته‌بندی: ' + result.errors[0].message);
-        return;
+        throw new Error(result.errors[0].message);
       }
-  
-      console.log('✅ دسته‌بندی با موفقیت حذف شد');
+
+      alert('✅ محصول با موفقیت حذف شد');
       fetchProducts();
     } catch (err) {
-      alert('❌ حذف دسته‌بندی انجام نشد');
+      alert('❌ حذف محصول انجام نشد');
       console.error(err);
     } finally {
       setIsModalOpen(false);
       setDeleteId(null);
     }
   };
-  
-
 
 
 
@@ -240,18 +211,28 @@ export default function ProductsTable() {
                   key={product.id}
                   className="hover:bg-gray-100 transition-colors duration-200 cursor-pointer border-b border-gray-300"
                 >
-                  <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
+                  <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
+                    {product.imageUrl ? (
                     <img
-                      src={normalizeImageUrl(product.imageUrl ?? undefined)}
-                      alt={product.title}
-                      width={40}
-                      height={40}
-                      className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
-                      onError={(e) => {
-                        e.currentTarget.src = '/noimage.jpg';
-                      }}
-                    />
+                    src={
+                      product.imageUrl?.startsWith('http')
+                        ? product.imageUrl
+                        : `/uploads/${product.imageUrl}`
+                    }
+                    alt={product.title}
+                    width={40}
+                    height={40}
+                    className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
+                    onError={(e) => {
+                      e.currentTarget.src = '/noimage.jpg';
+                    }}
+                  />
+
+                    ) : (
+                      <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
+                    )}
                   </TableCell>
+
                   <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
                     {product.title}
                   </TableCell>
@@ -266,14 +247,14 @@ export default function ProductsTable() {
 
                   <TableCell className="text-center px-6 py-4 flex justify-center gap-6 text-gray-600 align-middle">
                     <button
-                      onClick={() => router.push(`/products/view/${product.slug}`)}
+                      onClick={() => router.push(`/product-category/view/${product.slug}`)}
                       title="مشاهده"
                       className=" text-green-600 transition-colors duration-200"
                     >
                       <FaEye size={18} />
                     </button>
                     <button
-                      onClick={() => router.push(`/products/edit/${product.id}`)}
+                       onClick={() => router.push(`/product-category/edit/${product.id}`)}
                       title="ویرایش"
                       className=" text-blue-600 transition-colors duration-200"
                     >
@@ -299,7 +280,7 @@ export default function ProductsTable() {
 
       <ConfirmModal
         isOpen={isModalOpen}
-        message="آیا مطمئن هستید که می‌خواهید این محصول را حذف کنید؟"
+        message="آیا مطمئن هستید که می‌ خواهید این محصول را حذف کنید؟"
         onConfirm={deleteProduct}
         onCancel={() => {
           setIsModalOpen(false);

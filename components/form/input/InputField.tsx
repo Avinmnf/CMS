@@ -14,6 +14,8 @@ interface InputProps {
   disabled?: boolean;
   success?: boolean;
   error?: boolean;
+    value?: string | number;
+
   hint?: string; // Optional hint text
 }
 

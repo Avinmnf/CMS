@@ -24,6 +24,7 @@ const ADD_SLIDE_MUTATION = gql`
   }
 `;
 
+
 const UPDATE_PRIORITY_MUTATION = gql`
   mutation UpdateSliderPriority($id: ID!, $data: SliderUpdateInput!) {
     updateSlider(where: { id: $id }, data: $data) {
@@ -106,12 +107,11 @@ export default function AddSliderPage() {
 
   const client = new GraphQLClient(endpoint);
 
-  const fetchSlides = async () => {
+   const fetchSlides = async () => {
     try {
       const data = await client.request<GetSlidersResponse>(GET_SLIDES_QUERY);
-      const sortedSlides = data.sliders.sort(
-        (a, b) => (a.priority ?? 0) - (b.priority ?? 0)
-      );
+      // مرتب سازی بر اساس priority
+      const sortedSlides = data.sliders.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
       setSavedSlides(sortedSlides);
     } catch (error) {
       console.error("Error loading slides:", error);
@@ -267,17 +267,17 @@ export default function AddSliderPage() {
                   setFormData({ ...formData, link: e.target.value })
                 }
               />
-              <input
-                type="number"
-                placeholder="اولویت نمایش"
-                className="w-full border p-2 rounded"
-                value={formData.priority}
-                onChange={(e) =>
-                  setFormData({ ...formData, priority: +e.target.value })
-                }
-                min={1}
-                required
-              />
+             <input
+              type="number"
+              placeholder="اولویت نمایش"
+              className="w-full border p-2 rounded"
+              value={formData.priority}
+              onChange={(e) =>
+                setFormData({ ...formData, priority: +e.target.value })
+              }
+              min={1}
+              required
+            />
               <button
                 type="submit"
                 disabled={loading}

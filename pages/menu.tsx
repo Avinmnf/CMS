@@ -104,6 +104,7 @@ export default function AddMenuWithParent() {
   const [editParentId, setEditParentId] = useState<string | null>(null);
   const [editPriority, setEditPriority] = useState<number>(1);
 
+
   // ✅ Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -124,41 +125,78 @@ export default function AddMenuWithParent() {
     fetchMenus();
   }, []);
 
-  const handleAddMenu = async () => {
-    if (!newTitle.trim()) {
-      setStatus("لطفاً عنوان منو را وارد کنید.");
-      return;
-    }
-    if (newPriority < 1) {
-      setStatus("اولویت باید عددی بزرگتر یا مساوی یک باشد.");
-      return;
-    }
-    setSaving(true);
-    setStatus("");
+const handleAddMenu = async () => {
+  if (!newTitle.trim()) {
+    setStatus("لطفاً عنوان منو را وارد کنید.");
+    return;
+  }
+  if (newPriority < 1) {
+    setStatus("اولویت باید عددی بزرگتر یا مساوی یک باشد.");
+    return;
+  }
+  setSaving(true);
+  setStatus("");
 
-    try {
-      const res = await client.request<AddMenuResponse>(ADD_MENU_MUTATION, {
-        data: {
-          title: newTitle.trim(),
-          priority: newPriority,
-          parent: newParentId ? { connect: { id: newParentId } } : null,
-          ...(newLink.trim() ? { link: newLink.trim() } : {}),
-        },
-      });
+  try {
+    // 1. افزایش اولویت منوهایی که اولویت‌شون >= newPriority هست
+    const menusToUpdate = menus.filter(
+      (m) => (m.parent?.id || null) === newParentId && m.priority >= newPriority
+    );
 
-      setNewTitle("");
-      setNewLink("");
-      setNewParentId(null);
-      setNewPriority(1);
-      setStatus("✅ منو با موفقیت اضافه شد.");
-      fetchMenus();
-    } catch (error: any) {
-      console.error("Add menu error:", error);
-      setStatus(`❌ خطا در افزودن منو: ${error.message}`);
-    } finally {
-      setSaving(false);
-    }
-  };
+    await Promise.all(
+      menusToUpdate.map((menu) =>
+        client.request(UPDATE_MENU_MUTATION, {
+          id: menu.id,
+          data: { priority: menu.priority + 1 },
+        })
+      )
+    );
+
+    // 2. اضافه کردن منوی جدید با اولویت مورد نظر
+    const res = await client.request<AddMenuResponse>(ADD_MENU_MUTATION, {
+      data: {
+        title: newTitle.trim(),
+        priority: newPriority,
+        parent: newParentId ? { connect: { id: newParentId } } : null,
+        ...(newLink.trim() ? { link: newLink.trim() } : {}),
+      },
+    });
+
+    // 3. به‌روزرسانی state برای نمایش فوری
+    const updatedMenus = menus.map((menu) => {
+      if (
+        (menu.parent?.id || null) === newParentId &&
+        menu.priority >= newPriority
+      ) {
+        return { ...menu, priority: menu.priority + 1 };
+      }
+      return menu;
+    });
+
+    const newMenu: MenuItem = {
+      id: res.createMenu.id,
+      title: res.createMenu.title,
+      link: res.createMenu.link || null,
+      priority: newPriority,
+      parent: res.createMenu.parent || null,
+    };
+
+    setMenus([...updatedMenus, newMenu].sort((a, b) => a.priority - b.priority));
+
+    setNewTitle("");
+    setNewLink("");
+    setNewParentId(null);
+    setNewPriority(1);
+    setStatus("✅ منو با موفقیت اضافه شد.");
+  } catch (error: any) {
+    console.error("Add menu error:", error);
+    setStatus(`❌ خطا در افزودن منو: ${error.message}`);
+  } finally {
+    setSaving(false);
+  }
+};
+
+
 
   // ✅ Show ConfirmModal
   const handleDeleteClick = (id: string) => {
@@ -167,85 +205,229 @@ export default function AddMenuWithParent() {
   };
 
   // ✅ Confirm delete
-  const deleteMenu = async () => {
-    if (!deleteId) return;
+const deleteMenu = async () => {
+  if (!deleteId) return;
 
-    try {
-      await client.request(DELETE_MENU_MUTATION, { id: deleteId });
-      setStatus("✅ منو با موفقیت حذف شد.");
-      fetchMenus();
-    } catch (error: any) {
-      console.error("Delete menu error:", error);
-      setStatus(`❌ خطا در حذف منو: ${error.message}`);
-    } finally {
+  setSaving(true);
+  setStatus("");
+
+  try {
+    // 1. پیدا کردن منوی مورد نظر برای حذف (از state فعلی)
+    const menuToDelete = menus.find(m => m.id === deleteId);
+    if (!menuToDelete) {
+      setStatus("❌ منو پیدا نشد.");
       setIsModalOpen(false);
       setDeleteId(null);
-    }
-  };
-
-  const handleEditClick = (menu: MenuItem) => {
-    setEditMenu(menu);
-    setEditTitle(menu.title);
-    setEditLink(menu.link || "");
-    setEditParentId(menu.parent ? menu.parent.id : null);
-    setEditPriority(menu.priority);
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editMenu) return;
-
-    if (editPriority < 1) {
-      setStatus("اولویت باید عددی بزرگتر یا مساوی یک باشد.");
+      setSaving(false);
       return;
     }
 
-    try {
+    const parentId = menuToDelete.parent?.id || null;
+    const deletedPriority = menuToDelete.priority;
+
+    // 2. حذف منو در سرور
+    await client.request(DELETE_MENU_MUTATION, { id: deleteId });
+
+    // 3. پیدا کردن منوهای با اولویت بزرگتر از منوی حذف شده و همان والد
+    const affectedMenus = menus.filter(
+      (m) => (m.parent?.id || null) === parentId && m.priority > deletedPriority
+    );
+
+    // 4. کاهش اولویت آن‌ها در سرور
+    await Promise.all(
+      affectedMenus.map((menu) =>
+        client.request(UPDATE_MENU_MUTATION, {
+          id: menu.id,
+          data: { priority: menu.priority - 1 },
+        })
+      )
+    );
+
+    // 5. بروزرسانی لوکال state
+    const updatedMenus = menus
+      .filter((m) => m.id !== deleteId)
+      .map((m) => {
+        if (
+          (m.parent?.id || null) === parentId &&
+          m.priority > deletedPriority
+        ) {
+          return { ...m, priority: m.priority - 1 };
+        }
+        return m;
+      });
+
+    setMenus(updatedMenus.sort((a, b) => a.priority - b.priority));
+    setStatus("✅ منو با موفقیت حذف و اولویت‌ها بروزرسانی شد.");
+  } catch (error: any) {
+    console.error("Delete menu error:", error);
+    setStatus(`❌ خطا در حذف منو: ${error.message}`);
+  } finally {
+    setIsModalOpen(false);
+    setDeleteId(null);
+    setSaving(false);
+  }
+};
+
+
+ const handleEditClick = (menu: MenuItem) => {
+  setEditMenu(menu);
+  setEditTitle(menu.title);
+  setEditLink(menu.link || "");
+  setEditParentId(menu.parent ? menu.parent.id : null);
+  setEditPriority(menu.priority);
+};
+
+
+const handleSaveEdit = async () => {
+  if (!editMenu) return;
+
+  if (editPriority < 1) {
+    setStatus("اولویت باید عددی بزرگتر یا مساوی یک باشد.");
+    return;
+  }
+
+  setSaving(true);
+  setStatus("");
+
+  try {
+    const oldPriority = editMenu.priority;
+    const newPriority = editPriority;
+    const parentId = editParentId;
+
+    if (oldPriority === newPriority && parentId === (editMenu.parent?.id || null)) {
+      // فقط آپدیت ساده چون اولویت و والد تغییر نکرده
       await client.request(UPDATE_MENU_MUTATION, {
         id: editMenu.id,
         data: {
           title: editTitle.trim(),
           link: editLink.trim(),
-          priority: editPriority,
-          parent: editParentId
-            ? { connect: { id: editParentId } }
-            : { disconnect: true },
+          priority: newPriority,
+          parent: parentId ? { connect: { id: parentId } } : { disconnect: true },
         },
       });
+    } else {
 
-      setEditMenu(null);
-      setStatus("✅ ویرایش منو با موفقیت انجام شد.");
-      fetchMenus();
-    } catch (error: any) {
-      console.error("Update menu error:", error);
-      setStatus(`❌ خطا در ویرایش منو: ${error.message}`);
-    }
-  };
 
-  const handleDragEnd = async (result: DropResult) => {
-    if (!result.destination) return;
+      const oldParentId = editMenu.parent?.id || null;
 
-    const mainMenus = menus.filter((menu) => !menu.parent);
-    const draggedMenu = mainMenus[result.source.index];
+      const oldParentMenus = menus.filter(
+        (m) => (m.parent?.id || null) === oldParentId && m.id !== editMenu.id
+      );
 
-    const reordered = Array.from(mainMenus);
-    reordered.splice(result.source.index, 1);
-    reordered.splice(result.destination.index, 0, draggedMenu);
+      const newParentMenus = menus.filter(
+        (m) => (m.parent?.id || null) === parentId && m.id !== editMenu.id
+      );
 
-    try {
-      await Promise.all(
-        reordered.map((menu, index) =>
+      const toDecrease = oldParentMenus.filter((m) => m.priority > oldPriority);
+
+      const toIncrease = newParentMenus.filter((m) => m.priority >= newPriority);
+
+      // اعمال تغییرات در سرور
+      await Promise.all([
+        ...toDecrease.map((menu) =>
           client.request(UPDATE_MENU_MUTATION, {
             id: menu.id,
-            data: { priority: menu.priority },
+            data: { priority: menu.priority - 1 },
           })
-        )
-      );
-      fetchMenus();
-    } catch (error: any) {
-      console.error("Reorder error:", error);
-      setStatus(`❌ خطا در تغییر ترتیب: ${error.message}`);
+        ),
+        ...toIncrease.map((menu) =>
+          client.request(UPDATE_MENU_MUTATION, {
+            id: menu.id,
+            data: { priority: menu.priority + 1 },
+          })
+        ),
+      ]);
+
+      // آپدیت منوی ویرایش شده
+      await client.request(UPDATE_MENU_MUTATION, {
+        id: editMenu.id,
+        data: {
+          title: editTitle.trim(),
+          link: editLink.trim(),
+          priority: newPriority,
+          parent: parentId ? { connect: { id: parentId } } : { disconnect: true },
+        },
+      });
     }
-  };
+
+    // به‌روزرسانی لوکال state
+
+    // حذف منوی ویرایش شده از آرایه برای تغییر اولویت
+    let tempMenus = menus.filter((m) => m.id !== editMenu.id);
+
+    // کاهش اولویت منوهای oldParent
+    tempMenus = tempMenus.map((m) => {
+      if ((m.parent?.id || null) === (editMenu.parent?.id || null) && m.priority > editMenu.priority) {
+        return { ...m, priority: m.priority - 1 };
+      }
+      return m;
+    });
+
+    // افزایش اولویت منوهای newParent
+    tempMenus = tempMenus.map((m) => {
+      if ((m.parent?.id || null) === (editParentId || null) && m.priority >= newPriority) {
+        return { ...m, priority: m.priority + 1 };
+      }
+      return m;
+    });
+
+    // اضافه کردن منوی ویرایش شده با اولویت و والد جدید
+    const updatedMenu: MenuItem = {
+      ...editMenu,
+      title: editTitle.trim(),
+      link: editLink.trim(),
+      priority: newPriority,
+      parent: parentId ? { id: parentId, title: "" } : null,
+    };
+
+    tempMenus.push(updatedMenu);
+
+    setMenus(tempMenus.sort((a, b) => a.priority - b.priority));
+    setEditMenu(null);
+    setStatus("✅ ویرایش منو با موفقیت انجام شد.");
+  } catch (error: any) {
+    console.error("Update menu error:", error);
+    setStatus(`❌ خطا در ویرایش منو: ${error.message}`);
+  } finally {
+    setSaving(false);
+  }
+};
+
+const handleDragEnd = async (result: DropResult) => {
+  if (!result.destination) return;
+
+  const mainMenus = menus.filter((menu) => !menu.parent);
+  const otherMenus = menus.filter((menu) => menu.parent); // زیرمنوها
+
+  const reordered = Array.from(mainMenus);
+  const [moved] = reordered.splice(result.source.index, 1);
+  reordered.splice(result.destination.index, 0, moved);
+
+  // اختصاص اولویت جدید
+  const updatedMainMenus = reordered.map((menu, index) => ({
+    ...menu,
+    priority: index + 1,
+  }));
+
+  // 👈 این خط باعث میشه UI بلافاصله آپدیت بشه
+  setMenus([...updatedMainMenus, ...otherMenus]);
+
+  try {
+    await Promise.all(
+      updatedMainMenus.map((menu) =>
+        client.request(UPDATE_MENU_MUTATION, {
+          id: menu.id,
+          data: { priority: menu.priority },
+        })
+      )
+    );
+    setStatus("✅ ترتیب منو ها با موفقیت به‌ روز رسانی شد.");
+    fetchMenus(); // اختیاریه، چون قبلاً setMenus زدی
+  } catch (error: any) {
+    console.error("Reorder error:", error);
+    setStatus(`❌ خطا در تغییر ترتیب: ${error.message}`);
+  }
+};
 
   const mainMenus = menus.filter((menu) => !menu.parent);
   const subMenus = (parentId: string) =>
@@ -418,7 +600,7 @@ export default function AddMenuWithParent() {
       </div>
 
       {/* فرم ویرایش */}
-      {editMenu && (
+      { editMenu && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
           onClick={() => setEditMenu(null)}
@@ -438,23 +620,21 @@ export default function AddMenuWithParent() {
 
             <div className="space-y-4">
               <div>
-                <Label>عنوان</Label>
+                <Label>عنوان منو</Label>
                 <Input
-                  name="editTitle"
-                  type="text"
+                  value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
+                  disabled={saving}
                 />
               </div>
-
               <div>
                 <Label>لینک</Label>
                 <Input
-                  name="editLink"
-                  type="text"
+                  value={editLink}
                   onChange={(e) => setEditLink(e.target.value)}
+                  disabled={saving}
                 />
               </div>
-
               <div>
                 <Label>والد</Label>
                 <select
@@ -478,6 +658,7 @@ export default function AddMenuWithParent() {
                 <Input
                   name="editPriority"
                   type="number"
+                  value={editPriority}
                   placeholder="1"
                   onChange={(e) =>
                     setEditPriority(parseInt(e.target.value) || 1)
@@ -494,7 +675,7 @@ export default function AddMenuWithParent() {
                 </button>
                 <button
                   onClick={() => setEditMenu(null)}
-                  className="bg-gray-400 text-white py-2 px-4 rounded hover:bg-gray-500"
+                  className="bg-gray-400 text-white py-2 px-4 rounded hover:bg-red-600"
                 >
                   انصراف
                 </button>
@@ -517,3 +698,5 @@ export default function AddMenuWithParent() {
     </AdminLayout>
   );
 }
+
+
