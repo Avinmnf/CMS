@@ -6,6 +6,11 @@ import ComponentCard from '@/components/common/ComponentCard';
 import TiptapEditor from '@/components/form/editor';
 import MessageModal from '@/components/ui/MessageModal';
 import ImageSelector from '@/components/uppy/imageselector';
+import Input from '../../components/form/input/InputField';
+import { Calendar } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
+import TimePicker from "react-multi-date-picker/plugins/time_picker";
 
 type Attribute = {
   name: string;
@@ -34,8 +39,10 @@ export default function AddProduct() {
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [description, setDescription] = useState('');
-  const [postStatus, setPostStatus] = useState<'draft' | 'published'>('draft');
+  const [postStatus, setPostStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
   const [publishDate, setPublishDate] = useState<Date | null>(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [tempDate, setTempDate] = useState<Date | null>(publishDate);
   const [image, setImage] = useState<{ id: string; url: string } | null>(null);
   const [gallery, setGallery] = useState<{ id: string; url: string }[]>([]);
   const [folders, setFolders] = useState<string[]>([]);
@@ -98,11 +105,11 @@ export default function AddProduct() {
           setAttributes(data.attributes);
 
           // ✅ Reset default price/stock here
-          setDefaultPrice('');
-          setDefaultStock('');
 
-          const newVariants = data.variants || generateVariants(data.attributes);
+
+          const newVariants = generateVariants(data.attributes, defaultPrice || 0, defaultStock || 0);
           setVariants(newVariants);
+
         } else {
           setAttributes([]);
           setVariants([]);
@@ -118,15 +125,15 @@ export default function AddProduct() {
   }, [categoryId]);
 
 
-  function generateVariants(attrs: Attribute[]): Variant[] {
+  function generateVariants(attrs: Attribute[], price: number, stock: number): Variant[] {
     if (attrs.length === 0) return [];
 
     const helper = (index: number, current: VariantAttribute[]): Variant[] => {
       if (index === attrs.length) {
         return [{
           attributes: current,
-          price: typeof defaultPrice === 'number' && defaultPrice >= 0 ? defaultPrice : 0,
-          stock: typeof defaultStock === 'number' && defaultStock >= 0 ? defaultStock : 0,
+          price: price,
+          stock: stock,
           priceOverridden: false,
           stockOverridden: false,
         }];
@@ -140,6 +147,7 @@ export default function AddProduct() {
 
     return helper(0, []);
   }
+
   useEffect(() => {
     if (typeof defaultPrice === 'number' && defaultPrice >= 0) {
       setVariants(prev =>
@@ -279,7 +287,19 @@ export default function AddProduct() {
     }
     setSelectedImages((prev) => prev.filter((img) => img.id !== idToDelete));
   };
-
+//calender and dates
+const handleConfirm = () => {
+  if (tempDate && !isPastDate(tempDate)) {
+      setPublishDate(tempDate);
+      setPostStatus('scheduled');
+  }
+  setShowCalendar(false);
+};
+const isPastDate = (date: Date) => {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0); // Remove time part for comparison
+  return date < now;
+};
 
 
   // Submit form
@@ -322,11 +342,7 @@ export default function AddProduct() {
         imageUrl: image?.url || null,
         galleryUrls: gallery.map(img => img.url),
         attributes,
-        variants: variants.map(v => ({
-          attributes: v.attributes,
-          price: Number(v.price),
-          stock: Number(v.stock)
-        })),
+        variants: JSON.stringify(variants),
         category: {
           connect: {
             id: categoryId
@@ -541,7 +557,9 @@ export default function AddProduct() {
             <Label className="mt-6">توضیحات محصول</Label>
             <TiptapEditor value={description} onChange={setDescription} />
 
-            <div className="flex items-center gap-4 mt-4">
+
+
+            <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="radio"
@@ -549,12 +567,16 @@ export default function AddProduct() {
                   checked={postStatus === 'draft'}
                   onChange={() => {
                     setPostStatus('draft');
-                    setPublishDate(null);
+                    setPublishDate(null); // Clear publish date if switching to draft
                   }}
                   className="peer hidden"
                 />
-                <span className="w-5 h-5 inline-block rounded-full border border-gray-300 peer-checked:bg-blue-600 peer-checked:border-blue-600"></span>
-                پیش‌نویس
+                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                  {postStatus === 'draft' && (
+                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                  )}
+                </span>
+                <span className="text-gray-700 text-base">پیش نویس</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -562,28 +584,80 @@ export default function AddProduct() {
                   type="radio"
                   name="postStatus"
                   checked={postStatus === 'published'}
-                  onChange={() => setPostStatus('published')}
+                  onChange={() => {
+                    setPostStatus('published');
+                    setPublishDate(null); // Clear publish date if switching to published
+                  }}
                   className="peer hidden"
                 />
-                <span className="w-5 h-5 inline-block rounded-full border border-gray-300 peer-checked:bg-blue-600 peer-checked:border-blue-600"></span>
-                منتشر شده
+                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                  {postStatus === 'published' && (
+                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                  )}
+                </span>
+                <span className="text-gray-700 text-base">منتشر شده</span>
               </label>
             </div>
 
-            {postStatus === 'draft' && (
-              <div className="mt-4">
-                <Label>تاریخ انتشار برنامه‌ریزی شده (اختیاری)</Label>
-                <input
-                  type="datetime-local"
-                  value={publishDate ? publishDate.toISOString().slice(0, 16) : ''}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPublishDate(val ? new Date(val) : null);
-                  }}
-                  className="border border-gray-300 rounded px-3 py-2 w-full"
-                />
-              </div>
-            )}
+            {/* Post status (draft/published/scheduled) select */}
+            <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
+              <label className="block mb-2 font-semibold">زمان انتشار</label>
+
+              <>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowCalendar(!showCalendar)}
+                    className="w-full p-2 border border-gray-300 rounded-md text-right"
+
+                  >
+                    {publishDate ?
+                      new Date(publishDate).toLocaleString('fa-IR') :
+                      'انتخاب تاریخ انتشار'}
+                  </button>
+                  {showCalendar && (
+                    <div className="absolute top-20 z-10 mt-1 rounded-b-md">
+                      <Calendar
+                        className='p-4'
+                        value={tempDate}
+                        onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
+                        calendar={persian}
+                        locale={persian_fa}
+                        format="YYYY/MM/DD HH:mm"
+                        plugins={[<TimePicker position="bottom" />]}
+                        minDate={new Date()} // جلوگیری از تاریخ گذشته
+                      />
+                      <div className="flex border-t divide-x">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPublishDate(null);
+                            setShowCalendar(false);
+                          }}
+                          className="w-1/2 p-2 bg-stone-50 text-red-600 text-sm font-semibold rounded-b-md hover:bg-gray-100"
+                        >
+                          حذف زمان‌بندی
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirm}
+                          className="w-1/2 p-2  text-green-600 text-sm bg-stone-50 font-semibold rounded-b-md hover:bg-gray-100"
+                        >
+                          تأیید
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {publishDate && (
+                  <p className="mt-2 text-sm text-gray-600">
+                    زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
+                  </p>
+                )}
+              </>
+            </div>
+
+
 
             <button
               onClick={handleSubmit}
@@ -601,76 +675,32 @@ export default function AddProduct() {
                 </span>
               ) : 'ذخیره محصول'}
             </button>
-
-            {showMessage && (
-              <div
-                role="alert"
-                className="fixed bottom-5 left-5 bg-green-600 text-white px-6 py-3 rounded shadow-lg z-50"
-              >
-                {message}
-                <button
-                  className="mr-4 text-xl font-bold"
-                  onClick={() => setShowMessage(false)}
-                  aria-label="بستن پیام"
-                  type="button"
-                >
-                  &times;
-                </button>
-              </div>
-            )}
           </ComponentCard>
         </div>
-
         <div className="w-full md:w-1/4">
-              <div>
-                {message && <p className="mt-4 text-sm">{message}</p>}
-                {isModalOpen && (
-                  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg w-[90vw] h-[90vh] overflow-auto relative">
-                      <button
-                        onClick={() => setIsModalOpen(false)}
-                        className="absolute top-3 right-3 text-gray-500 hover:text-black text-xl font-bold"
-                        aria-label="Close"
-                      >
-                        ×
-                      </button>
-                      <ImageSelector
-                        folders={folders}
-                        selectedFolder={selectedFolder}
-                        setSelectedFolder={setSelectedFolder}
-                        selectedImages={gallery}       // your selected images array [{id,url}]
-                        setSelectedImages={setGallery}
-                        setIsModalOpen={setIsModalOpen}
-                        multiple={true}
-                        onConfirm={(selectedImages) => {
-                          if (selectedImages.length > 0) {
-                            setImage(selectedImages[0]);
-                            setGallery(selectedImages);
-                          }
-                          setIsModalOpen(false);
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-                {showMessage && (
-                  <MessageModal
-                    isOpen={showMessage}
-                    onClose={() => setShowMessage(false)}
-                    title="اطلاعیه"
-                    size="md"
-                  >
-                    <p>{message}</p>
-                  </MessageModal>
-                )}
-              </div>
+          {showMessage && (
+            <div
+              role="alert"
+              className="fixed bottom-5 left-5 bg-green-600 text-white px-6 py-3 rounded shadow-lg z-50"
+            >
+              {message}
+              <button
+                className="mr-4 text-xl font-bold"
+                onClick={() => setShowMessage(false)}
+                aria-label="بستن پیام"
+                type="button"
+              >
+                &times;
+              </button>
             </div>
-        </div>
-        <div className="w-full md:w-1/4">
-          <Label className=" mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
+          )}
+
+          <Label className="mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
           <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 border border-gray-300 rounded-lg bg-white">
             {gallery.length === 0 && (
-              <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
+              <p className="text-gray-400 italic text-sm col-span-3 text-center">
+                تصویری در گالری موجود نیست.
+              </p>
             )}
             {gallery.map((img) => {
               const isSelected = image?.id === img.id;
@@ -710,6 +740,8 @@ export default function AddProduct() {
               );
             })}
           </div>
+
+          {/* ✅ THIS BUTTON triggers the modal */}
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
@@ -717,8 +749,42 @@ export default function AddProduct() {
           >
             انتخاب تصویر
           </button>
+
+          {/* Modal for selecting image */}
+          {isModalOpen && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+              <div className="bg-white p-6 rounded-lg w-[90vw] h-[90vh] overflow-auto relative">
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="absolute top-3 right-3 text-gray-500 hover:text-black text-xl font-bold"
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+
+                <ImageSelector
+                  folders={folders}
+                  selectedFolder={selectedFolder}
+                  setSelectedFolder={setSelectedFolder}
+                  selectedImages={gallery}
+                  setSelectedImages={setGallery}
+                  setIsModalOpen={setIsModalOpen}
+                  multiple={true}
+                  onConfirm={(selectedImages) => {
+                    if (selectedImages.length > 0) {
+                      setImage(selectedImages[0]);
+                      setGallery(selectedImages);
+                    }
+                    setIsModalOpen(false);
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
+      </div>
     </AdminLayout>
+
   );
 }

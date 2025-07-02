@@ -26,11 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    // Validate variants
-    if (!Array.isArray(variants) || variants.length === 0) {
-      return res.status(400).json({ message: 'At least one variant is required' });
-    }
-
+   
     const mutation = `
       mutation CreateProduct($data: ProductCreateInput!) {
         createProduct(data: $data) {
@@ -38,14 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           title
           slug
           status
-          variants {
-            attributes {
-              name
-              value
-            }
-            price
-            stock
-          }
+          variants
         }
       }
     `;
