@@ -1,5 +1,5 @@
+"use client";
 import React, { useState } from "react";
-
 const ChartTab: React.FC = () => {
   const [selected, setSelected] = useState<
     "optionOne" | "optionTwo" | "optionThree"
