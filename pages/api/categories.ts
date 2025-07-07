@@ -1,6 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-function escapeGQL(str: string) {
+
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
+if (!GRAPHQL_URL) {
+  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
+}
+
+// Now TS knows graphqlUrl is a string (not undefined)
+const graphqlUrl: string = GRAPHQL_URL;function escapeGQL(str: string) {
   return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
 }
 
@@ -49,7 +56,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   `;
 
   try {
-    const response = await fetch('http://localhost:3000/api/graphql', {
+    const response = await fetch(graphqlUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

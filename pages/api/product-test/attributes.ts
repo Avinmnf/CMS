@@ -1,6 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-const GRAPHQL_URL = 'http://localhost:3000/api/graphql';
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
+if (!GRAPHQL_URL) {
+  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
+}
+
+// Now TS knows graphqlUrl is a string (not undefined)
+const graphqlUrl: string = GRAPHQL_URL;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -29,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     // Check if attribute already exists in this category
-    const checkResponse = await fetch(GRAPHQL_URL, {
+    const checkResponse = await fetch(graphqlUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -64,7 +70,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     `;
 
-    const createResponse = await fetch(GRAPHQL_URL, {
+    const createResponse = await fetch(graphqlUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

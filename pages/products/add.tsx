@@ -1,31 +1,69 @@
 import React, { useEffect, useState } from 'react';
+import AdminLayout from '@/layout/AdminLayout';
+import Input from '@/components/form/input/InputField';
+import ComponentCard from '@/components/common/ComponentCard';
+import ImageSelector from '@/components/uppy/imageselector';
+import TiptapEditor from '../../components/form/editor';
+import Label from '@/components/form/Label';
 
 type AttributeValue = { id: string; value: string };
 type Attribute = { id: string; name: string; values: AttributeValue[] };
-type Category = { id: string; title: string; attributes: Attribute[] };
+type Category = {
+  id: string;
+  title: string;
+  attributes: {
+    id: string;
+    name: string;
+    values: { id: string; value: string }[];
+  }[];
+};
 type Variant = {
   attributeValueIds: string[];
   price: number | '';
-  stock: number | ''; // For UI only
+  stock: number | '';
 };
 
 export default function AddProduct() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
-  const [productTitle, setProductTitle] = useState('');
-  const [productSlug, setProductSlug] = useState('');
+  const [title, setTitle] = useState('');
+  const [seoTitle, setSeoTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [content, setContent] = useState('');
+  const [slug, setSlug] = useState('');
+  const [seoDescription, setSeoDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [productSlug, setProductSlug] = useState('');
   const [status, setStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
 
   const [selectedAttrValues, setSelectedAttrValues] = useState<Record<string, Set<string>>>({});
   const [variants, setVariants] = useState<Variant[]>([]);
   const [defaultVariantPrice, setDefaultVariantPrice] = useState<number | ''>('');
   const [defaultVariantStock, setDefaultVariantStock] = useState<number | ''>('');
 
+
+  // General page state
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [selectingGallery, setSelectingGallery] = useState(false);
+  // Image selector state
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState('');
+  type SelectedImage = { id: string; url: string };
+
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+
+
+
   useEffect(() => {
     fetch('/api/product-test/categories')
       .then(res => res.json())
-      .then(data => setCategories(data));
+      .then(data => {
+        setCategories(data.categories ?? data ?? []);
+      });
   }, []);
 
   useEffect(() => {
@@ -67,7 +105,7 @@ export default function AddProduct() {
     });
   }
 
-  function applyDefaultsToVariants() {
+  useEffect(() => {
     setVariants(prev =>
       prev.map(v => ({
         ...v,
@@ -75,46 +113,99 @@ export default function AddProduct() {
         stock: defaultVariantStock === '' ? v.stock : defaultVariantStock,
       }))
     );
+  }, [defaultVariantPrice, defaultVariantStock]);
+
+  function applyDefaultsToVariants() {
+    setVariants(prev =>
+      prev.map(v => ({
+        ...v,
+        price: defaultVariantPrice === '' ? v.price : defaultVariantPrice,
+        stock: defaultVariantStock === '' ? v.stock : defaultVariantStock,
+      }))
+
+    );
+    console.log('Applying defaults:', { defaultVariantPrice, defaultVariantStock });
+
   }
 
+  //images
+  useEffect(() => {
+    async function fetchFolders() {
+      try {
+        const res = await fetch('/api/folders');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.folders?.length) {
+            setFolders(data.folders);
+            setSelectedFolder(data.folders[0]);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch folders", e);
+      }
+    }
+    fetchFolders();
+  }, []);
+  // Open modal for main image
+  function openMainImageSelector() {
+    setSelectingGallery(false);
+    setSelectedImages(imageUrl ? [{ id: imageUrl, url: imageUrl }] : []);
+    setIsModalOpen(true);
+  }
+
+  // Open modal for gallery images
+  function openGallerySelector() {
+    setSelectingGallery(true);
+    // Map galleryUrls to SelectedImage[] for selection
+    const selectedImgs = galleryUrls.map(url => ({ id: url, url }));
+    setSelectedImages(selectedImgs);
+    setIsModalOpen(true);
+  }
+
+  // onConfirm handler for ImageSelector:
+  function handleConfirm(selected: SelectedImage[]) {
+    if (selectingGallery) {
+      // For gallery: update galleryUrls with selected urls
+      const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
+      setGalleryUrls(uniqueUrls);
+    } else {
+      // For main image: just pick first
+      if (selected.length > 0) setImageUrl(selected[0].url);
+    }
+    setIsModalOpen(false);
+  }
+
+
   async function submitProduct() {
-    if (!productTitle.trim()) return alert('Enter product title');
+    if (!title.trim()) return alert('Enter product title');
     if (!selectedCategoryId) return alert('Select a category');
     if (variants.length === 0) return alert('Select attribute values for variants');
     if (variants.some(v => v.price === '' || v.stock === '')) return alert('Fill price and stock');
 
-    const variantsData = variants.map(v => ({
-      attributeValues: { connect: v.attributeValueIds.map(id => ({ id })) },
-      prices: {
-        create: [{
-          amount: Number(v.price),
-          currency: 'IRR',
-          priceType: 'regular',
-        }],
-      },
-    }));
-
     const initialStocks = variants.map(v => Number(v.stock));
 
     const productData = {
-      title: productTitle,
-      slug: productSlug || productTitle.toLowerCase().replace(/\s+/g, '-'),
+      title,
+      slug: productSlug || title.toLowerCase().replace(/\s+/g, '-'),
       description,
       status,
-      category: { connect: { id: selectedCategoryId } },
-      variants: { create: variantsData },
-      initialStocks, // send separately for backend to create StockTransactions
+      categoryId: selectedCategoryId,
+      variants,
+      initialStocks,
+      imageUrl,
+      galleryUrls,
     };
 
     try {
       const res = await fetch('/api/product-test/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: productData }),
+        body: JSON.stringify({ data: productData }), // <-- wrap in { data }
       });
       if (!res.ok) throw new Error(await res.text());
       alert('Product added successfully!');
-      setProductTitle('');
+      // reset form
+      setTitle('');
       setProductSlug('');
       setDescription('');
       setStatus('draft');
@@ -124,94 +215,312 @@ export default function AddProduct() {
     } catch (err: any) {
       alert('Error adding product: ' + err.message);
     }
-    console.log('Variants:', JSON.stringify(variantsData, null, 2));
-
   }
+
 
   const selectedCategory = categories.find(cat => cat.id === selectedCategoryId);
 
   return (
-    <div style={{ padding: 20, maxWidth: 900, margin: 'auto' }}>
-      <h1>Add New Product</h1>
-
-      {/* Basic inputs */}
-      <input value={productTitle} onChange={e => setProductTitle(e.target.value)} placeholder="Title" style={{ width: '100%', marginBottom: 10 }} />
-      <input value={productSlug} onChange={e => setProductSlug(e.target.value)} placeholder="Slug (optional)" style={{ width: '100%', marginBottom: 10 }} />
-      <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Description" rows={4} style={{ width: '100%', marginBottom: 10 }} />
-
-      <select value={status} onChange={e => setStatus(e.target.value as any)} style={{ marginBottom: 10 }}>
-        <option value="draft">Draft</option>
-        <option value="published">Published</option>
-        <option value="scheduled">Scheduled</option>
-      </select>
-
-      <select value={selectedCategoryId} onChange={e => setSelectedCategoryId(e.target.value)} style={{ marginBottom: 10 }}>
-        <option value="">-- Select Category --</option>
-        {categories.map(cat => (
-          <option key={cat.id} value={cat.id}>{cat.title}</option>
-        ))}
-      </select>
-
-
-      {/* Attributes */}
-      {selectedCategory && (
-        <div>
-          <h3>Attributes</h3>
-          {selectedCategory.attributes.map(attr => (
-            <div key={attr.id} style={{ marginBottom: 15 }}>
-              <b>{attr.name}</b><br />
-              {attr.values.map(val => (
-                <label key={val.id} style={{ marginRight: 10 }}>
-                  <input type="checkbox" checked={selectedAttrValues[attr.id]?.has(val.id) || false} onChange={() => toggleAttrValue(attr.id, val.id)} /> {val.value}
-                </label>
-              ))}
+    <AdminLayout>
+      <div className="flex flex-col md:flex-row gap-6 p-6">
+        <div className="w-full md:w-3/4 space-y-6">
+          <ComponentCard title='افزودن دسته بندی محصول'>
+            {/* Basic inputs */}
+            <div>
+              <Label className='font-bold text-md'>عنوان</Label>
+              <Input name="title" onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان" />
             </div>
-          ))}
+            <div>
+              <Label className='font-bold text-md'>آدرس صفحه</Label>
+              <Input name="slug" onChange={(e) => setSlug(e.target.value)} type="text" placeholder="آدرس صفحه" />
+            </div>
+            <div>
+              <Label className='font-bold text-md'>عنوان سئو</Label>
+              <Input type="text" onChange={(e) => setSeoTitle(e.target.value)} placeholder="عنوان سئو" />
+            </div>
+
+            <div>
+              <Label className='font-bold text-md'>توضیحات</Label>
+              <textarea
+                placeholder="توضیحات پست"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full mt-1 p-2 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              ></textarea>
+            </div>
+            <div>
+              <Label className='font-bold text-md'>توضیحات سئو</Label>
+              <textarea
+                placeholder="توضیحات سئو"
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+                className="h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+              ></textarea>
+            </div>
+
+            {/* Status */}
+            <div className="mt-6">
+              <label className="block mb-1 font-semibold">Status</label>
+              <select
+                value={status}
+                onChange={e => setStatus(e.target.value as any)}
+                className="border border-gray-300 rounded-md px-3 py-2 w-full max-w-xs focus:outline-none focus:ring-1 ring-blue-300"
+              >
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+                <option value="scheduled">Scheduled</option>
+              </select>
+            </div>
+
+            {/* Category */}
+            <div className="mt-6">
+              <label className="block mb-1 font-semibold">Category</label>
+              <select
+                value={selectedCategoryId}
+                onChange={e => setSelectedCategoryId(e.target.value)}
+                className="border border-gray-300 rounded-md px-3 py-2 w-full max-w-xs focus:outline-none focus:ring-1 ring-blue-300"
+              >
+                <option value="">-- Select Category --</option>
+                {categories.map(cat => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Attributes */}
+            {selectedCategory && (
+              <div className="mt-8">
+                <h2 className="text-xl font-semibold mb-4">Attributes</h2>
+                {selectedCategory.attributes.map(attr => (
+                  <div key={attr.id} className="mb-6">
+                    <p className="font-medium mb-2">{attr.name}</p>
+                    <div className="flex flex-wrap gap-4">
+                      {attr.values.map(val => (
+                        <label
+                          key={val.id}
+                          className="inline-flex items-center space-x-2 cursor-pointer select-none"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedAttrValues[attr.id]?.has(val.id) || false}
+                            onChange={() => toggleAttrValue(attr.id, val.id)}
+                            className="form-checkbox h-5 w-5 text-indigo-600"
+                          />
+                          <span>{val.value}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Default Price and Stock */}
+            {variants.length > 0 && (
+              <div className="mt-6 flex items-center space-x-4">
+                <Input
+                  type="number"
+                  value={defaultVariantPrice}
+                  onChange={e =>
+                    setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))
+                  }
+                  placeholder="Default Price"
+                  className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
+                />
+                <Input
+                  type="number"
+                  value={defaultVariantStock}
+                  onChange={e =>
+                    setDefaultVariantStock(e.target.value === '' ? '' : Number(e.target.value))
+                  }
+                  placeholder="Default Stock"
+                  className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
+                />
+
+              </div>
+            )}
+
+            {/* Variants Table */}
+            {variants.length > 0 && (
+              <div className="mt-8 overflow-x-auto">
+                <table className="w-full border-collapse border border-gray-300">
+                  <thead>
+                    <tr className="bg-gray-100">
+                      <th className="border border-gray-300 px-4 py-2 text-left">Attributes</th>
+                      <th className="border border-gray-300 px-4 py-2 text-left">Price</th>
+                      <th className="border border-gray-300 px-4 py-2 text-left">Stock</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {variants.map((v, i) => {
+                      const labels = v.attributeValueIds.map(valId => {
+                        for (const attr of selectedCategory?.attributes || []) {
+                          const val = attr.values.find(v => v.id === valId);
+                          if (val) return `${attr.name}: ${val.value}`;
+                        }
+                        return '';
+                      });
+                      return (
+                        <tr key={i} className="even:bg-gray-50">
+                          <td className="border border-gray-300 px-4 py-2">{labels.join(', ')}</td>
+                          <td className="border border-gray-300 px-4 py-2">
+                            <input
+                              type="number"
+                              value={v.price}
+                              onChange={e => updateVariantField(i, 'price', e.target.value)}
+                              className="w-full border border-gray-300 rounded-md px-2 py-1 focus:outline-none"
+                            />
+                          </td>
+                          <td className="border border-gray-300 px-4 py-2">
+                            <input
+                              type="number"
+                              value={v.stock}
+                              onChange={e => updateVariantField(i, 'stock', e.target.value)}
+                              className="w-full border border-gray-300 rounded-md px-2 py-1 focus:outline-none "
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <Label>
+              <div className="mt-6">
+                <label className="block font-bold text-md mb-1">محتوا</label>
+                <TiptapEditor value={content} onChange={setContent} />
+              </div>
+            </Label>
+            {/* Submit Button */}
+            <button
+              onClick={submitProduct}
+              className="mt-10 w-full max-w-xs bg-indigo-600 text-white py-3 rounded-md hover:bg-indigo-700"
+            >
+              Add Product
+            </button>
+          </ComponentCard>
         </div>
-      )}
+        {/* Sidebar */}
+        <div className="w-full md:w-1/4">
+          {/* Gallery preview */}
+          <div className="mt-8">
+            <Label className="mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
+            <div
+              className={`w-full h-40 border-2 rounded-lg flex flex-col justify-center text-gray-500
+    ${galleryUrls.length > 0
+                  ? 'border-gray-300'
+                  : 'border-dashed border-gray-300 hover:bg-gray-50 cursor-pointer'
+                }`}
+            >
+              <div
+                className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 rounded-lg">
+                {galleryUrls.length === 0 && (
+                  <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
+                )}
+                {galleryUrls.map((url) => {
+                  const isSelected = url === imageUrl;
+                  return (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setImageUrl(url)}
+                      className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
+            ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
+          `}
+                      aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
+                    >
+                      <img
+                        src={url}
+                        alt="gallery"
+                        className="w-full h-full object-cover"
+                        draggable={false}
+                      />
+                      {isSelected && (
+                        <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
+                          شاخص
+                        </span>
+                      )}
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setGalleryUrls((prev) => prev.filter(gUrl => gUrl !== url));
+                          if (imageUrl === url) setImageUrl(''); // Clear main image if removed
+                        }}
+                        className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                        title="حذف تصویر"
+                      >
+                        &times;
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectingGallery(true);
+                // Prepare SelectedImages for modal: convert galleryUrls to objects
+                setSelectedImages(galleryUrls.map(url => ({ id: url, url })));
+                setIsModalOpen(true);
+              }}
+              className="mt-3 bg-gray-200 text-sm px-4 py-2 rounded hover:bg-gray-300 w-full"
+            >
+              انتخاب تصاویر گالری
+            </button>
+          </div>
 
-      {/* Default controls */}
-      {variants.length > 0 && (
-        <div style={{ marginTop: 20 }}>
-          <h4>Default Price/Stock</h4>
-          <input type="number" value={defaultVariantPrice} onChange={e => setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))} placeholder="Default Price" />
-          <input type="number" value={defaultVariantStock} onChange={e => setDefaultVariantStock(e.target.value === '' ? '' : Number(e.target.value))} placeholder="Default Stock" style={{ marginLeft: 10 }} />
-          <button onClick={applyDefaultsToVariants} style={{ marginLeft: 10 }}>Apply to All</button>
+
+
         </div>
-      )}
 
-      {/* Variants */}
-      {variants.length > 0 && (
-        <table style={{ width: '100%', marginTop: 20 }}>
-          <thead>
-            <tr>
-              <th>Attributes</th>
-              <th>Price</th>
-              <th>Stock</th>
-            </tr>
-          </thead>
-          <tbody>
-            {variants.map((v, i) => {
-              const labels = v.attributeValueIds.map(valId => {
-                for (const attr of selectedCategory?.attributes || []) {
-                  const val = attr.values.find(v => v.id === valId);
-                  if (val) return `${attr.name}: ${val.value}`;
-                }
-                return '';
-              });
-              return (
-                <tr key={i}>
-                  <td>{labels.join(', ')}</td>
-                  <td><input type="number" value={v.price} onChange={e => updateVariantField(i, 'price', e.target.value)} /></td>
-                  <td><input type="number" value={v.stock} onChange={e => updateVariantField(i, 'stock', e.target.value)} /></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+        {/* Notifications */}
+        <div className="fixed top-24 right-6 w-80 z-50 space-y-3">
+          {error && (
+            <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-800 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
+              <p className="font-semibold text-sm">{error}</p>
+            </div>
+          )}
+          {message && (
+            <div className="p-4 rounded-lg bg-green-50 border border-green-200 text-green-800 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
+              <p className="font-semibold text-sm">{message}</p>
+            </div>
+          )}
+        </div>
 
-      <button onClick={submitProduct} style={{ marginTop: 30 }}>Add Product</button>
-    </div>
+        {/* Image Selector Modal */}
+        {isModalOpen && (
+          <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4">
+            <div className="bg-white p-4 rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden relative flex flex-col">
+              <div className="flex-shrink-0 flex justify-between items-center p-2 border-b">
+                <h3 className="text-lg font-semibold">
+                  {selectingGallery ? 'انتخاب تصاویر گالری' : 'انتخاب تصویر شاخص'}
+                </h3>
+                <button onClick={() => setIsModalOpen(false)} className="text-red-600 hover:bg-red-100 p-2 rounded-full">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <div className="flex-grow overflow-y-auto">
+                <ImageSelector
+                  folders={folders}
+                  selectedFolder={selectedFolder}
+                  setSelectedFolder={setSelectedFolder}
+                  selectedImages={selectedImages}
+                  setSelectedImages={setSelectedImages}
+                  setIsModalOpen={setIsModalOpen}
+                  multiple={selectingGallery}
+                  onConfirm={handleConfirm}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </AdminLayout>
   );
 }

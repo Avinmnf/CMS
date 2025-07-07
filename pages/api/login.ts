@@ -1,10 +1,16 @@
 import { NextApiRequest, NextApiResponse } from 'next';
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
+if (!GRAPHQL_URL) {
+  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
+}
 
+// Now TS knows graphqlUrl is a string (not undefined)
+const graphqlUrl: string = GRAPHQL_URL;
 export default async function loginHandler(req: NextApiRequest, res: NextApiResponse) {
   const { email, password } = req.body;
 
   try {
-    const keystoneRes = await fetch('http://localhost:3000/api/graphql', {
+    const keystoneRes = await fetch(graphqlUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

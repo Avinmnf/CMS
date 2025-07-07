@@ -338,7 +338,7 @@ export default function AddProductCategory() {
                   selectedImages={selectedImages}
                   setSelectedImages={setSelectedImages}
                   setIsModalOpen={setIsModalOpen}
-                  multiple={false}
+                  multiple={true}
                   onConfirm={(selected) => {
                     if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
                     setIsModalOpen(false);

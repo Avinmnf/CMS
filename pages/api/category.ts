@@ -1,15 +1,21 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
+if (!GRAPHQL_URL) {
+  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
+}
+
+// Now TS knows graphqlUrl is a string (not undefined)
+const graphqlUrl: string = GRAPHQL_URL;
 export default async function categoryHandler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
-  const endpoint = 'http://localhost:3000/api/graphql';
 
   switch (method) {
     case 'GET':
       // دریافت لیست کاتگوری‌ها
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -36,7 +42,7 @@ export default async function categoryHandler(req: NextApiRequest, res: NextApiR
       // ایجاد کاتگوری جدید
       const { name, description, isActive } = req.body;
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -66,7 +72,7 @@ export default async function categoryHandler(req: NextApiRequest, res: NextApiR
       // ویرایش کاتگوری
       const { id, name: updatedName, description: updatedDescription, isActive: updatedIsActive } = req.body;
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -98,7 +104,7 @@ export default async function categoryHandler(req: NextApiRequest, res: NextApiR
       // حذف کاتگوری
       const { categoryId } = req.query;
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

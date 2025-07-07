@@ -3,13 +3,18 @@ import { NextApiRequest, NextApiResponse } from 'next';
 export default async function menuHandler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
-  const endpoint = 'http://localhost:3000/api/graphql';
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
+if (!GRAPHQL_URL) {
+  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
+}
 
+// Now TS knows graphqlUrl is a string (not undefined)
+const graphqlUrl: string = GRAPHQL_URL;
   switch (method) {
     case 'GET':
       // دریافت لیست منوها
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -34,7 +39,7 @@ export default async function menuHandler(req: NextApiRequest, res: NextApiRespo
       // ایجاد منوی جدید
       const { title } = req.body;
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -64,7 +69,7 @@ export default async function menuHandler(req: NextApiRequest, res: NextApiRespo
       // ویرایش منو
       const { id, title: updatedTitle } = req.body;
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -92,7 +97,7 @@ export default async function menuHandler(req: NextApiRequest, res: NextApiRespo
       // حذف منو
       const { menuId } = req.query;
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

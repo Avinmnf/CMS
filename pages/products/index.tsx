@@ -11,9 +11,20 @@ import {
 } from '@/components/ui/table';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 
+type AttributeValue = {
+  id: string;
+  value: string;
+  attribute: {
+    id: string;
+    name: string;
+  };
+};
+
 type Variant = {
-  price: number;
-  stock: number;
+  id: string;
+  attributeValues: AttributeValue[];
+  price?: number;
+  stock?: number;
 };
 
 type Product = {
@@ -21,7 +32,7 @@ type Product = {
   title: string;
   slug: string;
   variants: Variant[];
-  galleryUrls: Variant[];
+  galleryUrls?: string[];
   imageUrl?: string | null;
   createdAt?: string;
 };
@@ -32,44 +43,29 @@ export default function ProductsTable() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const router = useRouter();
 
   const fetchProducts = async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
-        method: 'POST',
+      const res = await fetch('/api/product-test/products', {
+        method: 'GET',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-          query {
-          products {
-            id
-            title
-            slug
-            variants
-          seoTitle
-          imageUrl
-          galleryUrls
-            createdAt
-        
-          }
-        }
-
-          `,
-        }),
       });
 
       const result = await res.json();
-      if (result.errors) {
+
+      if (result.error) {
         setError('خطا در دریافت محصولات');
         setProducts([]);
-      } else if (!result.data || !result.data.products) {
+      } else if (!result.products || result.products.length === 0) {
         setError('محصولی یافت نشد');
         setProducts([]);
       } else {
-        setProducts(result.data.products);
+        setProducts(result.products);
       }
     } catch (err) {
       setError('خطا در ارتباط با سرور');
@@ -85,9 +81,11 @@ export default function ProductsTable() {
 
   const getPriceRange = (variants: Variant[]) => {
     if (!variants || variants.length === 0) return '-';
-    const prices = variants.map(v => v.price);
+
+    const prices = variants.map(v => v.price ?? 0);
     const min = Math.min(...prices);
     const max = Math.max(...prices);
+
     return min === max
       ? `${min.toLocaleString()} تومان`
       : `${min.toLocaleString()} - ${max.toLocaleString()} تومان`;
@@ -95,54 +93,47 @@ export default function ProductsTable() {
 
   const getTotalStock = (variants: Variant[]) => {
     if (!variants || variants.length === 0) return 0;
-    return variants.reduce((acc, v) => acc + (v.stock || 0), 0);
+
+    return variants.reduce((acc, v) => acc + (v.stock ?? 0), 0);
   };
 
   function normalizeImageUrl(url?: string) {
     if (!url) return '/noimage.jpg'; // fallback
 
-    // If url is absolute (starts with http/https), return as is
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
 
-    // Remove any leading slashes to avoid double slash when concatenating
     const cleanedUrl = url.replace(/^\/+/, '');
 
-    // If cleanedUrl already starts with 'uploads/', just add leading slash
     if (cleanedUrl.startsWith('uploads/')) {
       return `/${cleanedUrl}`;
     }
 
-    // Otherwise prefix with /uploads/
     return `/uploads/${cleanedUrl}`;
   }
 
-
+  // Delete single product
   const deleteProduct = async () => {
     if (!deleteId) return;
 
     try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
-        method: 'POST',
+      const res = await fetch(`/api/product-test/products?id=${encodeURIComponent(deleteId)}`, {
+        method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-            mutation DeleteProduct($id: ID!) {
-              deleteProduct(where: { id: $id }) {
-                id
-              }
-            }
-          `,
-          variables: { id: deleteId },
-        }),
       });
 
       const result = await res.json();
-      if (result.errors) {
-        throw new Error(result.errors[0].message);
+
+      if (!res.ok || result.error) {
+        throw new Error(result.error || 'خطا در حذف محصول');
       }
 
       alert('✅ محصول با موفقیت حذف شد');
       fetchProducts();
+      setSelectedIds(prev => {
+        const copy = new Set(prev);
+        copy.delete(deleteId);
+        return copy;
+      });
     } catch (err) {
       alert('❌ حذف محصول انجام نشد');
       console.error(err);
@@ -152,7 +143,55 @@ export default function ProductsTable() {
     }
   };
 
+  // Bulk delete selected products
+  const deleteSelectedProducts = async () => {
+    if (selectedIds.size === 0) return;
 
+    try {
+      const res = await fetch(`/api/bulk-delete`, {
+        method: 'POST', // assuming your API accepts POST for bulk delete
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: Array.from(selectedIds) }),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok || result.error) {
+        throw new Error(result.error || 'خطا در حذف محصولات');
+      }
+
+      alert('✅ محصولات با موفقیت حذف شدند');
+      fetchProducts();
+      setSelectedIds(new Set());
+    } catch (err) {
+      alert('❌ حذف محصولات انجام نشد');
+      console.error(err);
+    } finally {
+      setIsBulkDeleteModalOpen(false);
+    }
+  };
+
+  // Toggle select one product
+  const toggleSelectProduct = (id: string) => {
+    setSelectedIds(prev => {
+      const copy = new Set(prev);
+      if (copy.has(id)) {
+        copy.delete(id);
+      } else {
+        copy.add(id);
+      }
+      return copy;
+    });
+  };
+
+  // Toggle select all products
+  const toggleSelectAll = () => {
+    if (selectedIds.size === products.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(products.map(p => p.id)));
+    }
+  };
 
   if (loading) {
     return (
@@ -174,21 +213,47 @@ export default function ProductsTable() {
 
   return (
     <AdminLayout>
-      <div className="mb-8 flex justify-between items-center">
+      <div className="mb-8 flex justify-between items-center flex-wrap gap-3">
         <h1 className="text-3xl font-bold text-gray-900">لیست محصولات</h1>
-        <button
-          onClick={() => router.push('/products/add')}
-          className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-300"
-          title="افزودن محصول جدید"
-        >
-          <FaPlus /> افزودن محصول جدید
-        </button>
+
+        <div className="flex items-center gap-3">
+          {selectedIds.size > 0 && (
+            <button
+              onClick={() => setIsBulkDeleteModalOpen(true)}
+              className="flex items-center gap-2 bg-red-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300"
+              title={`حذف ${selectedIds.size} محصول انتخاب شده`}
+            >
+              <FaTrash /> حذف انتخاب شده‌ها
+            </button>
+          )}
+
+          <button
+            onClick={() => router.push('/products/add')}
+            className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-300"
+            title="افزودن محصول جدید"
+          >
+            <FaPlus /> افزودن محصول جدید
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-lg border min-w-[1102px] border-gray-300 bg-white shadow-sm">
         <Table>
           <TableHeader className="bg-gray-50 border-b border-gray-300">
             <TableRow>
+              {/* Checkbox header */}
+              <TableCell
+                isHeader
+                className="text-center px-3 py-3 font-semibold text-gray-700 border-r border-gray-300"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedIds.size === products.length && products.length > 0}
+                  onChange={toggleSelectAll}
+                  aria-label="انتخاب همه"
+                />
+              </TableCell>
+
               <TableCell
                 isHeader
                 className="text-center px-6 py-3 font-semibold text-gray-700 border-r border-gray-300"
@@ -243,6 +308,17 @@ export default function ProductsTable() {
                   key={product.id}
                   className="hover:bg-gray-100 transition-colors duration-200 cursor-pointer border-b border-gray-300"
                 >
+                  {/* Checkbox cell */}
+                  <TableCell className="text-center px-3 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(product.id)}
+                      onChange={() => toggleSelectProduct(product.id)}
+                      onClick={e => e.stopPropagation()}
+                      aria-label={`انتخاب محصول ${product.title}`}
+                    />
+                  </TableCell>
+
                   <TableCell className="text-center px-6 py-4 font-semibold text-gray-900 align-middle border-l border-gray-300">
                     <img
                       src={normalizeImageUrl(product.imageUrl ?? undefined)}
@@ -294,7 +370,8 @@ export default function ProductsTable() {
                     </button>
 
                     <button
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setDeleteId(product.id);
                         setIsModalOpen(true);
                       }}
@@ -305,15 +382,14 @@ export default function ProductsTable() {
                       <span>حذف</span>
                     </button>
                   </TableCell>
-
                 </TableRow>
               ))
             )}
           </TableBody>
         </Table>
-
       </div>
 
+      {/* Confirm modal for single delete */}
       <ConfirmModal
         isOpen={isModalOpen}
         message="آیا مطمئن هستید که می ‌خواهید این محصول را حذف کنید؟"
@@ -322,6 +398,14 @@ export default function ProductsTable() {
           setIsModalOpen(false);
           setDeleteId(null);
         }}
+      />
+
+      {/* Confirm modal for bulk delete */}
+      <ConfirmModal
+        isOpen={isBulkDeleteModalOpen}
+        message={`آیا مطمئن هستید که می‌خواهید ${selectedIds.size} محصول انتخاب شده را حذف کنید؟`}
+        onConfirm={deleteSelectedProducts}
+        onCancel={() => setIsBulkDeleteModalOpen(false)}
       />
     </AdminLayout>
   );
