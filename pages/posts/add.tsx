@@ -350,11 +350,6 @@ export default function AddPost() {
 
                     </ComponentCard>
                 </div>
-
-
-
-
-
                 {/* Image + Category card — unchanged */}
                 <div className="w-full md:w-1/4">
                     <div>
