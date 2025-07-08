@@ -78,7 +78,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const productId = productJson.data.createProduct.id;
 
-      // Create variants, prices, stocks (same as your code)...
+      // Create variants, prices, stocks
       for (let i = 0; i < variants.length; i++) {
         const variant = variants[i];
         const stockQty = initialStocks?.[i] ?? 0;
@@ -178,37 +178,50 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(500).json({ error: message });
     }
   } else if (req.method === 'GET') {
-    // Fetch list of products
     try {
       const query = `
-        query {
-          products {
-            id
-            title
-            slug
-            description
-            status
-            content
-            imageUrl
-            galleryUrls
-            category {
-              id
-              title
-            }
-            variants {
-              id
-              attributeValues {
-                id
-                value
-                attribute {
-                  id
-                  name
-                }
-              }
-            }
-          }
+  query {
+  products {
+    id
+    title
+    slug
+    description
+    status
+    content
+    imageUrl
+    galleryUrls
+    createdAt          # <--- add this
+    category {
+      id
+      title
+    }
+    variants {
+      id
+      createdAt        # <--- add this
+      attributeValues {
+        id
+        value
+        attribute {
+          id
+          name
         }
-      `;
+      }
+      prices {
+        amount
+        priceType
+        createdAt
+      }
+      stockTransactions {
+        quantity
+        date
+        type
+      }
+    }
+  }
+}
+
+`;
+
 
       const response = await fetch(graphqlUrl, {
         method: 'POST',
@@ -222,13 +235,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(500).json({ error: json.errors[0].message });
       }
 
-      return res.status(200).json({ products: json.data.products });
+      // Calculate stock and extract price for each variant
+      const productsWithStockAndPrice = json.data.products.map((product: any) => ({
+        ...product,
+        variants: product.variants.map((variant: any) => {
+          const stock = variant.stockTransactions.reduce((sum: number, tx: any) => sum + tx.quantity, 0);
+          // Pick the max price (assuming no sale price present)
+          const regularPrices = variant.prices.filter((p: any) => p.priceType === 'regular');
+          const price = regularPrices.length
+            ? Math.max(...regularPrices.map((p: any) => p.amount))
+            : 0;
+          return { ...variant, stock, price };
+        }),
+      }));
+
+
+      return res.status(200).json({ products: productsWithStockAndPrice });
 
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown server error';
       return res.status(500).json({ error: message });
     }
-  } else if (req.method === 'DELETE') {
+  }
+  else if (req.method === 'DELETE') {
     // Delete product by ID from query parameter: /api/product-test/products?id=PRODUCT_ID
     const productId = req.query.id;
     if (!productId || typeof productId !== 'string') {

@@ -5,6 +5,8 @@ import ComponentCard from '@/components/common/ComponentCard';
 import ImageSelector from '@/components/uppy/imageselector';
 import TiptapEditor from '../../components/form/editor';
 import Label from '@/components/form/Label';
+import { useRouter } from 'next/router'
+
 
 type AttributeValue = { id: string; value: string };
 type Attribute = { id: string; name: string; values: AttributeValue[] };
@@ -24,6 +26,9 @@ type Variant = {
 };
 
 export default function AddProduct() {
+  const router = useRouter();
+
+
   const [title, setTitle] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -200,10 +205,13 @@ export default function AddProduct() {
       const res = await fetch('/api/product-test/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: productData }), // <-- wrap in { data }
+        body: JSON.stringify({ data: productData }), 
       });
       if (!res.ok) throw new Error(await res.text());
-      alert('Product added successfully!');
+           setMessage('محصول جدید با موفقیت اضافه شد! انتقال به صفحه اصلی...');
+      setTimeout(() => {
+        router.push('/products'); 
+      }, 2000);
       // reset form
       setTitle('');
       setProductSlug('');
@@ -224,7 +232,7 @@ export default function AddProduct() {
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6 p-6">
         <div className="w-full md:w-3/4 space-y-6">
-          <ComponentCard title='افزودن دسته بندی محصول'>
+          <ComponentCard title='افزودن محصول جدید'>
             {/* Basic inputs */}
             <div>
               <Label className='font-bold text-md'>عنوان</Label>
@@ -406,9 +414,10 @@ export default function AddProduct() {
         {/* Sidebar */}
         <div className="w-full md:w-1/4">
           {/* Gallery preview */}
-          <div className="mt-8">
+          <div className="border p-2 py-4 rounded-xl">
             <Label className="mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
             <div
+            
               className={`w-full h-40 border-2 rounded-lg flex flex-col justify-center text-gray-500
     ${galleryUrls.length > 0
                   ? 'border-gray-300'
