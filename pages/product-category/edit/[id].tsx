@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import Label from '@/components/form/Label';
 import ComponentCard from '@/components/common/ComponentCard';
 import TiptapEditor from '@/components/form/editor';
+import ImageSelector from '@/components/uppy/imageselector';
 
 type AttributeState = {
   name: string;
@@ -45,10 +46,15 @@ export default function EditProductCategory() {
   const [seoDescription, setSeoDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [attributes, setAttributes] = useState<AttributeState[]>([]);
-
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [newAttributeName, setNewAttributeName] = useState('');
   const [newAttributeValues, setNewAttributeValues] = useState<Record<number, string>>({});
-
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState('');
+    type SelectedImage = { id: string; url: string };
+  
+    const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +142,7 @@ export default function EditProductCategory() {
     if (message || error) {
       const timer = setTimeout(() => {
         setMessage(null);
+        
         setError(null);
       }, 5000);
       return () => clearTimeout(timer);
@@ -285,7 +292,6 @@ export default function EditProductCategory() {
                 className="w-full rounded-md border border-gray-300 p-2"
               />
             </div>
-
             <div>
               <Label className="font-bold text-md">توضیحات</Label>
               <textarea
@@ -412,10 +418,16 @@ export default function EditProductCategory() {
             <h3 className="text-lg font-semibold text-gray-800 mb-4">تصویر شاخص</h3>
             {imageUrl ? (
               <div className="relative mt-3">
-                <img src={imageUrl} alt="Preview" className="rounded-md w-full" />
+                <img
+                  src={imageUrl}
+                  alt="Preview"
+                  className="rounded-md w-full cursor-pointer"
+                    onClick={() => setIsModalOpen(true)}
+                />
+
                 <button
                   type="button"
-                  onClick={() => setImageUrl('')}
+                   onClick={() => setIsModalOpen(true)} 
                   className="absolute top-2 right-2 bg-red-600 text-white w-6 h-6 rounded-full text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
                   title="Remove Image"
                 >
@@ -424,7 +436,7 @@ export default function EditProductCategory() {
               </div>
             ) : (
               <div
-                onClick={() => setImageUrl('')}
+                 onClick={() => setIsModalOpen(true)} 
                 className="w-full h-40 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center text-gray-500 hover:bg-gray-50 cursor-pointer"
               >
                 <svg
@@ -445,7 +457,7 @@ export default function EditProductCategory() {
             )}
             <button
               type="button"
-              onClick={() => setImageUrl('')}
+               onClick={() => setIsModalOpen(true)} 
               className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
             >
               {imageUrl ? 'Change Image' : 'Select Image'}
@@ -462,6 +474,33 @@ export default function EditProductCategory() {
             </button>
           </div>
         </div>
+           {isModalOpen && (
+                  <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4">
+                    <div className="bg-white p-4 rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden relative flex flex-col">
+                      <div className="flex-shrink-0 flex justify-between items-center p-2 border-b">
+                        <h3 className="text-lg font-semibold">Select an Image</h3>
+                        <button onClick={() => setIsModalOpen(false)} className="text-red-600 hover:bg-red-100 p-2 rounded-full">
+                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                      </div>
+                      <div className="flex-grow overflow-y-auto">
+                        <ImageSelector
+                          folders={folders}
+                          selectedFolder={selectedFolder}
+                          setSelectedFolder={setSelectedFolder}
+                          selectedImages={selectedImages}
+                          setSelectedImages={setSelectedImages}
+                          setIsModalOpen={setIsModalOpen}
+                          multiple={true}
+                          onConfirm={(selected) => {
+                            if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
+                            setIsModalOpen(false);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
       </div>
     </AdminLayout>
   );
