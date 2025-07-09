@@ -181,6 +181,10 @@ export default function ProductsTable() {
     }
   }
 
+  function normalize(str: string) {
+    return str?.trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
   async function deleteProduct() {
     if (!deleteId) return;
     try {
@@ -217,46 +221,50 @@ export default function ProductsTable() {
     }
   }
 
-  async function saveVariant(variantId: string) {
-    const edited = editedVariants[variantId];
-    if (!edited) return;
+ async function saveVariant(variantId: string) {
+  const edited = editedVariants[variantId];
+  if (!edited) return;
 
-    setSaving(true);
-    try {
-      const res = await fetch('/api/product-test/update-variant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          variantId,
-          price: typeof edited.newPrice === 'number' && edited.newPrice > 0 ? edited.newPrice : edited.price,
-          stock: edited.stock,
-        }),
-      });
+  const { price, stock, deltaStock = 0, newPrice } = edited;
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'خطا در ذخیره‌سازی');
+  // Calculate updated stock by applying delta
+  const updatedStock = stock + deltaStock;
 
-      alert('✔️ ذخیره شد');
+  setSaving(true);
+  try {
+    const res = await fetch('/api/product-test/update-variant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        variantId,
+        price: typeof newPrice === 'number' && newPrice > 0 ? newPrice : price,
+        stock: updatedStock,
+      }),
+    });
 
-      setEditedVariants((prev) => ({
-        ...prev,
-        [variantId]: {
-          price: edited.newPrice ?? edited.price,
-          stock: edited.stock,
-          newPrice: undefined,
-          deltaStock: undefined,
-        },
-      }));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ?? 'خطا در ذخیره‌سازی');
 
-      await fetchProducts();
-    } catch (e) {
-      alert('❌ خطا در ذخیره‌سازی');
-      console.error(e);
-    } finally {
-      setSaving(false);
-    }
+    alert('✔️ اطلاعات با موفقیت ذخیره شد');
+
+    setEditedVariants((prev) => ({
+      ...prev,
+      [variantId]: {
+        price: newPrice ?? price,
+        stock: updatedStock,
+        newPrice: undefined,
+        deltaStock: undefined,
+      },
+    }));
+
+    await fetchProducts();
+  } catch (e) {
+    alert('❌ خطا در ذخیره‌سازی');
+    console.error(e);
+  } finally {
+    setSaving(false);
   }
-
+}
 
   if (loading) {
     return (
@@ -352,16 +360,22 @@ export default function ProductsTable() {
             {products
               .filter((p) => !selectedCategoryId || p.category?.id === selectedCategoryId)
               .filter((p) => {
-                const term = searchTerm.trim().toLowerCase();
+                const term = normalize(searchTerm);
                 if (!term) return true;
 
-                if (p.title.toLowerCase().includes(term)) return true;
+                // Match product title, slug, or ID
+                if (
+                  normalize(p.title).includes(term) ||
+                  normalize(p.slug).includes(term) ||
+                  p.id.includes(term)
+                ) return true;
 
+                // Match attribute names or values
                 for (const variant of p.variants) {
                   for (const attrVal of variant.attributeValues) {
                     if (
-                      attrVal.value.toLowerCase().includes(term) ||
-                      attrVal.attribute.name.toLowerCase().includes(term)
+                      normalize(attrVal.value).includes(term) ||
+                      normalize(attrVal.attribute.name).includes(term)
                     ) {
                       return true;
                     }
@@ -370,6 +384,7 @@ export default function ProductsTable() {
 
                 return false;
               })
+
               .flatMap((product) =>
                 selectedCategoryId
                   ? product.variants.map((variant) => {
@@ -410,11 +425,10 @@ export default function ProductsTable() {
                         </TableCell>
                         <TableCell className="text-center p-2">
                           <p className="text-sm mb-1">موجودی فعلی: {edited.stock}</p>
-                          <div className="flex gap-2 justify-center">
                             <input
                               type="number"
                               min="1"
-                              className="w-20 border border-gray-300 rounded px-2 py-1 text-center text-sm"
+                              className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
                               placeholder="مثلاً 5"
                               value={edited.deltaStock ?? ''}
                               onChange={(e) => {
@@ -432,51 +446,7 @@ export default function ProductsTable() {
                               disabled={saving}
                             />
 
-                            <button
-                              onClick={async () => {
-                                const delta = edited.deltaStock ?? 0;
-                                if (delta <= 0) return; // safety check
-                                const newStock = edited.stock + delta;
-                                setSaving(true);
-                                try {
-                                  const res = await fetch('/api/product-test/update-variant', {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({
-                                      variantId: variant.id,
-                                      price: typeof edited.newPrice === 'number' && edited.newPrice > 0 ? edited.newPrice : edited.price,
-                                      stock: edited.stock + delta,
-                                    }),
-                                  });
-                                  const data = await res.json();
-                                  if (!res.ok) throw new Error(data.error ?? 'خطا در ذخیره‌سازی');
-
-                                  alert('✔️ موجودی به‌روزرسانی شد');
-
-                                  setEditedVariants((prev) => ({
-                                    ...prev,
-                                    [variant.id]: {
-                                      price: edited.newPrice ?? edited.price,
-                                      stock: edited.stock + delta,
-                                      newPrice: undefined,
-                                      deltaStock: undefined,
-                                    },
-                                  }));
-
-
-                                } catch (e) {
-                                  alert('❌ خطا در ذخیره‌سازی');
-                                  console.error(e);
-                                } finally {
-                                  setSaving(false);
-                                }
-                              }}
-                              className="bg-blue-500 text-white px-2 py-1 rounded text-sm hover:bg-blue-600 transition disabled:opacity-50"
-                              disabled={saving || !edited.deltaStock}
-                            >
-                              افزودن
-                            </button>
-                          </div>
+                           
                         </TableCell>
 
                         <TableCell className="text-center text-sm text-gray-600">

@@ -23,6 +23,8 @@ type ProductInput = {
   content: string;
   imageUrl?: string;
   galleryUrls?: string[];
+  publishDate?: string | null;
+
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -34,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: 'Missing data in request body' });
     }
 
-    const { title, slug, description, status, categoryId, variants, initialStocks, content, imageUrl, galleryUrls } = body.data;
+    const { title, slug, description, status, categoryId, variants, initialStocks, content, imageUrl, galleryUrls, publishDate } = body.data;
 
     if (!title || !categoryId || !Array.isArray(variants) || variants.length === 0) {
       return res.status(400).json({ error: 'Missing required fields or empty variants' });
@@ -61,6 +63,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           content,
           imageUrl,
           galleryUrls,
+          publishDate: publishDate ? new Date(publishDate).toISOString() : null,
+
         },
       };
 

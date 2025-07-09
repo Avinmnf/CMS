@@ -6,6 +6,10 @@ import ImageSelector from '@/components/uppy/imageselector';
 import TiptapEditor from '../../components/form/editor';
 import Label from '@/components/form/Label';
 import { useRouter } from 'next/router'
+import { Calendar } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
+import TimePicker from "react-multi-date-picker/plugins/time_picker";
 
 
 type AttributeValue = { id: string; value: string };
@@ -58,9 +62,12 @@ export default function AddProduct() {
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState('');
   type SelectedImage = { id: string; url: string };
-
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
+  // calender
+  const [publishDate, setPublishDate] = useState<Date | null>(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [tempDate, setTempDate] = useState<Date | null>(null);
 
 
   useEffect(() => {
@@ -82,25 +89,45 @@ export default function AddProduct() {
 
   useEffect(() => {
     if (!selectedCategoryId) return setVariants([]);
-    const attrValuesArrays = Object.values(selectedAttrValues).map(set => Array.from(set));
-    if (attrValuesArrays.length === 0 || attrValuesArrays.some(arr => arr.length === 0)) {
+
+    // Only keep non-empty selected value arrays
+    const attrValuesArrays = Object.values(selectedAttrValues)
+      .map(set => Array.from(set))
+      .filter(arr => arr.length > 0);
+
+    // If no values are selected at all
+    if (attrValuesArrays.length === 0) {
       setVariants([]);
       return;
     }
+
     const combos = cartesian(attrValuesArrays);
-    const newVariants: Variant[] = combos.map(combo => ({ attributeValueIds: combo, price: '', stock: '' }));
+    const newVariants: Variant[] = combos.map(combo => ({
+      attributeValueIds: combo,
+      price: '',
+      stock: '',
+    }));
+
     setVariants(newVariants);
   }, [selectedAttrValues]);
 
+
+
   function toggleAttrValue(attrId: string, valId: string) {
     setSelectedAttrValues(prev => {
-      const prevSet = prev[attrId] ?? new Set();
-      const newSet = new Set(prevSet);
-      if (newSet.has(valId)) newSet.delete(valId);
-      else newSet.add(valId);
-      return { ...prev, [attrId]: newSet };
+      const currentSet = new Set(prev[attrId] ?? []);
+      if (currentSet.has(valId)) {
+        currentSet.delete(valId);
+      } else {
+        currentSet.add(valId);
+      }
+      return {
+        ...prev,
+        [attrId]: new Set(currentSet), // new reference
+      };
     });
   }
+
 
   function updateVariantField(index: number, field: 'price' | 'stock', value: string) {
     setVariants(prev => {
@@ -132,6 +159,23 @@ export default function AddProduct() {
     console.log('Applying defaults:', { defaultVariantPrice, defaultVariantStock });
 
   }
+
+
+  const isPastDate = (date: Date) => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // Compare only dates, not times
+    return date < now;
+  };
+
+  const handleConfirmDate = () => {
+    if (tempDate && !isPastDate(tempDate)) {
+      setPublishDate(tempDate);
+      setStatus('scheduled');
+    }
+    setShowCalendar(false);
+  };
+
+
 
   //images
   useEffect(() => {
@@ -194,6 +238,7 @@ export default function AddProduct() {
       slug: productSlug || title.toLowerCase().replace(/\s+/g, '-'),
       description,
       status,
+      publishDate: status === 'scheduled' && publishDate ? publishDate.toISOString() : null,
       categoryId: selectedCategoryId,
       variants,
       initialStocks,
@@ -205,12 +250,12 @@ export default function AddProduct() {
       const res = await fetch('/api/product-test/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: productData }), 
+        body: JSON.stringify({ data: productData }),
       });
       if (!res.ok) throw new Error(await res.text());
-           setMessage('محصول جدید با موفقیت اضافه شد! انتقال به صفحه اصلی...');
+      setMessage('محصول جدید با موفقیت اضافه شد! انتقال به صفحه اصلی...');
       setTimeout(() => {
-        router.push('/products'); 
+        router.push('/products');
       }, 2000);
       // reset form
       setTitle('');
@@ -266,19 +311,6 @@ export default function AddProduct() {
               ></textarea>
             </div>
 
-            {/* Status */}
-            <div className="mt-6">
-              <label className="block mb-1 font-semibold">Status</label>
-              <select
-                value={status}
-                onChange={e => setStatus(e.target.value as any)}
-                className="border border-gray-300 rounded-md px-3 py-2 w-full max-w-xs focus:outline-none focus:ring-1 ring-blue-300"
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="scheduled">Scheduled</option>
-              </select>
-            </div>
 
             {/* Category */}
             <div className="mt-6">
@@ -334,7 +366,7 @@ export default function AddProduct() {
                   onChange={e =>
                     setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  placeholder="Default Price"
+                  placeholder="قیمت پایه"
                   className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
                 />
                 <Input
@@ -343,7 +375,7 @@ export default function AddProduct() {
                   onChange={e =>
                     setDefaultVariantStock(e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  placeholder="Default Stock"
+                  placeholder="موجودی پایه"
                   className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
                 />
 
@@ -356,9 +388,9 @@ export default function AddProduct() {
                 <table className="w-full border-collapse border border-gray-300">
                   <thead>
                     <tr className="bg-gray-100">
-                      <th className="border border-gray-300 px-4 py-2 text-left">Attributes</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left">Price</th>
-                      <th className="border border-gray-300 px-4 py-2 text-left">Stock</th>
+                      <th className="border border-gray-300 px-4 py-2 ">شناسه</th>
+                      <th className="border border-gray-300 px-4 py-2 ">قیمت</th>
+                      <th className="border border-gray-300 px-4 py-2 ">موجودی</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -405,9 +437,9 @@ export default function AddProduct() {
             {/* Submit Button */}
             <button
               onClick={submitProduct}
-              className="mt-10 w-full max-w-xs bg-indigo-600 text-white py-3 rounded-md hover:bg-indigo-700"
+              className="mt-10 w-full max-w-xs bg-blue-800 text-white py-3 rounded-md hover:bg-blue-700"
             >
-              Add Product
+              ذخیره محصول
             </button>
           </ComponentCard>
         </div>
@@ -417,7 +449,7 @@ export default function AddProduct() {
           <div className="border p-2 py-4 rounded-xl">
             <Label className="mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</Label>
             <div
-            
+
               className={`w-full h-40 border-2 rounded-lg flex flex-col justify-center text-gray-500
     ${galleryUrls.length > 0
                   ? 'border-gray-300'
@@ -481,11 +513,105 @@ export default function AddProduct() {
               انتخاب تصاویر گالری
             </button>
           </div>
+          {/* Post status (draft/published/scheduled) select */}
+          <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
+            <label className="block mb-2 font-semibold">زمان انتشار</label>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowCalendar(!showCalendar)}
+                className="w-full p-2 border border-gray-300 rounded-md text-right"
 
+              >
+                {publishDate ?
+                  new Date(publishDate).toLocaleString('fa-IR') :
+                  'انتخاب تاریخ انتشار'}
+              </button>
+              {showCalendar && (
+                <div className="absolute top-20 z-10 mt-1 rounded-b-md">
+                  <Calendar
+                    className='p-4'
+                    value={tempDate}
+                    onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
+                    calendar={persian}
+                    locale={persian_fa}
+                    format="YYYY/MM/DD HH:mm"
+                    plugins={[<TimePicker position="bottom" />]}
+                    minDate={new Date()} // جلوگیری از تاریخ گذشته
+                  />
+                  <div className="flex border-t divide-x">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPublishDate(null);
+                        setStatus('draft'); // reset to draft on cancel scheduling
+                        setShowCalendar(false);
+                      }}
+                      className="w-1/2 p-2 bg-stone-50 text-red-600 text-sm font-semibold rounded-b-md hover:bg-gray-100"
+                    >
+                      حذف زمان‌بندی
+                    </button>
 
+                    <button
+                      type="button"
+                      onClick={handleConfirmDate}
+                      className="w-1/2 p-2 text-green-600 text-sm bg-stone-50 font-semibold rounded-b-md hover:bg-gray-100"
+                    >
+                      تأیید
+                    </button>
 
+                  </div>
+                </div>
+              )}
+            </div>
+            {publishDate && (
+              <p className="mt-2 text-sm text-gray-600">
+                زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
+              </p>
+            )}
+
+            <div className="flex items-center gap-4 mt-4">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="radio"
+                  name="status"
+                  checked={status === 'draft'}
+                  onChange={() => {
+                    setStatus('draft');
+                    setPublishDate(null);
+                  }}
+                  className="peer hidden"
+                />
+                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                  {status === 'draft' && (
+                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                  )}
+                </span>
+                <span className="text-gray-700 text-base">پیش نویس</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="radio"
+                  name="status"
+                  checked={status === 'published'}
+                  onChange={() => {
+                    setStatus('published');
+                    setPublishDate(null);
+                  }}
+                  className="peer hidden"
+                />
+                <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                  {status === 'published' && (
+                    <span className="w-3 h-3 rounded-full bg-blue-600"></span>
+                  )}
+                </span>
+                <span className="text-gray-700 text-base">منتشر شده</span>
+              </label>
+
+            </div>
+          </div>
         </div>
-
         {/* Notifications */}
         <div className="fixed top-24 right-6 w-80 z-50 space-y-3">
           {error && (
@@ -499,7 +625,6 @@ export default function AddProduct() {
             </div>
           )}
         </div>
-
         {/* Image Selector Modal */}
         {isModalOpen && (
           <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4">
