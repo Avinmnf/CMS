@@ -4,15 +4,17 @@ const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
 if (!GRAPHQL_URL) {
   throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
 }
-const graphqlUrl = GRAPHQL_URL;
+const graphqlUrl: string = GRAPHQL_URL;
 
 type VariantInput = {
+  id?: string;
   attributeValueIds: string[];
   price: number;
   stock: number;
 };
 
 type ProductInput = {
+  id?: string;
   title: string;
   slug?: string;
   description?: string;
@@ -23,209 +25,246 @@ type ProductInput = {
   content: string;
   imageUrl?: string;
   galleryUrls?: string[];
-  publishDate?: string | null;
-
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method === 'POST') {
-    // ... your existing POST handler (create product) unchanged
+  const method = req.method;
+
+  if (method === 'POST' || method === 'PUT') {
     const body: { data: ProductInput } = req.body;
+    const data = body?.data;
 
-    if (!body?.data) {
-      return res.status(400).json({ error: 'Missing data in request body' });
-    }
+    if (!data) return res.status(400).json({ error: 'Missing data in request body' });
 
-    const { title, slug, description, status, categoryId, variants, initialStocks, content, imageUrl, galleryUrls, publishDate } = body.data;
+    const {
+      id,
+      title,
+      slug,
+      description = '',
+      status,
+      categoryId,
+      variants,
+      initialStocks,
+      content,
+      imageUrl,
+      galleryUrls,
+    } = data;
 
     if (!title || !categoryId || !Array.isArray(variants) || variants.length === 0) {
       return res.status(400).json({ error: 'Missing required fields or empty variants' });
     }
 
     try {
-      // Create product
-      const createProductQuery = `
-        mutation CreateProduct($data: ProductCreateInput!) {
-          createProduct(data: $data) {
-            id
-            title
+      const productMutation = method === 'POST'
+        ? {
+            query: `
+              mutation CreateProduct($data: ProductCreateInput!) {
+                createProduct(data: $data) { id title }
+              }
+            `,
+            variables: {
+              data: {
+                title,
+                slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
+                description,
+                status,
+                category: { connect: { id: categoryId } },
+                content,
+                imageUrl,
+                galleryUrls,
+              },
+            },
           }
-        }
-      `;
+        : {
+            query: `
+              mutation UpdateProduct($id: ID!, $data: ProductUpdateInput!) {
+                updateProduct(where: { id: $id }, data: $data) { id title }
+              }
+            `,
+            variables: {
+              id,
+              data: {
+                title,
+                slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
+                description,
+                status,
+                category: { connect: { id: categoryId } },
+                content,
+                imageUrl,
+                galleryUrls,
+              },
+            },
+          };
 
-      const productVariables = {
-        data: {
-          title,
-          slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
-          description: description || '',
-          status,
-          category: { connect: { id: categoryId } },
-          content,
-          imageUrl,
-          galleryUrls,
-          publishDate: publishDate ? new Date(publishDate).toISOString() : null,
-
-        },
-      };
-
-      const productResponse = await fetch(graphqlUrl, {
+      const productRes = await fetch(graphqlUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: createProductQuery, variables: productVariables }),
+        body: JSON.stringify(productMutation),
       });
-
-      const productJson = await productResponse.json();
-
+      const productJson = await productRes.json();
       if (productJson.errors) {
         return res.status(400).json({ error: productJson.errors[0].message });
       }
 
-      const productId = productJson.data.createProduct.id;
+      const productId = method === 'POST' ? productJson.data.createProduct.id : id!;
 
-      // Create variants, prices, stocks
       for (let i = 0; i < variants.length; i++) {
         const variant = variants[i];
-        const stockQty = initialStocks?.[i] ?? 0;
+        const stockQty = initialStocks?.[i] ?? variant.stock ?? 0;
 
-        const createVariantQuery = `
-          mutation CreateVariant($data: VariantCreateInput!) {
-            createVariant(data: $data) {
-              id
+        const shouldCreate = method === 'POST' || !variant.id;
+
+        const variantMutation = shouldCreate
+          ? {
+              query: `
+                mutation CreateVariant($data: VariantCreateInput!) {
+                  createVariant(data: $data) { id }
+                }
+              `,
+              variables: {
+                data: {
+                  product: { connect: { id: productId } },
+                  attributeValues: { connect: variant.attributeValueIds.map(id => ({ id })) },
+                },
+              },
             }
-          }
-        `;
+          : {
+              query: `
+                mutation UpdateVariant($id: ID!, $data: VariantUpdateInput!) {
+                  updateVariant(where: { id: $id }, data: $data) { id }
+                }
+              `,
+              variables: {
+                id: variant.id,
+                data: {
+                  attributeValues: { set: variant.attributeValueIds.map(id => ({ id })) },
+                },
+              },
+            };
 
-        const variantVariables = {
-          data: {
-            product: { connect: { id: productId } },
-            attributeValues: { connect: variant.attributeValueIds.map(id => ({ id })) },
-          },
-        };
-
-        const variantResponse = await fetch(graphqlUrl, {
+        const variantRes = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: createVariantQuery, variables: variantVariables }),
+          body: JSON.stringify(variantMutation),
         });
 
-        const variantJson = await variantResponse.json();
+        const variantJson = await variantRes.json();
         if (variantJson.errors) {
           return res.status(400).json({ error: variantJson.errors[0].message });
         }
 
-        const variantId = variantJson.data.createVariant.id;
+        const variantId = shouldCreate ? variantJson.data.createVariant.id : variant.id!;
 
-        // Create price
-        const createPriceQuery = `
-          mutation CreatePrice($data: PriceCreateInput!) {
-            createPrice(data: $data) {
-              id
+        // Price
+        const priceMutation = {
+          query: `
+            mutation CreatePrice($data: PriceCreateInput!) {
+              createPrice(data: $data) { id }
             }
-          }
-        `;
-
-        const priceVariables = {
-          data: {
-            variant: { connect: { id: variantId } },
-            amount: variant.price,
-            currency: 'IRR',
-            priceType: 'regular',
+          `,
+          variables: {
+            data: {
+              variant: { connect: { id: variantId } },
+              amount: variant.price,
+              currency: 'IRR',
+              priceType: 'regular',
+            },
           },
         };
 
-        const priceResponse = await fetch(graphqlUrl, {
+        const priceRes = await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: createPriceQuery, variables: priceVariables }),
+          body: JSON.stringify(priceMutation),
         });
 
-        const priceJson = await priceResponse.json();
+        const priceJson = await priceRes.json();
         if (priceJson.errors) {
           return res.status(400).json({ error: priceJson.errors[0].message });
         }
 
-        // Create stock transaction if stockQty > 0
+        // Stock transaction
         if (stockQty > 0) {
-          const createStockTransactionQuery = `
-            mutation CreateStockTransaction($data: StockTransactionCreateInput!) {
-              createStockTransaction(data: $data) {
-                id
+          const stockMutation = {
+            query: `
+              mutation CreateStockTransaction($data: StockTransactionCreateInput!) {
+                createStockTransaction(data: $data) { id }
               }
-            }
-          `;
-
-          const stockVariables = {
-            data: {
-              variant: { connect: { id: variantId } },
-              quantity: stockQty,
-              type: 'adjustment',
+            `,
+            variables: {
+              data: {
+                variant: { connect: { id: variantId } },
+                quantity: stockQty,
+                type: 'adjustment',
+              },
             },
           };
 
-          const stockResponse = await fetch(graphqlUrl, {
+          const stockRes = await fetch(graphqlUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: createStockTransactionQuery, variables: stockVariables }),
+            body: JSON.stringify(stockMutation),
           });
 
-          const stockJson = await stockResponse.json();
+          const stockJson = await stockRes.json();
           if (stockJson.errors) {
             return res.status(400).json({ error: stockJson.errors[0].message });
           }
         }
       }
 
-      return res.status(201).json({ success: true, message: 'Product and variants created successfully' });
+      return res.status(method === 'POST' ? 201 : 200).json({
+        success: true,
+        message: `Product and variants ${method === 'POST' ? 'created' : 'updated'} successfully`,
+      });
 
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown server error';
-      return res.status(500).json({ error: message });
-    }
-  } else if (req.method === 'GET') {
-    try {
-      const query = `
-  query {
-  products {
-    id
-    title
-    slug
-    description
-    status
-    content
-    imageUrl
-    galleryUrls
-    createdAt          # <--- add this
-    category {
-      id
-      title
-    }
-    variants {
-      id
-      createdAt        # <--- add this
-      attributeValues {
-        id
-        value
-        attribute {
-          id
-          name
-        }
-      }
-      prices {
-        amount
-        priceType
-        createdAt
-      }
-      stockTransactions {
-        quantity
-        date
-        type
-      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      return res.status(500).json({ error: msg });
     }
   }
-}
 
-`;
-
+  // === GET ===
+  else if (method === 'GET') {
+    try {
+      const query = `
+        query {
+          products {
+            id
+            title
+            slug
+            description
+            status
+            content
+            imageUrl
+            galleryUrls
+            createdAt
+            category {
+              id title
+            }
+            variants {
+              id
+              attributeValues {
+                id
+                value
+                attribute {
+                  id name
+                }
+              }
+              prices {
+                amount
+                priceType
+                createdAt
+              }
+              stockTransactions {
+                quantity
+                date
+                type
+              }
+            }
+          }
+        }
+      `;
 
       const response = await fetch(graphqlUrl, {
         method: 'POST',
@@ -234,70 +273,60 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
 
       const json = await response.json();
-
       if (json.errors) {
         return res.status(500).json({ error: json.errors[0].message });
       }
 
-      // Calculate stock and extract price for each variant
-      const productsWithStockAndPrice = json.data.products.map((product: any) => ({
+      const products = json.data.products.map((product: any) => ({
         ...product,
         variants: product.variants.map((variant: any) => {
           const stock = variant.stockTransactions.reduce((sum: number, tx: any) => sum + tx.quantity, 0);
-          // Pick the max price (assuming no sale price present)
-          const regularPrices = variant.prices.filter((p: any) => p.priceType === 'regular');
-          const price = regularPrices.length
-            ? Math.max(...regularPrices.map((p: any) => p.amount))
-            : 0;
+          const price =
+            variant.prices.filter((p: any) => p.priceType === 'regular').sort((a: any, b: any) => b.createdAt.localeCompare(a.createdAt))[0]?.amount || 0;
           return { ...variant, stock, price };
         }),
       }));
 
+      return res.status(200).json({ products });
 
-      return res.status(200).json({ products: productsWithStockAndPrice });
-
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown server error';
-      return res.status(500).json({ error: message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      return res.status(500).json({ error: msg });
     }
   }
-  else if (req.method === 'DELETE') {
-    // Delete product by ID from query parameter: /api/product-test/products?id=PRODUCT_ID
+
+  // === DELETE ===
+  else if (method === 'DELETE') {
     const productId = req.query.id;
     if (!productId || typeof productId !== 'string') {
       return res.status(400).json({ error: 'Missing or invalid product id' });
     }
 
     try {
-      const deleteProductQuery = `
+      const deleteQuery = `
         mutation DeleteProduct($id: ID!) {
-          deleteProduct(where: { id: $id }) {
-            id
-          }
+          deleteProduct(where: { id: $id }) { id }
         }
       `;
-
-      const variables = { id: productId };
 
       const response = await fetch(graphqlUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: deleteProductQuery, variables }),
+        body: JSON.stringify({ query: deleteQuery, variables: { id: productId } }),
       });
 
       const json = await response.json();
-
       if (json.errors) {
         return res.status(500).json({ error: json.errors[0].message });
       }
 
       return res.status(200).json({ success: true, message: `Product ${productId} deleted` });
 
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown server error';
-      return res.status(500).json({ error: message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      return res.status(500).json({ error: msg });
     }
-  } else {
-    return res.status(405).json({ error: 'Method not allowed' });
   }
+
+  return res.status(405).json({ error: 'Method not allowed' });
 }

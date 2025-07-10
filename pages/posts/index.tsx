@@ -222,7 +222,9 @@ export default function PostsTable() {
                       <TableCell className="px-5 py-4 text-start border">
                         <div className="flex items-center justify-between gap-4">
                           <button
-                            onClick={() => router.push(`/posts/view/${post.id}`)}
+                             onClick={() => router.push(`/page-view?id=${post.id}&title=${encodeURIComponent(post.title)}`)}
+
+
                             className="flex items-center gap-1 text-green-600 hover:underline"
                           >
                             <FaEye /> نمایش

@@ -51,14 +51,26 @@ export default function EditProductCategory() {
   const [newAttributeValues, setNewAttributeValues] = useState<Record<number, string>>({});
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState('');
-    type SelectedImage = { id: string; url: string };
+  type SelectedImage = { id: string; url: string };
   
-    const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+
+  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectingGallery, setSelectingGallery] = useState(false);
   
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+
+    useEffect(() => {
+      fetch('/api/folders')
+        .then(res => res.json())
+        .then(data => {
+          setFolders(data.folders ?? []);
+          setSelectedFolder(data.folders?.[0] ?? '');
+        });
+    }, []);
   useEffect(() => {
     if (!id || typeof id !== 'string') return;
 
@@ -138,6 +150,18 @@ export default function EditProductCategory() {
     fetchCategory();
   }, [id]);
 
+
+    function handleConfirm(selected: SelectedImage[]) {
+    if (selectingGallery) {
+      // For gallery: update galleryUrls with selected urls
+      const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
+      setGalleryUrls(uniqueUrls);
+    } else {
+      // For main image: just pick first
+      if (selected.length > 0) setImageUrl(selected[0].url);
+    }
+    setIsModalOpen(false);
+  }
   useEffect(() => {
     if (message || error) {
       const timer = setTimeout(() => {
@@ -414,55 +438,37 @@ export default function EditProductCategory() {
         </div>
 
         <div className="w-full md:w-1/4">
-          <div className="mb-6 border border-gray-200 p-5 rounded-2xl ">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">تصویر شاخص</h3>
-            {imageUrl ? (
-              <div className="relative mt-3">
-                <img
-                  src={imageUrl}
-                  alt="Preview"
-                  className="rounded-md w-full cursor-pointer"
-                    onClick={() => setIsModalOpen(true)}
-                />
+          
+              <div className="bg-gray-50 rounded-2xl p-4 border shadow-sm space-y-4 text-center">
+                <h2 className="text-xl font-semibold text-gray-700">تصویر شاخص</h2>
+
+                {imageUrl ? (
+                  <img
+                    src={imageUrl}
+                    alt="تصویر شاخص"
+                    className="w-full h-auto rounded-xl border object-contain"
+                  />
+                ) : (
+                  <div className="w-full h-[200px] bg-white border rounded-xl flex items-center justify-center text-gray-400">
+                    تصویری انتخاب نشده
+                  </div>
+                )}
 
                 <button
                   type="button"
-                   onClick={() => setIsModalOpen(true)} 
-                  className="absolute top-2 right-2 bg-red-600 text-white w-6 h-6 rounded-full text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                  title="Remove Image"
+                  onClick={() => {
+                    setSelectingGallery(false);
+                    setSelectedImages(imageUrl ? [{ id: imageUrl, url: imageUrl }] : []);
+                    setIsModalOpen(true);
+                  }}
+                  className="w-full bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg py-2 transition-all"
                 >
-                  &times;
+                  انتخاب تصویر شاخص
                 </button>
-              </div>
-            ) : (
-              <div
-                 onClick={() => setIsModalOpen(true)} 
-                className="w-full h-40 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center text-gray-500 hover:bg-gray-50 cursor-pointer"
-              >
-                <svg
-                  className="w-8 h-8"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1}
-                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  />
-                </svg>
-                <span>انتخاب تصویر</span>
-              </div>
-            )}
-            <button
-              type="button"
-               onClick={() => setIsModalOpen(true)} 
-              className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-            >
-              {imageUrl ? 'Change Image' : 'Select Image'}
-            </button>
-          </div>
+            </div>
+
+
+       
 
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
             <button
@@ -474,13 +480,17 @@ export default function EditProductCategory() {
             </button>
           </div>
         </div>
-           {isModalOpen && (
+         {isModalOpen && (
                   <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4">
                     <div className="bg-white p-4 rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden relative flex flex-col">
                       <div className="flex-shrink-0 flex justify-between items-center p-2 border-b">
-                        <h3 className="text-lg font-semibold">Select an Image</h3>
+                        <h3 className="text-lg font-semibold">
+                          {selectingGallery ? 'انتخاب تصاویر گالری' : 'انتخاب تصویر شاخص'}
+                        </h3>
                         <button onClick={() => setIsModalOpen(false)} className="text-red-600 hover:bg-red-100 p-2 rounded-full">
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
                         </button>
                       </div>
                       <div className="flex-grow overflow-y-auto">
@@ -491,17 +501,14 @@ export default function EditProductCategory() {
                           selectedImages={selectedImages}
                           setSelectedImages={setSelectedImages}
                           setIsModalOpen={setIsModalOpen}
-                          multiple={true}
-                          onConfirm={(selected) => {
-                            if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
-                            setIsModalOpen(false);
-                          }}
+                          multiple={selectingGallery}
+                          onConfirm={handleConfirm}
                         />
                       </div>
                     </div>
                   </div>
                 )}
-      </div>
+        </div>
     </AdminLayout>
   );
 }

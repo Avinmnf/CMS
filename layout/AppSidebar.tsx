@@ -168,7 +168,7 @@ const AppSidebar: React.FC = () => {
       children: [
         { href: "/products", label: "لیست محصولات" },
         { href: "/products/add", label: "محصول جدید" },
-        { href: "/product-category", label: "دسته‌بندی‌ها" },
+        { href: "/product-category", label: "دسته ‌بندی‌ ها" },
       ]
     },
     {

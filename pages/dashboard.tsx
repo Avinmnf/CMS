@@ -5,7 +5,7 @@ import LineChartOne from '@/components/charts/line/LineChartOne';
 import ChartTab from '@/components/common/ChartTab';
 import PageBreadcrumb from '@/components/common/PageBreadCrumb';
 import RecentOrders from '@/components/ecommerce/RecentOrders';
-
+import UrlViewsTable from './UrlViewsTable';
 type Props = {
   user: { id: string; name: string };
 };
@@ -35,6 +35,9 @@ export default function DashboardPage({ user }: Props) {
         {/* 🆕 لیست سفارشات اخیر */}
         <div className="mt-10">
           <RecentOrders />
+        </div>
+        <div>
+          <UrlViewsTable/>
         </div>
 
       </div>
