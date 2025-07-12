@@ -6,6 +6,7 @@ import ChartTab from '@/components/common/ChartTab';
 import PageBreadcrumb from '@/components/common/PageBreadCrumb';
 import RecentOrders from '@/components/ecommerce/RecentOrders';
 import PageViewsTable from './PageViewsTable';
+import { EcommerceMetrics } from '@/components/ecommerce/EcommerceMetrics';
 type Props = {
   user: { id: string; name: string };
 };
@@ -30,16 +31,18 @@ export default function DashboardPage({ user }: Props) {
             <ChartTab />
           </div>
           <LineChartOne />
+          <div className='mt-10'>
+            <EcommerceMetrics />
+          </div>
         </div>
-       
+
         {/* 🆕 لیست سفارشات اخیر */}
         <div className="mt-10">
           <RecentOrders />
         </div>
-    <div className="mt-10">
-  <PageViewsTable />
-</div>
-
+        <div className="mt-10">
+          <PageViewsTable />
+        </div>
 
       </div>
     </AdminLayout>
