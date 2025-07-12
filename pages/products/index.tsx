@@ -492,7 +492,9 @@ export default function ProductsTable() {
                           <div className="flex justify-center gap-2 text-sm font-medium">
                             <button
                               className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
-                              onClick={() => router.push(`/page-view?id=${product.id}&title=${encodeURIComponent(product.title)}`)}
+                              onClick={() => {
+                                router.push(`/page-view?id=${product.id}&title=${encodeURIComponent(product.title)}`);
+                              }}
 
                             >
                               <FaEye size={14} /> نمایش

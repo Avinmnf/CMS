@@ -59,6 +59,16 @@ export default function PostsTable() {
   useEffect(() => {
     fetchPosts()
   }, [])
+const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
+const fetchPageViews = async () => {
+  try {
+    const res = await fetch('/api/page-views-report');
+    const data = await res.json();
+    setViewCounts(data); // به روز رسانی viewCounts با داده‌های جدید
+  } catch (error) {
+    console.error('خطا در دریافت آمار بازدید:', error);
+  }
+};
 
 
   useEffect(() => {
@@ -197,7 +207,7 @@ export default function PostsTable() {
                               alt={post.imageAlt || 'Post image'}
                               className="object-cover w-full h-full"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src = '/noimage.jpg'
+                                (e.target as HTMLImageElement).src = ''
                               }}
                             />
                           </div>
@@ -205,9 +215,11 @@ export default function PostsTable() {
                             <span className="block font-medium text-gray-800 dark:text-white/90">
                               {post.title}
                             </span>
+                           
                           </div>
                         </div>
                       </TableCell>
+
 
                       <TableCell className="px-5 py-4 text-start text-gray-600 border">
                         {post.seoDescription
