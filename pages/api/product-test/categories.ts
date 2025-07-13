@@ -52,44 +52,49 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === 'POST') {
-    const { id, title, slug, description, seoDescription, imageUrl, attributes, content } = req.body;
+    const { id, title, slug, seoTitle, description, seoDescription, imageUrl, attributes, content } = req.body;
 
     if (!title || !slug) {
       return res.status(400).json({ success: false, error: 'Title and slug are required' });
     }
 
     try {
+      // اضافه شده برای دیباگ مقدار seoDescription و بقیه فیلدها
+      console.log('Received data:', { id, title, slug, description, seoDescription, imageUrl, content, attributes });
+
       if (id) {
         // UPDATE EXISTING CATEGORY
 
         // 1. Update main category fields
-        const updateCategoryMutation = `
-          mutation UpdateCategory($id: ID!, $data: ProductCategoryUpdateInput!) {
-            updateProductCategory(where: { id: $id }, data: $data) {
-              id
-              title
-            }
-          }
-        `;
+     const updateCategoryMutation = `
+  mutation UpdateCategory($id: ID!, $data: ProductCategoryUpdateInput!) {
+    updateProductCategory(where: { id: $id }, data: $data) {
+      id
+      title
+    }
+  }
+`;
 
-        const updateRes = await fetch(graphqlUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query: updateCategoryMutation,
-            variables: {
-              id,
-              data: {
-                title,
-                slug,
-                description,
-                seoDescription,
-                imageUrl,
-                content,
-              },
-            },
-          }),
-        });
+const updateRes = await fetch(graphqlUrl, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    query: updateCategoryMutation,
+    variables: {
+      id,
+      data: {
+        title,
+        slug,
+        seoTitle,          // <--- اضافه شد
+        description,
+        seoDescription,
+        imageUrl,
+        content,
+      },
+    },
+  }),
+});
+
 
         const updateJson = await updateRes.json();
         if (updateJson.errors) {
@@ -276,32 +281,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       } else {
         // CREATE NEW CATEGORY (همان کد قبلی)
-        const categoryMutation = `
-          mutation CreateCategory($data: ProductCategoryCreateInput!) {
-            createProductCategory(data: $data) {
-              id
-              title
-            }
-          }
-        `;
+  const categoryMutation = `
+  mutation CreateCategory($data: ProductCategoryCreateInput!) {
+    createProductCategory(data: $data) {
+      id
+      title
+    }
+  }
+`;
 
-        const categoryRes = await fetch(graphqlUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query: categoryMutation,
-            variables: {
-              data: {
-                title,
-                slug,
-                description,
-                seoDescription,
-                imageUrl,
-                content,
-              },
-            },
-          }),
-        });
+const categoryRes = await fetch(graphqlUrl, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    query: categoryMutation,
+    variables: {
+      data: {
+        title,
+        slug,
+        seoTitle,           // <--- اضافه شد
+        description,
+        seoDescription,
+        imageUrl,
+        content,
+      },
+    },
+  }),
+});
+
 
         const { data, errors } = await categoryRes.json();
 

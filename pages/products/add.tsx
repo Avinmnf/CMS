@@ -210,23 +210,19 @@ export default function AddProduct() {
     setSelectedImages(selectedImgs);
     setIsModalOpen(true);
   }
-function handleConfirm(selected: SelectedImage[]) {
-  if (selectingGallery) {
-    const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
-    setGalleryUrls(uniqueUrls);
 
-    // ✅ Automatically set the first image as the main image if no main image is set
-    if (!imageUrl && uniqueUrls.length > 0) {
-      setImageUrl(uniqueUrls[0]);
+  // onConfirm handler for ImageSelector:
+  function handleConfirm(selected: SelectedImage[]) {
+    if (selectingGallery) {
+      // For gallery: update galleryUrls with selected urls
+      const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
+      setGalleryUrls(uniqueUrls);
+    } else {
+      // For main image: just pick first
+      if (selected.length > 0) setImageUrl(selected[0].url);
     }
-  } else {
-    if (selected.length > 0) {
-      setImageUrl(selected[0].url);
-    }
+    setIsModalOpen(false);
   }
-  setIsModalOpen(false);
-}
-
 
 
   async function submitProduct() {
@@ -364,15 +360,21 @@ function handleConfirm(selected: SelectedImage[]) {
             {/* Default Price and Stock */}
             {variants.length > 0 && (
               <div className="mt-6 flex items-center space-x-4">
-                <Input
-                  type="number"
-                  value={defaultVariantPrice}
-                  onChange={e =>
-                    setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))
-                  }
-                  placeholder="قیمت پایه"
-                  className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
-                />
+                {/* Default Price Input */}
+                  <Input
+                    type="number"
+                    value={defaultVariantPrice}
+                    onChange={e =>
+                      setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))
+                    }
+                    placeholder="قیمت پایه"
+                    className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
+                  />
+                  {/* نمایش قیمت به تومان */}
+                  {defaultVariantPrice !== '' && (
+                    <p className="mt-1 text-sm text-gray-600">قیمت: {defaultVariantPrice.toLocaleString()} تومان</p>
+                  )}
+
                 <Input
                   type="number"
                   value={defaultVariantStock}
@@ -455,7 +457,7 @@ function handleConfirm(selected: SelectedImage[]) {
             <div
 
               className={`w-full h-40 border-2 rounded-lg flex flex-col justify-center text-gray-500
-    ${galleryUrls.length > 0
+              ${galleryUrls.length > 0
                   ? 'border-gray-300'
                   : 'border-dashed border-gray-300 hover:bg-gray-50 cursor-pointer'
                 }`}
@@ -473,8 +475,8 @@ function handleConfirm(selected: SelectedImage[]) {
                       type="button"
                       onClick={() => setImageUrl(url)}
                       className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
-            ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
-          `}
+                      ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
+                    `}
                       aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
                     >
                       <img

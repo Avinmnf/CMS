@@ -18,6 +18,8 @@ type ProductInput = {
   title: string;
   slug?: string;
   description?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   status: 'draft' | 'published' | 'scheduled';
   categoryId: string;
   variants: VariantInput[];
@@ -41,6 +43,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       title,
       slug,
       description = '',
+      seoTitle = '',
+      seoDescription = '',
       status,
       categoryId,
       variants,
@@ -55,46 +59,51 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      const productMutation = method === 'POST'
-        ? {
-            query: `
-              mutation CreateProduct($data: ProductCreateInput!) {
-                createProduct(data: $data) { id title }
-              }
-            `,
-            variables: {
-              data: {
-                title,
-                slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
-                description,
-                status,
-                category: { connect: { id: categoryId } },
-                content,
-                imageUrl,
-                galleryUrls,
+      const productMutation =
+        method === 'POST'
+          ? {
+              query: `
+                mutation CreateProduct($data: ProductCreateInput!) {
+                  createProduct(data: $data) { id title }
+                }
+              `,
+              variables: {
+                data: {
+                  title,
+                  slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
+                  description,
+                  seoTitle,
+                  seoDescription,
+                  status,
+                  category: { connect: { id: categoryId } },
+                  content,
+                  imageUrl,
+                  galleryUrls,
+                },
               },
-            },
-          }
-        : {
-            query: `
-              mutation UpdateProduct($id: ID!, $data: ProductUpdateInput!) {
-                updateProduct(where: { id: $id }, data: $data) { id title }
-              }
-            `,
-            variables: {
-              id,
-              data: {
-                title,
-                slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
-                description,
-                status,
-                category: { connect: { id: categoryId } },
-                content,
-                imageUrl,
-                galleryUrls,
+            }
+          : {
+              query: `
+                mutation UpdateProduct($id: ID!, $data: ProductUpdateInput!) {
+                  updateProduct(where: { id: $id }, data: $data) { id title }
+                }
+              `,
+              variables: {
+                id,
+                data: {
+                  title,
+                  slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
+                  description,
+                  seoTitle,
+                  seoDescription,
+                  status,
+                  category: { connect: { id: categoryId } },
+                  content,
+                  imageUrl,
+                  galleryUrls,
+                },
               },
-            },
-          };
+            };
 
       const productRes = await fetch(graphqlUrl, {
         method: 'POST',
@@ -217,7 +226,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         success: true,
         message: `Product and variants ${method === 'POST' ? 'created' : 'updated'} successfully`,
       });
-
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       return res.status(500).json({ error: msg });
@@ -234,6 +242,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             title
             slug
             description
+            seoTitle
+            seoDescription
             status
             content
             imageUrl
@@ -280,15 +290,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const products = json.data.products.map((product: any) => ({
         ...product,
         variants: product.variants.map((variant: any) => {
-          const stock = variant.stockTransactions.reduce((sum: number, tx: any) => sum + tx.quantity, 0);
+          const stock = variant.stockTransactions.reduce(
+            (sum: number, tx: any) => sum + tx.quantity,
+            0
+          );
           const price =
-            variant.prices.filter((p: any) => p.priceType === 'regular').sort((a: any, b: any) => b.createdAt.localeCompare(a.createdAt))[0]?.amount || 0;
+            variant.prices
+              .filter((p: any) => p.priceType === 'regular')
+              .sort((a: any, b: any) => b.createdAt.localeCompare(a.createdAt))[0]?.amount || 0;
           return { ...variant, stock, price };
         }),
       }));
 
       return res.status(200).json({ products });
-
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       return res.status(500).json({ error: msg });
@@ -320,8 +334,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(500).json({ error: json.errors[0].message });
       }
 
-      return res.status(200).json({ success: true, message: `Product ${productId} deleted` });
-
+      return res
+        .status(200)
+        .json({ success: true, message: `Product ${productId} deleted` });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       return res.status(500).json({ error: msg });

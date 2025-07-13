@@ -328,30 +328,81 @@ const handleSubmit = async (e: React.FormEvent) => {
 
           {message && <p className="text-center text-red-600">{message}</p>}
         </div>
+<div className="w-full lg:w-1/3 bg-gray-50 p-4 rounded-xl border space-y-6">
+  {/* تصویر شاخص */}
 
-        <div className="w-full lg:w-1/3 bg-gray-50 p-4 rounded-xl border space-y-6">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">تصویر شاخص</h3>
-            {imageUrl ? <img src={imageUrl} className="rounded w-full" /> : <p>تصویر انتخاب نشده</p>}
-            <button type="button" onClick={() => {
-              setSelectingGallery(false);
-              setSelectedImages(imageUrl ? [{ id: imageUrl, url: imageUrl }] : []);
-              setIsModalOpen(true);
-            }} className="w-full bg-gray-200 mt-2 py-1 rounded">انتخاب تصویر شاخص</button>
-          </div>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-2">گالری تصاویر</h3>
-            <div className="grid grid-cols-3 gap-2">
-              {galleryUrls.map(url => <img key={url} src={url} className="rounded" />)}
-            </div>
-            <button type="button" onClick={() => {
-              setSelectingGallery(true);
-              setSelectedImages(galleryUrls.map(url => ({ id: url, url })));
-              setIsModalOpen(true);
-            }} className="w-full bg-gray-200 mt-2 py-1 rounded">انتخاب گالری</button>
-          </div>
-        </div>
+  {/* گالری تصاویر */}
+  <div className="border p-2 py-4 rounded-xl">
+    <h3 className="mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</h3>
+
+    <div
+      className={`w-full min-h-[160px] border-2 rounded-lg flex flex-col justify-center text-gray-500
+      ${galleryUrls.length > 0
+        ? 'border-gray-300'
+        : 'border-dashed border-gray-300 hover:bg-gray-50 cursor-pointer'
+      }`}
+    >
+      <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-2 rounded-lg">
+        {galleryUrls.length === 0 && (
+          <p className="text-gray-400 italic text-sm col-span-3 text-center">
+            تصویری در گالری موجود نیست.
+          </p>
+        )}
+        {galleryUrls.map((url) => {
+          const isSelected = url === imageUrl;
+          return (
+            <button
+              key={url}
+              type="button"
+              onClick={() => setImageUrl(url)}
+              className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
+              ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
+            `}
+              aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
+            >
+              <img
+                src={url}
+                alt="gallery"
+                className="w-full h-full object-cover"
+                draggable={false}
+              />
+              {isSelected && (
+                <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
+                  شاخص
+                </span>
+              )}
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setGalleryUrls((prev) => prev.filter(gUrl => gUrl !== url));
+                  if (imageUrl === url) setImageUrl(''); // Clear main image if removed
+                }}
+                className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                title="حذف تصویر"
+              >
+                &times;
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => {
+        setSelectingGallery(true);
+        setSelectedImages(galleryUrls.map(url => ({ id: url, url })));
+        setIsModalOpen(true);
+      }}
+      className="mt-3 bg-gray-200 text-sm px-4 py-2 rounded hover:bg-gray-300 w-full"
+    >
+      انتخاب گالری
+    </button>
+  </div>
+</div>
+
       </form>
      {isModalOpen && (
           <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4">
