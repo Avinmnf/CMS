@@ -509,7 +509,7 @@ export default function ProductsTable() {
                           <button
                             className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
                             onClick={() => {
-                              router.push(`/page-view?id=${product.id}&title=${encodeURIComponent(product.title)}`);
+router.push(`/page-view?id=${product.id}&title=${encodeURIComponent(product.title)}&type=product`)
                             }}
 
                           >

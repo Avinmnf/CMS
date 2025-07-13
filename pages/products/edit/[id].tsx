@@ -198,9 +198,9 @@ const handleSubmit = async (e: React.FormEvent) => {
     const result = await response.json();
 
     if (!response.ok) {
-      setMessage('خطا: ' + (result.error || 'نامشخص'));
+      setMessage('خطا: ' + (result.error || 'نا مشخص'));
     } else {
-      setMessage('✅ محصول با موفقیت به‌روزرسانی شد!');
+      setMessage('✅ محصول با موفقیت به‌ روز رسانی شد!');
       setTimeout(() => router.push('/products'), 1500);
     }
   } catch (error) {

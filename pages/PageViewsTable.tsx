@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ConfirmModal from '@/components/ui/ConfirmModal';
 
 type PageViewData = {
   [url: string]: {
@@ -11,6 +12,9 @@ export default function PageViewsTable() {
   const [data, setData] = useState<PageViewData>({});
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [urlToDelete, setUrlToDelete] = useState<string | null>(null);
+
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -21,6 +25,21 @@ export default function PageViewsTable() {
         setLoading(false);
       });
   }, []);
+
+  const confirmDelete = (url: string) => {
+    setUrlToDelete(url);
+    setIsModalOpen(true);
+  };
+
+  const deleteConfirmedUrl = () => {
+    if (urlToDelete) {
+      const newData = { ...data };
+      delete newData[urlToDelete];
+      setData(newData);
+    }
+    setIsModalOpen(false);
+    setUrlToDelete(null);
+  };
 
   const entries = Object.entries(data);
   const totalPages = Math.ceil(entries.length / itemsPerPage);
@@ -41,6 +60,7 @@ export default function PageViewsTable() {
               <th className="px-4 py-2 text-center">آدرس صفحه</th>
               <th className="px-4 py-2 text-center">عنوان</th>
               <th className="px-4 py-2 text-center">تعداد بازدید</th>
+              <th className="px-4 py-2 text-center">عملیات</th>
             </tr>
           </thead>
           <tbody>
@@ -49,13 +69,21 @@ export default function PageViewsTable() {
                 <td className="px-4 py-2 text-blue-600 break-words text-center">{url}</td>
                 <td className="px-4 py-2 border-r text-center">{info.title || '-'}</td>
                 <td className="px-4 py-2 border-r text-center">{info.count || 0}</td>
+                <td className="px-4 py-2 border-r text-center">
+                  <button
+                    onClick={() => confirmDelete(url)}
+                    className="text-red-600 hover:underline"
+                  >
+                    حذف
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* pagination controls */}
+      {/* pagination */}
       <div className="mt-4 flex justify-center items-center gap-2">
         <button
           disabled={currentPage === 1}
@@ -65,7 +93,7 @@ export default function PageViewsTable() {
           قبلی
         </button>
         <span className="px-2">
-          صفحه {currentPage} از {totalPages}
+          صفحه {currentPage} از {totalPages || 1}
         </span>
         <button
           disabled={currentPage === totalPages}
@@ -75,6 +103,17 @@ export default function PageViewsTable() {
           بعدی
         </button>
       </div>
+
+      {/* modal delete confirmation */}
+      <ConfirmModal
+        isOpen={isModalOpen}
+        message="آیا مطمئن هستید که می‌خواهید این صفحه را حذف کنید؟"
+        onConfirm={deleteConfirmedUrl}
+        onCancel={() => {
+          setIsModalOpen(false);
+          setUrlToDelete(null);
+        }}
+      />
     </div>
   );
 }
