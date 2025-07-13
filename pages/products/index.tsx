@@ -150,7 +150,7 @@ export default function ProductsTable() {
     });
     const min = Math.min(...prices);
     const max = Math.max(...prices);
-    return min === max ? `${min.toLocaleString()} تومان` : `${min.toLocaleString()} - ${max.toLocaleString()} تومان`;
+    return min === max ? `${min.toLocaleString('fa-IR')} تومان` : `${min.toLocaleString('fa-IR')} - ${max.toLocaleString('fa-IR')} تومان`;
   }
 
   function getTotalStock(variants: Variant[]) {
@@ -288,11 +288,10 @@ export default function ProductsTable() {
         {categories.map((cat) => (
           <button
             key={cat.id}
-            className={`px-4 py-2 rounded border text-sm transition ${
-              selectedCategoryId === cat.id
+            className={`px-4 py-2 rounded border text-sm transition ${selectedCategoryId === cat.id
                 ? 'bg-blue-600 text-white'
                 : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-            }`}
+              }`}
             onClick={() =>
               setSelectedCategoryId(selectedCategoryId === cat.id ? '' : cat.id)
             }
@@ -341,15 +340,16 @@ export default function ProductsTable() {
                   className="w-4 h-4 accent-blue-600"
                 />
               </TableCell >
+              <TableCell className="text-center py-3 border-x border-gray-300 ">تصویر</TableCell>
               <TableCell className="text-center py-3 border-r border-gray-300">عنوان / ترکیب</TableCell>
               <TableCell className="text-center py-3 border-r border-gray-300">قیمت</TableCell>
               <TableCell className="text-center py-3 border-r border-gray-300">موجودی</TableCell>
-              <TableCell className="text-center py-3 text-sm  border-r border-gray-300">تاریخ</TableCell>
+              <TableCell className="text-center py-3 border-r border-gray-300">تاریخ</TableCell>
               <TableCell className="text-center py-3 border-r border-gray-300 ">عملیات</TableCell>
             </TableRow>
           </TableHeader>
 
-         <TableBody>
+          <TableBody>
             {products
               .filter((p) => !selectedCategoryId || p.category?.id === selectedCategoryId)
               .filter((p) => {
@@ -379,145 +379,161 @@ export default function ProductsTable() {
               .flatMap((product) =>
                 selectedCategoryId
                   ? product.variants.map((variant) => {
-                      const edited = editedVariants[variant.id] || { price: 0, stock: 0 };
-                      return (
-                        <TableRow
-                          key={variant.id}
-                          className="hover:bg-gray-50 transition border-b border-gray-300"
-                        >
-                          <TableCell className="text-center py-4 border-r border-gray-300">-</TableCell>
-                          <TableCell className="text-center text-sm font-semibold text-gray-800 border-r border-gray-300">
-                            <div>{product.title}</div>
-                            <div className="text-xs text-gray-500 mt-1">
-                              {variant.attributeValues
-                                .map((v) => `${v.attribute.name}: ${v.value}`)
-                                .join(' / ')}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center border-r border-gray-300">
-                            <p className="text-sm mb-1">
-                              قیمت فعلی: {edited.price.toLocaleString()} تومان
-                            </p>
-                            <input
-                              type="number"
-                              min="0"
-                              className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
-                              placeholder="قیمت جدید"
-                              value={edited.newPrice ?? ''}
-                              onChange={(e) => {
-                                const value = Number(e.target.value);
-                                if (value >= 0) {
-                                  setEditedVariants((prev) => ({
-                                    ...prev,
-                                    [variant.id]: {
-                                      ...prev[variant.id],
-                                      newPrice: value,
-                                    },
-                                  }));
-                                }
-                              }}
-                              disabled={saving}
-                            />
-                          </TableCell>
-                          <TableCell className="text-center p-2 border-r border-gray-300">
-                            <p className="text-sm mb-1">موجودی فعلی: {edited.stock}</p>
-                            <input
-                              type="number"
-                              min="1"
-                              className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
-                              placeholder="مثلاً 5"
-                              value={edited.deltaStock ?? ''}
-                              onChange={(e) => {
-                                const value = Number(e.target.value);
-                                if (value >= 0) {
-                                  setEditedVariants((prev) => ({
-                                    ...prev,
-                                    [variant.id]: {
-                                      ...prev[variant.id],
-                                      deltaStock: value,
-                                    },
-                                  }));
-                                }
-                              }}
-                              disabled={saving}
-                            />
-                          </TableCell>
-                          <TableCell className="text-center text-sm text-gray-600 border-r border-gray-300">
-                            {product.createdAt
-                              ? new Date(product.createdAt).toLocaleDateString('fa-IR')
-                              : '-'}
-                          </TableCell>
-                          <TableCell className="text-center border-r border-gray-300">
-                            <button
-                              onClick={() => saveVariant(variant.id)}
-                              disabled={saving}
-                              className="bg-green-500 text-white text-sm px-3 py-1 rounded hover:bg-green-600 transition disabled:opacity-50"
-                            >
-                              ذخیره
-                            </button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  : [
-                      <TableRow key={product.id} className="hover:bg-gray-50 transition border-b border-gray-300">
-                        <TableCell className="text-center py-3 border-r border-gray-300">
+                    const edited = editedVariants[variant.id] || { price: 0, stock: 0 };
+                    return (
+                      <TableRow
+                        key={variant.id}
+                        className="hover:bg-gray-50 transition border-b border-gray-300"
+                      >
+                        <TableCell className="text-center py-4 border-r border-gray-300">-</TableCell>
+                        <TableCell className="text-center text-sm font-semibold text-gray-800 border-r border-gray-300">
+                          <div>{product.title}</div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            {variant.attributeValues
+                              .map((v) => `${v.attribute.name}: ${v.value}`)
+                              .join(' / ')}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center border-r border-gray-300">
+                          <p className="text-sm mb-1">
+                            قیمت فعلی: {edited.price.toLocaleString('fa-IR')} تومان
+                          </p>
                           <input
-                            type="checkbox"
-                            checked={selectedIds.has(product.id)}
-                            onChange={() => toggleSelectProduct(product.id)}
-                            className="w-4 h-4 accent-blue-600"
+                            type="number"
+                            min="0"
+                            className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
+                            placeholder="قیمت جدید"
+                            value={edited.newPrice ?? ''}
+                            onChange={(e) => {
+                              const value = Number(e.target.value);
+                              if (value >= 0) {
+                                setEditedVariants((prev) => ({
+                                  ...prev,
+                                  [variant.id]: {
+                                    ...prev[variant.id],
+                                    newPrice: value,
+                                  },
+                                }));
+                              }
+                            }}
+                            disabled={saving}
                           />
                         </TableCell>
-
-                        <TableCell className="text-center py-3 font-medium text-gray-800 border-r border-gray-300">
-                          {product.title}
+                        <TableCell className="text-center p-2 border-r border-gray-300">
+                          <p className="text-sm mb-1">موجودی فعلی: {edited.stock.toLocaleString('fa-IR')}</p>
+                          <input
+                            type="number"
+                            min="1"
+                            className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
+                            placeholder="مثلاً 5"
+                            value={edited.deltaStock ?? ''}
+                            onChange={(e) => {
+                              const value = Number(e.target.value);
+                              if (value >= 0) {
+                                setEditedVariants((prev) => ({
+                                  ...prev,
+                                  [variant.id]: {
+                                    ...prev[variant.id],
+                                    deltaStock: value,
+                                  },
+                                }));
+                              }
+                            }}
+                            disabled={saving}
+                          />
                         </TableCell>
-
-                        <TableCell className="text-center py-3 text-blue-700 font-semibold border-r border-gray-300">
-                          {getPriceRange(product.variants)}
-                        </TableCell>
-
-                        <TableCell className="text-center py-3 text-gray-700 border-r border-gray-300">
-                          {getTotalStock(product.variants).toLocaleString()}
-                        </TableCell>
-
-                        <TableCell className="text-center py-3 text-sm text-gray-500 border-r border-gray-300">
+                        <TableCell className="text-center text-sm text-gray-600 border-r border-gray-300">
                           {product.createdAt
                             ? new Date(product.createdAt).toLocaleDateString('fa-IR')
                             : '-'}
                         </TableCell>
-
-                        <TableCell className="text-center py-3 border-r border-gray-300">
-                          <div className="flex justify-center gap-2 text-sm font-medium">
-                            <button
-                              className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
-                              onClick={() => {
-                                router.push(`/page-view?id=${product.id}&title=${encodeURIComponent(product.title)}`);
-                              }}
-
-                            >
-                              <FaEye size={14} /> نمایش
-                            </button>
-                            <button
-                              className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition"
-                              onClick={() => router.push(`/products/edit/${product.id}`)}
-                            >
-                              <FaEdit size={14} /> ویرایش
-                            </button>
-                            <button
-                              className="flex items-center gap-1 text-red-600 hover:text-red-700 transition"
-                              onClick={() => {
-                                setDeleteId(product.id);
-                                setIsModalOpen(true);
-                              }}
-                            >
-                              <FaTrash size={14} /> حذف
-                            </button>
-                          </div>
+                        <TableCell className="text-center border-r border-gray-300">
+                          <button
+                            onClick={() => saveVariant(variant.id)}
+                            disabled={saving}
+                            className="bg-green-500 text-white text-sm px-3 py-1 rounded hover:bg-green-600 transition disabled:opacity-50"
+                          >
+                            ذخیره
+                          </button>
                         </TableCell>
-                      </TableRow>,
-                    ]
+                      </TableRow>
+                    );
+                  })
+                  : [
+                    <TableRow key={product.id} className="hover:bg-gray-50 transition border-b border-gray-300">
+                      <TableCell className="text-center py-3 border-r border-gray-300">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(product.id)}
+                          onChange={() => toggleSelectProduct(product.id)}
+                          className="w-4 h-4 accent-blue-600"
+                        />
+                      </TableCell>
+                      <TableCell className="text-center px-6 py-4 align-middle border-x border-gray-300">
+                        {/* تصویر */}
+                        {product.imageUrl ? (
+                          <img
+                            src={normalizeImageUrl(product.imageUrl ?? undefined)}
+                            alt={product.title}
+                            width={40}
+                            height={40}
+                            className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
+                            onError={(e) => {
+                              e.currentTarget.src = '/noimage.jpg';
+                            }}
+                          />
+                        ) : (
+                          <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center py-3 font-medium text-gray-800 border-r border-gray-300">
+                        {product.title}
+                      </TableCell>
+
+                      <TableCell className="text-center py-3 text-blue-700 font-semibold border-r border-gray-300">
+                        {getPriceRange(product.variants).toLocaleString()}
+                      </TableCell>
+
+                      <TableCell className="text-center py-3 text-gray-700 border-r border-gray-300">
+                        {getTotalStock(product.variants).toLocaleString('fa-IR')}
+                      </TableCell>
+
+                      <TableCell className="text-center py-3 text-sm text-gray-500 border-r border-gray-300">
+                        {product.createdAt
+                          ? new Date(product.createdAt).toLocaleDateString('fa-IR')
+                          : '-'}
+                      </TableCell>
+
+                      <TableCell className="text-center py-3 border-r border-gray-300">
+                        <div className="flex justify-center gap-2 text-sm font-medium">
+                          <button
+                            className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
+                            onClick={() => {
+                              router.push(`/page-view?id=${product.id}&title=${encodeURIComponent(product.title)}`);
+                            }}
+
+                          >
+                            <FaEye size={14} /> نمایش
+                          </button>
+                          <button
+                            className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition"
+                            onClick={() => router.push(`/products/edit/${product.id}`)}
+                          >
+                            <FaEdit size={14} /> ویرایش
+                          </button>
+                          <button
+                            className="flex items-center gap-1 text-red-600 hover:text-red-700 transition"
+                            onClick={() => {
+                              setDeleteId(product.id);
+                              setIsModalOpen(true);
+                            }}
+                          >
+                            <FaTrash size={14} /> حذف
+                          </button>
+                        </div>
+                      </TableCell>
+                    </TableRow>,
+                  ]
               )}
           </TableBody>
 

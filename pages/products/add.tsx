@@ -210,19 +210,23 @@ export default function AddProduct() {
     setSelectedImages(selectedImgs);
     setIsModalOpen(true);
   }
+function handleConfirm(selected: SelectedImage[]) {
+  if (selectingGallery) {
+    const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
+    setGalleryUrls(uniqueUrls);
 
-  // onConfirm handler for ImageSelector:
-  function handleConfirm(selected: SelectedImage[]) {
-    if (selectingGallery) {
-      // For gallery: update galleryUrls with selected urls
-      const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
-      setGalleryUrls(uniqueUrls);
-    } else {
-      // For main image: just pick first
-      if (selected.length > 0) setImageUrl(selected[0].url);
+    // ✅ Automatically set the first image as the main image if no main image is set
+    if (!imageUrl && uniqueUrls.length > 0) {
+      setImageUrl(uniqueUrls[0]);
     }
-    setIsModalOpen(false);
+  } else {
+    if (selected.length > 0) {
+      setImageUrl(selected[0].url);
+    }
   }
+  setIsModalOpen(false);
+}
+
 
 
   async function submitProduct() {
