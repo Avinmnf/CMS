@@ -219,6 +219,16 @@ export default function ProductsTable() {
       <div className="mb-8 flex justify-between items-center">
         <h1 className="text-3xl font-bold text-gray-900">دسته بندی محصولات</h1>
         <div className="flex gap-4 items-center">
+             {/* دکمه حذف گروهی */}
+          {selectedIds.size > 0 && (
+            <button
+              onClick={() => setIsBulkDeleteModalOpen(true)}
+              className="flex items-center gap-2 bg-red-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300"
+              title="حذف دسته‌بندی‌های انتخاب شده"
+            >
+              <FaTrash /> حذف انتخابی ({selectedIds.size})
+            </button>
+          )}
           {/* جعبه جستجو بدون آیکون */}
           <input
             type="text"
@@ -237,16 +247,7 @@ export default function ProductsTable() {
             <FaPlus /> افزودن دسته بندی
           </button>
 
-          {/* دکمه حذف گروهی */}
-          {selectedIds.size > 0 && (
-            <button
-              onClick={() => setIsBulkDeleteModalOpen(true)}
-              className="flex items-center gap-2 bg-red-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300"
-              title="حذف دسته‌بندی‌های انتخاب شده"
-            >
-              <FaTrash /> حذف انتخابی ({selectedIds.size})
-            </button>
-          )}
+       
         </div>
       </div>
 

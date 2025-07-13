@@ -304,14 +304,16 @@ export default function ProductsTable() {
       <div className="mb-8 flex justify-between items-center flex-wrap gap-3">
         <h1 className="text-3xl font-bold text-gray-900">لیست محصولات</h1>
         <div className="flex items-center gap-3">
-          {selectedIds.size > 0 && (
-            <button
-              onClick={() => setIsBulkDeleteModalOpen(true)}
-              className="bg-red-600 text-white px-5 py-2 rounded shadow hover:bg-red-700 flex gap-2 items-center"
-            >
-              <FaTrash /> حذف انتخابی
-            </button>
-          )}
+           {/* دکمه حذف گروهی */}
+                 {selectedIds.size > 0 && (
+                   <button
+                     onClick={() => setIsBulkDeleteModalOpen(true)}
+                     className="flex items-center gap-2 bg-red-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300"
+                     title="حذف دسته‌بندی‌های انتخاب شده"
+                   >
+                     <FaTrash /> حذف انتخابی ({selectedIds.size})
+                   </button>
+                 )}
           <input
             type="text"
             placeholder="جستجوی محصول..."
