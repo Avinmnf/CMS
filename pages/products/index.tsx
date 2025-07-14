@@ -64,6 +64,7 @@ type Product = {
     status?: 'published' | 'draft' | 'scheduled'; // اضافه شد
 };
 
+
 export default function ProductsTable() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -147,7 +148,6 @@ function getPriceRange(variants: Variant[]) {
 
   variants.forEach((variant) => {
     const regularPrices = variant.prices?.filter(p => p.priceType === 'regular') || [];
-
     const latestPrice = regularPrices
       .sort((a, b) => new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime())[0];
 
@@ -158,17 +158,16 @@ function getPriceRange(variants: Variant[]) {
 
   if (!prices.length) return '-';
 
-  // ✅ مرتب‌سازی صعودی (از کم به زیاد)
-  prices.sort((b, a) => b - a);
+  // مرتب‌سازی صعودی (از کم به زیاد)
+  prices.sort((a, b) => a - b);
 
-  const max = prices[0];
-  const min = prices[prices.length - 1];
+  const min = prices[0];
+  const max = prices[prices.length - 1];
 
   return min === max
     ? `${min.toLocaleString('fa-IR')} تومان`
     : `${min.toLocaleString('fa-IR')} - ${max.toLocaleString('fa-IR')} تومان`;
 }
-
 
 
   function getTotalStock(variants: Variant[]) {
