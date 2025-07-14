@@ -140,19 +140,36 @@ export default function ProductsTable() {
     const cleaned = url.replace(/^\/+/, '');
     return cleaned.startsWith('uploads/') ? `/${cleaned}` : `/uploads/${cleaned}`;
   }
+function getPriceRange(variants: Variant[]) {
+  if (!variants.length) return '-';
 
-  function getPriceRange(variants: Variant[]) {
-    if (!variants.length) return '-';
-    const prices = variants.map((v) => {
-      const latestPriceRecord = v.prices
-        ?.filter((pr) => pr.priceType === 'regular')
-        .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())[0];
-      return latestPriceRecord?.amount ?? 0;
-    });
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
-    return min === max ? `${min.toLocaleString('fa-IR')} تومان` : `${min.toLocaleString('fa-IR')} - ${max.toLocaleString('fa-IR')} تومان`;
-  }
+  const prices: number[] = [];
+
+  variants.forEach((variant) => {
+    const regularPrices = variant.prices?.filter(p => p.priceType === 'regular') || [];
+
+    const latestPrice = regularPrices
+      .sort((a, b) => new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime())[0];
+
+    if (latestPrice && typeof latestPrice.amount === 'number') {
+      prices.push(latestPrice.amount);
+    }
+  });
+
+  if (!prices.length) return '-';
+
+  // ✅ مرتب‌سازی صعودی (از کم به زیاد)
+  prices.sort((b, a) => b - a);
+
+  const max = prices[0];
+  const min = prices[prices.length - 1];
+
+  return min === max
+    ? `${min.toLocaleString('fa-IR')} تومان`
+    : `${min.toLocaleString('fa-IR')} - ${max.toLocaleString('fa-IR')} تومان`;
+}
+
+
 
   function getTotalStock(variants: Variant[]) {
     return variants.reduce((acc, v) => acc + (v.stock ?? 0), 0);
