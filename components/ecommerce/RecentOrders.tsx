@@ -13,12 +13,18 @@ type Variant = {
   price?: number;
 };
 
+type Category = {
+  id: string;
+  title: string;
+};
+
 type Product = {
   id: string;
   title: string;
   variants: Variant[];
   imageUrl?: string;
   status?: "Delivered" | "Pending" | "Canceled";
+  category?: Category;
 };
 
 export default function RecentOrders() {
@@ -58,7 +64,7 @@ export default function RecentOrders() {
       <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            سفارشات اخیر ({products.length} محصول)
+            محصولات اخیر ({products.length} محصول)
           </h3>
         </div>
       </div>
@@ -70,50 +76,75 @@ export default function RecentOrders() {
           <Table className="min-w-full border border-gray-200 dark:border-gray-800">
             <TableHeader className="border-b border-gray-200 dark:border-gray-800">
               <TableRow className="divide-x divide-gray-200 dark:divide-gray-800">
-                <TableCell isHeader className="py-3  text-center text-sm text-gray-500 border border-gray-200 dark:border-gray-800">
+                <TableCell
+                  isHeader
+                  className="py-3 text-center text-sm text-gray-500 border border-gray-200 dark:border-gray-800"
+                >
                   محصول
                 </TableCell>
-                <TableCell isHeader className="py-3 text-center text-sm text-gray-500 border border-gray-200 dark:border-gray-800">
+                <TableCell
+                  isHeader
+                  className="py-3 text-center text-sm text-gray-500 border border-gray-200 dark:border-gray-800"
+                >
+                  دسته‌بندی
+                </TableCell>
+                <TableCell
+                  isHeader
+                  className="py-3 text-center text-sm text-gray-500 border border-gray-200 dark:border-gray-800"
+                >
                   تنوع
                 </TableCell>
-                <TableCell isHeader className="py-3 text-center text-sm text-gray-500 border border-gray-200 dark:border-gray-800">
+                <TableCell
+                  isHeader
+                  className="py-3 text-center text-sm text-gray-500 border border-gray-200 dark:border-gray-800"
+                >
                   قیمت
                 </TableCell>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">
-              {products.slice(0, 5).map((product) => (
-                <TableRow key={product.id} className="divide-x divide-gray-200 dark:divide-gray-800">
-                  <TableCell className="py-3 border border-gray-200 dark:border-gray-800">
-                    <div className="flex items-center gap-3">
-                      <div className="h-[50px] w-[50px] overflow-hidden rounded-md">
-                        <Image
-                          width={50}
-                          height={50}
-                          src={product.imageUrl ?? "/noimage.jpg"}
-                          alt={product.title}
-                          className="object-cover h-[50px] w-[50px]"
-                          onError={(e) => {
-                            e.currentTarget.src = "/noimage.jpg";
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-800 text-sm dark:text-white/90">
-                          {product.title}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 text-gray-500 text-sm text-center dark:text-gray-400 border border-gray-200 dark:border-gray-800">
-                    {product.variants.length} تنوع
-                  </TableCell>
-                  <TableCell className="py-3 text-gray-700 text-sm text-center dark:text-gray-300 border border-gray-200 dark:border-gray-800">
-                    {getPriceRange(product.variants)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
+      <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">
+  {products.slice().reverse().map((product) => (
+    <TableRow
+      key={product.id}
+      className="divide-x divide-gray-200 dark:divide-gray-800"
+    >
+      <TableCell className="py-3 border border-gray-200 dark:border-gray-800">
+        <div className="flex items-center gap-3">
+          <div className="h-[50px] w-[50px] overflow-hidden rounded-md">
+            <Image
+              width={50}
+              height={50}
+              src={product.imageUrl ?? "/noimage.jpg"}
+              alt={product.title}
+              className="object-cover h-[50px] w-[50px]"
+              onError={(e) => {
+                e.currentTarget.src = "/noimage.jpg";
+              }}
+            />
+          </div>
+          <div>
+            <p className="font-medium text-gray-800 text-sm dark:text-white/90">
+              {product.title}
+            </p>
+          </div>
+        </div>
+      </TableCell>
+
+      <TableCell className="py-3 text-gray-500 text-sm text-center dark:text-gray-400 border border-gray-200 dark:border-gray-800">
+        {product.category?.title ?? "-"}
+      </TableCell>
+
+      <TableCell className="py-3 text-gray-500 text-sm text-center dark:text-gray-400 border border-gray-200 dark:border-gray-800">
+        {product.variants.length} تنوع
+      </TableCell>
+
+      <TableCell className="py-3 text-gray-700 text-sm text-center dark:text-gray-300 border border-gray-200 dark:border-gray-800">
+        {getPriceRange(product.variants)}
+      </TableCell>
+    </TableRow>
+  ))}
+</TableBody>
+
           </Table>
         </div>
       )}

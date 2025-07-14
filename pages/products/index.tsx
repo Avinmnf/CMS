@@ -61,6 +61,7 @@ type Product = {
   createdAt?: string;
   category: Category;
   variants: Variant[];
+    status?: 'published' | 'draft' | 'scheduled'; // اضافه شد
 };
 
 export default function ProductsTable() {
@@ -348,6 +349,8 @@ export default function ProductsTable() {
               <TableCell className="text-center py-3 border-r border-gray-300">موجودی</TableCell>
               <TableCell className="text-center py-3 border-r border-gray-300">تاریخ</TableCell>
               <TableCell className="text-center py-3 border-r border-gray-300 ">عملیات</TableCell>
+              <TableCell className="text-center py-3 border-r border-gray-300 ">وضعیت</TableCell>
+
             </TableRow>
           </TableHeader>
 
@@ -462,79 +465,106 @@ export default function ProductsTable() {
                     );
                   })
                   : [
-                    <TableRow key={product.id} className="hover:bg-gray-50 transition border-b border-gray-300">
-                      <TableCell className="text-center py-3 border-r border-gray-300">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(product.id)}
-                          onChange={() => toggleSelectProduct(product.id)}
-                          className="w-4 h-4 accent-blue-600"
-                        />
-                      </TableCell>
-                      <TableCell className="text-center px-6 py-4 align-middle border-x border-gray-300">
-                        {/* تصویر */}
-                        {product.imageUrl ? (
-                          <img
-                            src={normalizeImageUrl(product.imageUrl ?? undefined)}
-                            alt={product.title}
-                            width={40}
-                            height={40}
-                            className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
-                            onError={(e) => {
-                              e.currentTarget.src = '/noimage.jpg';
-                            }}
-                          />
-                        ) : (
-                          <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
-                        )}
-                      </TableCell>
-                      <TableCell className="text-center py-3 font-medium text-gray-800 border-r border-gray-300">
-                        {product.title}
-                      </TableCell>
+                <TableRow key={product.id} className="hover:bg-gray-50 transition border-b border-gray-300">
+  <TableCell className="text-center py-3 border-r border-gray-300">
+    <input
+      type="checkbox"
+      checked={selectedIds.has(product.id)}
+      onChange={() => toggleSelectProduct(product.id)}
+      className="w-4 h-4 accent-blue-600"
+    />
+  </TableCell>
+  <TableCell className="text-center px-6 py-4 align-middle border-x border-gray-300">
+    {/* تصویر */}
+    {product.imageUrl ? (
+      <img
+        src={normalizeImageUrl(product.imageUrl ?? undefined)}
+        alt={product.title}
+        width={40}
+        height={40}
+        className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
+        onError={(e) => {
+          e.currentTarget.src = '/noimage.jpg';
+        }}
+      />
+    ) : (
+      <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
+    )}
+  </TableCell>
+  <TableCell className="text-center py-3 font-medium text-gray-800 border-r border-gray-300">
+    {product.title}
+  </TableCell>
 
-                      <TableCell className="text-center py-3 text-blue-700 font-semibold border-r border-gray-300">
-                        {getPriceRange(product.variants).toLocaleString()}
-                      </TableCell>
+  <TableCell className="text-center py-3 text-blue-700 font-semibold border-r border-gray-300">
+    {getPriceRange(product.variants).toLocaleString()}
+  </TableCell>
 
-                      <TableCell className="text-center py-3 text-gray-700 border-r border-gray-300">
-                        {getTotalStock(product.variants).toLocaleString('fa-IR')}
-                      </TableCell>
+  <TableCell className="text-center py-3 text-gray-700 border-r border-gray-300">
+    {getTotalStock(product.variants).toLocaleString('fa-IR')}
+  </TableCell>
 
-                      <TableCell className="text-center py-3 text-sm text-gray-500 border-r border-gray-300">
-                        {product.createdAt
-                          ? new Date(product.createdAt).toLocaleDateString('fa-IR')
-                          : '-'}
-                      </TableCell>
+  <TableCell className="text-center py-3 text-sm text-gray-500 border-r border-gray-300">
+    {product.createdAt
+      ? new Date(product.createdAt).toLocaleDateString('fa-IR')
+      : '-'}
+  </TableCell>
 
-                      <TableCell className="text-center py-3 border-r border-gray-300">
-                        <div className="flex justify-center gap-2 text-sm font-medium">
-                          <button
-                            className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
-                            onClick={() => {
-router.push(`/page-view?id=${product.id}&title=${encodeURIComponent(product.title)}&type=product`)
-                            }}
+  <TableCell className="text-center py-3 border-r border-gray-300">
+    <div className="flex justify-center gap-2 text-sm font-medium">
+      <button
+        className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
+        onClick={() => {
+          router.push(
+            `/page-view?id=${product.id}&title=${encodeURIComponent(
+              product.title
+            )}&type=product`
+          );
+        }}
+      >
+        <FaEye size={14} /> نمایش
+      </button>
+      <button
+        className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition"
+        onClick={() => router.push(`/products/edit/${product.id}`)}
+      >
+        <FaEdit size={14} /> ویرایش
+      </button>
+      <button
+        className="flex items-center gap-1 text-red-600 hover:text-red-700 transition"
+        onClick={() => {
+          setDeleteId(product.id);
+          setIsModalOpen(true);
+        }}
+      >
+        <FaTrash size={14} /> حذف
+      </button>
+    </div>
+  </TableCell>
 
-                          >
-                            <FaEye size={14} /> نمایش
-                          </button>
-                          <button
-                            className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition"
-                            onClick={() => router.push(`/products/edit/${product.id}`)}
-                          >
-                            <FaEdit size={14} /> ویرایش
-                          </button>
-                          <button
-                            className="flex items-center gap-1 text-red-600 hover:text-red-700 transition"
-                            onClick={() => {
-                              setDeleteId(product.id);
-                              setIsModalOpen(true);
-                            }}
-                          >
-                            <FaTrash size={14} /> حذف
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>,
+  {/* ✅ وضعیت */}
+  <TableCell
+    className={`text-sm text-center ${
+      product.status === 'published'
+        ? 'bg-green-50 text-green-950'
+        : product.status === 'draft'
+        ? 'bg-orange-100 text-yellow-800'
+        : product.status === 'scheduled'
+        ? 'bg-blue-100 text-blue-800'
+        : 'bg-gray-100 text-gray-600'
+    }`}
+  >
+    <span>
+      {product.status === 'published'
+        ? 'منتشر شده'
+        : product.status === 'draft'
+        ? 'پیش‌نویس'
+        : product.status === 'scheduled'
+        ? 'زمان‌بندی شده'
+        : 'نامشخص'}
+    </span>
+  </TableCell>
+</TableRow>
+
                   ]
               )}
           </TableBody>

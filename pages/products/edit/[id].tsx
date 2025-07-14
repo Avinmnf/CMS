@@ -4,7 +4,10 @@ import AdminLayout from '@/layout/AdminLayout';
 import TiptapEditor from '@/components/form/editor';
 import Label from '@/components/form/Label';
 import ImageSelector from '@/components/uppy/imageselector';
-
+import { Calendar } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
+import TimePicker from "react-multi-date-picker/plugins/time_picker";
 type Variant = {
   attributeValueIds: string[];
   price: number;
@@ -49,6 +52,11 @@ export default function EditProductPage() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
+    // calender
+    const [publishDate, setPublishDate] = useState<Date | null>(null);
+    const [showCalendar, setShowCalendar] = useState(false);
+    const [tempDate, setTempDate] = useState<Date | null>(null);
+  
   const selectedCategory = categories.find(cat => cat.id === selectedCategoryId);
 
   useEffect(() => {
@@ -56,7 +64,7 @@ export default function EditProductPage() {
       .then(res => res.json())
       .then(data => setCategories(data.categories ?? []));
   }, []);
- 
+
   useEffect(() => {
     fetch('/api/folders')
       .then(res => res.json())
@@ -65,7 +73,6 @@ export default function EditProductPage() {
         setSelectedFolder(data.folders?.[0] ?? '');
       });
   }, []);
-
 
   useEffect(() => {
     if (!productId) return;
@@ -123,14 +130,23 @@ export default function EditProductPage() {
     }
 
     const combos = cartesian(activeValues);
+
+    const variantMap = new Map<string, Variant>();
+    variants.forEach(v => {
+      const key = [...v.attributeValueIds].sort().join(',');
+      variantMap.set(key, v);
+    });
+
     const newVariants: Variant[] = combos.map(combo => {
-      const existing = variants.find(v => v.attributeValueIds.join(',') === combo.join(','));
+      const key = [...combo].sort().join(',');
+      const existing = variantMap.get(key);
       return {
         attributeValueIds: combo,
-        price: existing?.price || 0,
-        stock: existing?.stock || 0,
+        price: existing?.price ?? 0,
+        stock: existing?.stock ?? 0,
       };
     });
+
     setVariants(newVariants);
   }, [selectedAttrValues, selectedCategoryId]);
 
@@ -147,6 +163,19 @@ export default function EditProductPage() {
       return { ...prev, [attrId]: newSet };
     });
   }
+    const isPastDate = (date: Date) => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // Compare only dates, not times
+    return date < now;
+  };
+
+  const handleConfirmDate = () => {
+    if (tempDate && !isPastDate(tempDate)) {
+      setPublishDate(tempDate);
+      setStatus('scheduled');
+    }
+    setShowCalendar(false);
+  };
 
   function updateVariantField(index: number, field: 'price' | 'stock', value: string) {
     setVariants(prev => {
@@ -155,62 +184,60 @@ export default function EditProductPage() {
       return updated;
     });
   }
-    function handleConfirm(selected: SelectedImage[]) {
+
+  function handleConfirm(selected: SelectedImage[]) {
     if (selectingGallery) {
-      // For gallery: update galleryUrls with selected urls
       const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
       setGalleryUrls(uniqueUrls);
     } else {
-      // For main image: just pick first
       if (selected.length > 0) setImageUrl(selected[0].url);
     }
     setIsModalOpen(false);
   }
 
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
-  setMessage('');
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
 
-  try {
-    const response = await fetch('/api/product-test/products', {
-      method: 'PUT', // ← ویرایش با PUT
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        data: {
-          id: productId,
-          title,
-          slug,
-          description,
-          content,
-          seoTitle,
-          seoDescription,
-          status,
-          categoryId: selectedCategoryId,
-          imageUrl,
-          galleryUrls,
-          variants,
-          initialStocks: variants.map(v => v.stock), // ← ارسال موجودی اولیه
-        },
-      }),
-    });
+    try {
+      const response = await fetch('/api/product-test/products', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          data: {
+            id: productId,
+            title,
+            slug,
+            description,
+            content,
+            seoTitle,
+            seoDescription,
+            status,
+            categoryId: selectedCategoryId,
+            imageUrl,
+            galleryUrls,
+            variants,
+            initialStocks: variants.map(v => v.stock),
+          },
+        }),
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (!response.ok) {
-      setMessage('خطا: ' + (result.error || 'نا مشخص'));
-    } else {
-      setMessage('✅ محصول با موفقیت به‌ روز رسانی شد!');
-      setTimeout(() => router.push('/products'), 1500);
+      if (!response.ok) {
+        setMessage('خطا: ' + (result.error || 'نا مشخص'));
+      } else {
+        setMessage('✅ محصول با موفقیت به‌ روز رسانی شد!');
+        setTimeout(() => router.push('/products'), 1500);
+      }
+    } catch (error) {
+      setMessage('❌ خطا در ارتباط با سرور');
+      console.error(error);
+    } finally {
+      setLoading(false);
     }
-  } catch (error) {
-    setMessage('❌ خطا در ارتباط با سرور');
-    console.error(error);
-  } finally {
-    setLoading(false);
-  }
-};
-
+  };
 
   return (
     <AdminLayout>
@@ -328,80 +355,143 @@ const handleSubmit = async (e: React.FormEvent) => {
 
           {message && <p className="text-center text-red-600">{message}</p>}
         </div>
-<div className="w-full lg:w-1/3 bg-gray-50 p-4 rounded-xl border space-y-6">
-  {/* تصویر شاخص */}
+      <div className="w-full lg:w-1/3 space-y-6">
+        {/* گالری تصاویر */}
+        <div className="bg-white p-4 rounded-xl border">
+          <h3 className="text-lg font-semibold mb-2">گالری تصاویر</h3>
+        <div
+                className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 rounded-lg">
+                {galleryUrls.length === 0 && (
+                  <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
+                )}
+                {galleryUrls.map((url) => {
+                  const isSelected = url === imageUrl;
+                  return (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setImageUrl(url)}
+                      className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
+                      ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
+                    `}
+                      aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
+                    >
+                      <img
+                        src={url}
+                        alt="gallery"
+                        className="w-full h-full object-cover"
+                        draggable={false}
+                      />
+                      {isSelected && (
+                        <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
+                          شاخص
+                        </span>
+                      )}
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setGalleryUrls((prev) => prev.filter(gUrl => gUrl !== url));
+                          if (imageUrl === url) setImageUrl(''); // Clear main image if removed
+                        }}
+                        className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                        title="حذف تصویر"
+                      >
+                        &times;
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
+          <button
+            type="button"
+            onClick={() => {
+              setSelectingGallery(true);
+              setSelectedImages(galleryUrls.map(url => ({ id: url, url })));
+              setIsModalOpen(true);
+            }}
+            className="mt-3 bg-gray-200 px-3 py-2 rounded w-full hover:bg-gray-300 text-sm"
+          >
+            انتخاب تصاویر گالری
+          </button>
+        </div>
 
-  {/* گالری تصاویر */}
-  <div className="border p-2 py-4 rounded-xl">
-    <h3 className="mb-2 text-lg font-semibold text-gray-700">گالری تصاویر</h3>
-
-    <div
-      className={`w-full min-h-[160px] border-2 rounded-lg flex flex-col justify-center text-gray-500
-      ${galleryUrls.length > 0
-        ? 'border-gray-300'
-        : 'border-dashed border-gray-300 hover:bg-gray-50 cursor-pointer'
-      }`}
-    >
-      <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-2 rounded-lg">
-        {galleryUrls.length === 0 && (
-          <p className="text-gray-400 italic text-sm col-span-3 text-center">
-            تصویری در گالری موجود نیست.
-          </p>
-        )}
-        {galleryUrls.map((url) => {
-          const isSelected = url === imageUrl;
-          return (
+        {/* زمان انتشار */}
+        <div className="bg-white p-4 rounded-xl border space-y-3">
+          <label className="block font-semibold">زمان انتشار</label>
+          <div className="relative">
             <button
-              key={url}
               type="button"
-              onClick={() => setImageUrl(url)}
-              className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
-              ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
-            `}
-              aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
+              onClick={() => setShowCalendar(!showCalendar)}
+              className="w-full p-2 border rounded text-right"
             >
-              <img
-                src={url}
-                alt="gallery"
-                className="w-full h-full object-cover"
-                draggable={false}
-              />
-              {isSelected && (
-                <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
-                  شاخص
-                </span>
-              )}
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setGalleryUrls((prev) => prev.filter(gUrl => gUrl !== url));
-                  if (imageUrl === url) setImageUrl(''); // Clear main image if removed
-                }}
-                className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                title="حذف تصویر"
-              >
-                &times;
-              </span>
+              {publishDate ? new Date(publishDate).toLocaleString('fa-IR') : 'انتخاب تاریخ انتشار'}
             </button>
-          );
-        })}
-      </div>
-    </div>
 
-    <button
-      type="button"
-      onClick={() => {
-        setSelectingGallery(true);
-        setSelectedImages(galleryUrls.map(url => ({ id: url, url })));
-        setIsModalOpen(true);
-      }}
-      className="mt-3 bg-gray-200 text-sm px-4 py-2 rounded hover:bg-gray-300 w-full"
-    >
-      انتخاب گالری
-    </button>
-  </div>
-</div>
+            {showCalendar && (
+              <div className="absolute z-20 bg-white border mt-1 rounded shadow">
+                <Calendar
+                  value={tempDate}
+                onChange={(date: any) => setTempDate(date ? date.toDate() : null)}
+
+                  calendar={persian}
+                  locale={persian_fa}
+                  plugins={[<TimePicker position="bottom" />]}
+                  minDate={new Date()}
+                />
+                <div className="flex divide-x border-t">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPublishDate(null);
+                      setStatus('draft');
+                      setShowCalendar(false);
+                    }}
+                    className="w-1/2 text-red-600 py-1 text-sm"
+                  >
+                    حذف زمان‌ بندی
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmDate}
+                    className="w-1/2 text-green-600 py-1 text-sm"
+                  >
+                    تایید
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-4 mt-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="status"
+                checked={status === 'draft'}
+                onChange={() => {
+                  setStatus('draft');
+                  setPublishDate(null);
+                }}
+              />
+              پیش‌نویس
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="status"
+                checked={status === 'published'}
+                onChange={() => {
+                  setStatus('published');
+                  setPublishDate(null);
+                }}
+              />
+              منتشرشده
+            </label>
+          </div>
+        </div>
+      </div>
+
 
       </form>
      {isModalOpen && (
@@ -431,6 +521,7 @@ const handleSubmit = async (e: React.FormEvent) => {
               </div>
             </div>
           </div>
+          
         )}
     </AdminLayout>
   );
