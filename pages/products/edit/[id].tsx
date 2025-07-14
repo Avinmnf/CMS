@@ -51,6 +51,7 @@ export default function EditProductPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+const [initialVariants, setInitialVariants] = useState<Variant[]>([]);
 
     // calender
     const [publishDate, setPublishDate] = useState<Date | null>(null);
@@ -113,42 +114,44 @@ export default function EditProductPage() {
         stock: variant.stock,
       }));
       setVariants(restoredVariants);
+      setInitialVariants(restoredVariants); 
     }
 
     fetchProduct();
   }, [productId]);
 
-  useEffect(() => {
-    if (!selectedCategoryId) return setVariants([]);
+ useEffect(() => {
+  if (!selectedCategoryId) return setVariants([]);
 
-    const attrValuesArrays = Object.values(selectedAttrValues).map(set => Array.from(set));
-    const activeValues = attrValuesArrays.filter(arr => arr.length > 0);
+  const attrValuesArrays = Object.values(selectedAttrValues).map(set => Array.from(set));
+  const activeValues = attrValuesArrays.filter(arr => arr.length > 0);
 
-    if (activeValues.length === 0) {
-      setVariants([]);
-      return;
-    }
+  if (activeValues.length === 0) {
+    setVariants([]);
+    return;
+  }
 
-    const combos = cartesian(activeValues);
+  const combos = cartesian(activeValues);
 
-    const variantMap = new Map<string, Variant>();
-    variants.forEach(v => {
-      const key = [...v.attributeValueIds].sort().join(',');
-      variantMap.set(key, v);
-    });
+  const variantMap = new Map<string, Variant>();
+  initialVariants.forEach(v => {
+    const key = [...v.attributeValueIds].sort().join(',');
+    variantMap.set(key, v);
+  });
 
-    const newVariants: Variant[] = combos.map(combo => {
-      const key = [...combo].sort().join(',');
-      const existing = variantMap.get(key);
-      return {
-        attributeValueIds: combo,
-        price: existing?.price ?? 0,
-        stock: existing?.stock ?? 0,
-      };
-    });
+  const newVariants: Variant[] = combos.map(combo => {
+    const key = [...combo].sort().join(',');
+    const existing = variantMap.get(key);
+    return {
+      attributeValueIds: combo,
+      price: existing?.price ?? 0,
+      stock: existing?.stock ?? 0,
+    };
+  });
 
-    setVariants(newVariants);
-  }, [selectedAttrValues, selectedCategoryId]);
+  setVariants(newVariants);
+}, [selectedAttrValues, selectedCategoryId, initialVariants]); // 👈 initialVariants به dependency اضافه بشه
+
 
   function cartesian(arrays: string[][]): string[][] {
     return arrays.reduce((a, b) => a.flatMap(d => b.map(e => [...d, e])), [[]] as string[][]);
