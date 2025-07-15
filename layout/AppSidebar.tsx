@@ -189,22 +189,7 @@ const AppSidebar: React.FC = () => {
         </svg>
       )
     },
-    {
-      href: "/users",
-      label: "کاربران",
-      icon: (
-        <svg className="w-5 ml-2" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24">
-          <path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path>
-          <circle cx="8.5" cy="7" r="4"></circle>
-          <path d="M20 8v6M23 11h-6"></path>
-        </svg>
-      ),
-      children: [
-        { href: "/users", label: "کاربران" },
-        { href: "/roles", label: "نقش‌ها" },
-        { href: "/permissions", label: "دسترسی‌ها" },
-      ]
-    }
+
   ];
 
   return (
@@ -265,8 +250,8 @@ const AppSidebar: React.FC = () => {
                           <Link key={child.href} href={child.href}>
                             <div
                               className={`p-2 rounded-lg text-sm cursor-pointer transition-all ${isChildActive
-                                  ? "bg-gray-500 text-black"
-                                  : "text-white hover:bg-gray-700"
+                                ? "bg-gray-500 text-black"
+                                : "text-white hover:bg-gray-700"
                                 }`}
                             >
                               {child.label}

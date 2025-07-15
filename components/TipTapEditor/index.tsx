@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { useEffect } from 'react';
 import Image from '@tiptap/extension-image'
 import { ResizableImage } from 'tiptap-extension-resizable-image';
+
 import './styles.scss';
 
 interface TiptapEditorProps {

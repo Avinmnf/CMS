@@ -134,10 +134,21 @@ const [initialVariants, setInitialVariants] = useState<Variant[]>([]);
   const combos = cartesian(activeValues);
 
   const variantMap = new Map<string, Variant>();
-  initialVariants.forEach(v => {
+
+  // ابتدا واریانت‌های فعلی که کاربر ممکنه تغییر داده باشه
+  variants.forEach(v => {
     const key = [...v.attributeValueIds].sort().join(',');
     variantMap.set(key, v);
   });
+
+  // سپس واریانت‌های اولیه (در صورت نبود)
+  initialVariants.forEach(v => {
+    const key = [...v.attributeValueIds].sort().join(',');
+    if (!variantMap.has(key)) {
+      variantMap.set(key, v);
+    }
+  });
+
 
   const newVariants: Variant[] = combos.map(combo => {
     const key = [...combo].sort().join(',');
@@ -180,13 +191,20 @@ const [initialVariants, setInitialVariants] = useState<Variant[]>([]);
     setShowCalendar(false);
   };
 
-  function updateVariantField(index: number, field: 'price' | 'stock', value: string) {
-    setVariants(prev => {
-      const updated = [...prev];
-      updated[index][field] = value === '' ? 0 : Number(value);
-      return updated;
-    });
-  }
+function updateVariantField(index: number, field: 'price' | 'stock', value: string) {
+  setVariants(prev => {
+    // کپی آرایه
+    const updated = [...prev];
+    // کپی عمیق عنصر داخل آرایه (کپی شیء variant)
+    const updatedVariant = { ...updated[index] };
+
+    updatedVariant[field] = value === '' ? 0 : Number(value);
+
+    updated[index] = updatedVariant;
+
+    return updated;
+  });
+}
 
   function handleConfirm(selected: SelectedImage[]) {
     if (selectingGallery) {

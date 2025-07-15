@@ -15,8 +15,6 @@ export const TextSize = Mark.create({
 
   inclusive: true,
   excludes: '',
-  // در صورت نیاز به اطمینان بیشتر برای ادامه دار بودن، گزینه زیر اضافه می‌شه:
-  // spanning: true, // (غیررسمی)
 
   addAttributes() {
     return {
@@ -49,16 +47,30 @@ export const TextSize = Mark.create({
     return {
       setTextSize:
         (size: string) =>
-        ({ chain }: CommandProps) => {
-          return chain()
-            .setMark(this.name, { size })
-            .run()
+        ({ editor, commands }) => {
+          // اگر کاربر واحد نداد، px اضافه کن
+          const withUnit = /px|em|rem|%|pt$/i.test(size) ? size : `${size}px`
+
+          // مارک روی selection اعمال می‌شود
+          commands.setMark(this.name, { size: withUnit })
+
+          // storedMarks رو تنظیم کن که تایپ بعدی هم اندازه داشته باشد
+          const { state, view } = editor
+          const mark = state.schema.marks[this.name].create({ size: withUnit })
+          view.dispatch(state.tr.setStoredMarks([mark]))
+
+          return true
         },
 
       unsetTextSize:
         () =>
-        ({ chain }: CommandProps) => {
-          return chain().unsetMark(this.name).run()
+        ({ editor, commands }) => {
+          commands.unsetMark(this.name)
+
+          const { state, view } = editor
+          view.dispatch(state.tr.setStoredMarks([]))
+
+          return true
         },
     }
   },
