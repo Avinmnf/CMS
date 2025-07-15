@@ -234,50 +234,53 @@ function getPriceRange(variants: Variant[]) {
     }
   }
 
-  async function saveVariant(variantId: string) {
-    const edited = editedVariants[variantId];
-    if (!edited) return;
+async function saveVariant(variantId: string) {
+  const edited = editedVariants[variantId];
+  if (!edited) return;
 
-    const { price, stock, deltaStock = 0, newPrice } = edited;
+  const { price, stock, deltaStock = 0, newPrice } = edited;
 
-    // Calculate updated stock by applying delta
-    const updatedStock = stock + deltaStock;
+  const updatedStock = stock + deltaStock;
 
-    setSaving(true);
-    try {
-      const res = await fetch('/api/product-test/update-variant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          variantId,
-          price: typeof newPrice === 'number' && newPrice > 0 ? newPrice : price,
-          stock: updatedStock,
-        }),
-      });
+  setSaving(true);
+  try {
+    // اینجا جمع قیمت فعلی و قیمت جدید را می‌سازیم و می‌فرستیم
+    const finalPrice = typeof newPrice === 'number' ? price + newPrice : price;
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'خطا در ذخیره‌سازی');
+    const res = await fetch('/api/product-test/update-variant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        variantId,
+        price: finalPrice,
+        stock: updatedStock,
+      }),
+    });
 
-      alert('✔️ اطلاعات با موفقیت ذخیره شد');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ?? 'خطا در ذخیره‌سازی');
 
-      setEditedVariants((prev) => ({
-        ...prev,
-        [variantId]: {
-          price: newPrice ?? price,
-          stock: updatedStock,
-          newPrice: undefined,
-          deltaStock: undefined,
-        },
-      }));
+    alert('✔️ اطلاعات با موفقیت ذخیره شد');
 
-      await fetchProducts();
-    } catch (e) {
-      alert('❌ خطا در ذخیره‌سازی');
-      console.error(e);
-    } finally {
-      setSaving(false);
-    }
+    setEditedVariants((prev) => ({
+      ...prev,
+      [variantId]: {
+        price: finalPrice,  // قیمت جدید به‌روزرسانی شده
+        stock: updatedStock,
+        newPrice: undefined,
+        deltaStock: undefined,
+      },
+    }));
+
+    await fetchProducts();
+  } catch (e) {
+    alert('❌ خطا در ذخیره‌سازی');
+    console.error(e);
+  } finally {
+    setSaving(false);
   }
+}
+
 
   if (loading) {
     return (
@@ -414,31 +417,33 @@ function getPriceRange(variants: Variant[]) {
                               .join(' / ')}
                           </div>
                         </TableCell>
-                        <TableCell className="text-center border-r border-gray-300">
-                          <p className="text-sm mb-1">
-                            قیمت فعلی: {edited.price.toLocaleString('fa-IR')} تومان
-                          </p>
-                          <input
-                            type="number"
-                            min="0"
-                            className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
-                            placeholder="قیمت جدید"
-                            value={edited.newPrice ?? ''}
-                            onChange={(e) => {
-                              const value = Number(e.target.value);
-                              if (value >= 0) {
-                                setEditedVariants((prev) => ({
-                                  ...prev,
-                                  [variant.id]: {
-                                    ...prev[variant.id],
-                                    newPrice: value,
-                                  },
-                                }));
-                              }
-                            }}
-                            disabled={saving}
-                          />
-                        </TableCell>
+                      // داخل render جدول، بخش قیمت:
+<TableCell className="text-center border-r border-gray-300">
+  <p className="text-sm mb-1">
+    قیمت فعلی: {edited.price.toLocaleString('fa-IR')} تومان
+  </p>
+  <input
+    type="number"
+    min="0"
+    className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
+    placeholder="قیمت جدید"
+    value={edited.newPrice !== undefined ? edited.newPrice : edited.price}
+    onChange={(e) => {
+      const value = Number(e.target.value);
+      if (value >= 0) {
+        setEditedVariants((prev) => ({
+          ...prev,
+          [variant.id]: {
+            ...prev[variant.id],
+            newPrice: value,
+          },
+        }));
+      }
+    }}
+    disabled={saving}
+  />
+</TableCell>
+
                         <TableCell className="text-center p-2 border-r border-gray-300">
                           <p className="text-sm mb-1">موجودی فعلی: {edited.stock.toLocaleString('fa-IR')}</p>
                           <input

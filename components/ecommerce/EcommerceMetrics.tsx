@@ -9,7 +9,7 @@ import { GroupIcon } from "lucide-react";
 
 export const EcommerceMetrics = () => {
   const [orderCount, setOrderCount] = useState<number | null>(null);
-
+  const [orderPrevCount, setOrderPrevCount] = useState<number>(3000); // 🔷 عدد قبلی را اینجا بذار
   useEffect(() => {
     async function fetchOrders() {
       try {
@@ -25,6 +25,13 @@ export const EcommerceMetrics = () => {
 
     fetchOrders();
   }, []);
+
+    const percentChange =
+    orderCount !== null && orderPrevCount
+      ? (((orderCount - orderPrevCount) / orderPrevCount) * 100).toFixed(2)
+      : null;
+  const isPositive = percentChange !== null && parseFloat(percentChange) >= 0;
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
       {/* <!-- Metric Item Start --> */}
@@ -106,7 +113,7 @@ export const EcommerceMetrics = () => {
             </h4>
           </div>
           <div className="flex">
-            9.05%
+                        {percentChange !== null ? `${percentChange}%` : "..."}
 
             <svg
               className="w-6 h-6"
@@ -114,6 +121,15 @@ export const EcommerceMetrics = () => {
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
+                     {isPositive ? (
+                <path
+                  d="M12 4L12 20M12 4L18 10M12 4L6 10"
+                  stroke="#16a34a"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ) : (
               <path
                 d="M12 4L12 20M12 20L18 14M12 20L6 14"
                 stroke="#000000"
@@ -121,6 +137,7 @@ export const EcommerceMetrics = () => {
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+                )}
             </svg>
           </div>
         </div>
