@@ -134,10 +134,21 @@ const [initialVariants, setInitialVariants] = useState<Variant[]>([]);
   const combos = cartesian(activeValues);
 
   const variantMap = new Map<string, Variant>();
-  initialVariants.forEach(v => {
+
+  // ابتدا واریانت‌های فعلی که کاربر ممکنه تغییر داده باشه
+  variants.forEach(v => {
     const key = [...v.attributeValueIds].sort().join(',');
     variantMap.set(key, v);
   });
+
+  // سپس واریانت‌های اولیه (در صورت نبود)
+  initialVariants.forEach(v => {
+    const key = [...v.attributeValueIds].sort().join(',');
+    if (!variantMap.has(key)) {
+      variantMap.set(key, v);
+    }
+  });
+
 
   const newVariants: Variant[] = combos.map(combo => {
     const key = [...combo].sort().join(',');
