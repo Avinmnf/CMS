@@ -396,7 +396,6 @@ function getPriceRange(variants: Variant[]) {
                 }
                 return false;
               })
-
               .flatMap((product) =>
                 selectedCategoryId
                   ? product.variants.map((variant) => {

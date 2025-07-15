@@ -1,12 +1,30 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Badge from "../ui/badge/Badge";
 
 import { ArrowDownIcon } from "lucide-react";
 import { ArrowUpIcon } from "lucide-react";
 import { BoxIconLine } from "@/icons";
 import { GroupIcon } from "lucide-react";
+
 export const EcommerceMetrics = () => {
+  const [orderCount, setOrderCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    async function fetchOrders() {
+      try {
+        const res = await fetch("http://localhost:3003/getorders");
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "خطا در دریافت سفارشات");
+        setOrderCount(json.orders?.length || 0);
+      } catch (err) {
+        console.error(err);
+        setOrderCount(0);
+      }
+    }
+
+    fetchOrders();
+  }, []);
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
       {/* <!-- Metric Item Start --> */}
@@ -84,7 +102,7 @@ export const EcommerceMetrics = () => {
               Orders
             </span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              5,359
+              {orderCount !== null ? orderCount.toLocaleString() : '...'}
             </h4>
           </div>
           <div className="flex">
