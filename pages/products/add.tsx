@@ -272,6 +272,7 @@ const productData = {
       setProductSlug('');
       setDescription('');
       setStatus('draft');
+      setContent('');
       setSelectedCategoryId('');
       setSelectedAttrValues({});
       setVariants([]);
