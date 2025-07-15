@@ -103,7 +103,11 @@ export default function RecentOrders() {
               </TableRow>
             </TableHeader>
       <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">
-  {products.slice().reverse().map((product) => (
+      {products
+    .slice()
+    .reverse()
+    .slice(0, 10) // 👈 اضافه شد
+    .map((product) => (
     <TableRow
       key={product.id}
       className="divide-x divide-gray-200 dark:divide-gray-800"
