@@ -147,18 +147,22 @@ function getPriceRange(variants: Variant[]) {
   const prices: number[] = [];
 
   variants.forEach((variant) => {
-    const regularPrices = variant.prices?.filter(p => p.priceType === 'regular') || [];
-    const latestPrice = regularPrices
-      .sort((a, b) => new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime())[0];
-
-    if (latestPrice && typeof latestPrice.amount === 'number') {
-      prices.push(latestPrice.amount);
+    const edited = editedVariants[variant.id];
+    if (edited?.price != null) {
+      prices.push(edited.price);
+    } else {
+      const regularPrices = variant.prices?.filter(p => p.priceType === 'regular') || [];
+      const latestPrice = regularPrices
+        .sort((a, b) => new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime())[0];
+      if (latestPrice && typeof latestPrice.amount === 'number') {
+        prices.push(latestPrice.amount);
+      }
     }
   });
 
+
   if (!prices.length) return '-';
 
-  // مرتب‌سازی صعودی (از کم به زیاد)
   prices.sort((a, b) => a - b);
 
   const min = prices[0];
@@ -168,6 +172,7 @@ function getPriceRange(variants: Variant[]) {
     ? `${min.toLocaleString('fa-IR')} تومان`
     : `${min.toLocaleString('fa-IR')} - ${max.toLocaleString('fa-IR')} تومان`;
 }
+
 
 
   function getTotalStock(variants: Variant[]) {
@@ -417,32 +422,31 @@ async function saveVariant(variantId: string) {
                               .join(' / ')}
                           </div>
                         </TableCell>
-                      // داخل render جدول، بخش قیمت:
-<TableCell className="text-center border-r border-gray-300">
-  <p className="text-sm mb-1">
-    قیمت فعلی: {edited.price.toLocaleString('fa-IR')} تومان
-  </p>
-  <input
-    type="number"
-    min="0"
-    className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
-    placeholder="قیمت جدید"
-    value={edited.newPrice !== undefined ? edited.newPrice : edited.price}
-    onChange={(e) => {
-      const value = Number(e.target.value);
-      if (value >= 0) {
-        setEditedVariants((prev) => ({
-          ...prev,
-          [variant.id]: {
-            ...prev[variant.id],
-            newPrice: value,
-          },
-        }));
-      }
-    }}
-    disabled={saving}
-  />
-</TableCell>
+                      <TableCell className="text-center border-r border-gray-300">
+                        <p className="text-sm mb-1">
+                          قیمت فعلی: {edited.price.toLocaleString('fa-IR')} تومان
+                        </p>
+                        <input
+                          type="number"
+                          min="0"
+                          className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
+                          placeholder="قیمت جدید"
+                          value={edited.newPrice !== undefined ? edited.newPrice : edited.price}
+                          onChange={(e) => {
+                            const value = Number(e.target.value);
+                            if (value >= 0) {
+                              setEditedVariants((prev) => ({
+                                ...prev,
+                                [variant.id]: {
+                                  ...prev[variant.id],
+                                  newPrice: value,
+                                },
+                              }));
+                            }
+                          }}
+                          disabled={saving}
+                        />
+                      </TableCell>
 
                         <TableCell className="text-center p-2 border-r border-gray-300">
                           <p className="text-sm mb-1">موجودی فعلی: {edited.stock.toLocaleString('fa-IR')}</p>

@@ -78,38 +78,44 @@ export default function AddProduct() {
       });
   }, []);
 
-  useEffect(() => {
-    setSelectedAttrValues({});
-    setVariants([]);
-  }, [selectedCategoryId]);
+function cartesian(arrays: string[][]): string[][] {
+  return arrays.reduce(
+    (a, b) => a.flatMap(d => b.map(e => [...d, e])),
+    [[]] as string[][]
+  );
+}
 
-  function cartesian(arrays: string[][]): string[][] {
-    return arrays.reduce((a, b) => a.flatMap(d => b.map(e => [...d, e])), [[]] as string[][]);
+useEffect(() => {
+  if (!selectedCategoryId) return setVariants([]);
+
+  const attrValuesArrays = Object.values(selectedAttrValues)
+    .map(set => Array.from(set))
+    .filter(arr => arr.length > 0);
+
+  if (attrValuesArrays.length === 0) {
+    setVariants([]);
+    return;
   }
 
-  useEffect(() => {
-    if (!selectedCategoryId) return setVariants([]);
+  const combos = cartesian(attrValuesArrays);
 
-    // Only keep non-empty selected value arrays
-    const attrValuesArrays = Object.values(selectedAttrValues)
-      .map(set => Array.from(set))
-      .filter(arr => arr.length > 0);
+  setVariants(prevVariants => {
+    const updated: Variant[] = combos.map(combo => {
+      const existing = prevVariants.find(
+        v => JSON.stringify(v.attributeValueIds) === JSON.stringify(combo)
+      );
 
-    // If no values are selected at all
-    if (attrValuesArrays.length === 0) {
-      setVariants([]);
-      return;
-    }
+      return existing || {
+        attributeValueIds: combo,
+        price: '',
+        stock: '',
+      };
+    });
 
-    const combos = cartesian(attrValuesArrays);
-    const newVariants: Variant[] = combos.map(combo => ({
-      attributeValueIds: combo,
-      price: '',
-      stock: '',
-    }));
+    return updated;
+  });
+}, [selectedAttrValues]);
 
-    setVariants(newVariants);
-  }, [selectedAttrValues]);
 
 
 
