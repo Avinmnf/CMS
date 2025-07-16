@@ -22,6 +22,7 @@ type ProductCategory = {
   slug: string;
   variants: Variant[];
   imageUrl?: string | null;
+    createdAt?: string; // ✅ اضافه کن
 };
 
 export default function ProductsTable() {

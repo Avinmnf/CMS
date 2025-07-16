@@ -54,7 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       galleryUrls,
     } = data;
 
-    if (!title || !categoryId || !Array.isArray(variants) || variants.length === 0) {
+    if (!title || !Array.isArray(variants) || variants.length === 0) {
       return res.status(400).json({ error: 'Missing required fields or empty variants' });
     }
 
@@ -62,48 +62,48 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const productMutation =
         method === 'POST'
           ? {
-              query: `
+            query: `
                 mutation CreateProduct($data: ProductCreateInput!) {
                   createProduct(data: $data) { id title }
                 }
               `,
-              variables: {
-                data: {
-                  title,
-                  slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
-                  description,
-                  seoTitle,
-                  seoDescription,
-                  status,
-                  category: { connect: { id: categoryId } },
-                  content,
-                  imageUrl,
-                  galleryUrls,
-                },
+            variables: {
+              data: {
+                title,
+                slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
+                description,
+                seoTitle,
+                seoDescription,
+                status,
+                ...(categoryId ? { category: { connect: { id: categoryId } } } : {}),
+                content,
+                imageUrl,
+                galleryUrls,
               },
-            }
+            },
+          }
           : {
-              query: `
+            query: `
                 mutation UpdateProduct($id: ID!, $data: ProductUpdateInput!) {
                   updateProduct(where: { id: $id }, data: $data) { id title }
                 }
               `,
-              variables: {
-                id,
-                data: {
-                  title,
-                  slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
-                  description,
-                  seoTitle,
-                  seoDescription,
-                  status,
-                  category: { connect: { id: categoryId } },
-                  content,
-                  imageUrl,
-                  galleryUrls,
-                },
+            variables: {
+              id,
+              data: {
+                title,
+                slug: slug || title.toLowerCase().replace(/\s+/g, '-'),
+                description,
+                seoTitle,
+                seoDescription,
+                status,
+                ...(categoryId ? { category: { connect: { id: categoryId } } } : {}),
+                content,
+                imageUrl,
+                galleryUrls,
               },
-            };
+            },
+          };
 
       const productRes = await fetch(graphqlUrl, {
         method: 'POST',
@@ -125,31 +125,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         const variantMutation = shouldCreate
           ? {
-              query: `
+            query: `
                 mutation CreateVariant($data: VariantCreateInput!) {
                   createVariant(data: $data) { id }
                 }
               `,
-              variables: {
-                data: {
-                  product: { connect: { id: productId } },
-                  attributeValues: { connect: variant.attributeValueIds.map(id => ({ id })) },
-                },
+            variables: {
+              data: {
+                product: { connect: { id: productId } },
+                attributeValues: { connect: variant.attributeValueIds.map(id => ({ id })) },
               },
-            }
+            },
+          }
           : {
-              query: `
+            query: `
                 mutation UpdateVariant($id: ID!, $data: VariantUpdateInput!) {
                   updateVariant(where: { id: $id }, data: $data) { id }
                 }
               `,
-              variables: {
-                id: variant.id,
-                data: {
-                  attributeValues: { set: variant.attributeValueIds.map(id => ({ id })) },
-                },
+            variables: {
+              id: variant.id,
+              data: {
+                attributeValues: { set: variant.attributeValueIds.map(id => ({ id })) },
               },
-            };
+            },
+          };
 
         const variantRes = await fetch(graphqlUrl, {
           method: 'POST',

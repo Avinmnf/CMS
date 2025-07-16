@@ -282,6 +282,7 @@ function updateVariantField(index: number, field: 'price' | 'stock', value: stri
           <textarea className="w-full border p-2 rounded" value={seoDescription} onChange={e => setSeoDescription(e.target.value)} />
 
           <Label>دسته‌بندی</Label>
+
           <select
             className="border border-gray-300 rounded-md px-3 py-2 w-full max-w-xs focus:outline-none focus:ring-1 ring-blue-300"
             value={selectedCategoryId}
@@ -295,7 +296,7 @@ function updateVariantField(index: number, field: 'price' | 'stock', value: stri
 
           {selectedCategory && selectedCategory.attributes.length > 0 && (
             <div className="mt-8">
-              <h2 className="text-xl font-semibold mb-4">ویژگی‌ها</h2>
+              <h2 className="text-xl font-semibold mb-4">ویژگی‌ ها</h2>
               {selectedCategory.attributes.map(attr => (
                 <div key={attr.id} className="mb-4">
                   <p className="font-medium mb-2">{attr.name}</p>
@@ -303,7 +304,7 @@ function updateVariantField(index: number, field: 'price' | 'stock', value: stri
                     <label key={val.id} className="mr-4 inline-flex items-center">
                       <input
                         type="checkbox"
-                        checked={selectedAttrValues[attr.id]?.has(val.id) || false}
+                        checked={selectedAttrValues[attr.id]?.has(val.id)       || false}
                         onChange={() => toggleAttrValue(attr.id, val.id)}
                         className="form-checkbox h-5 w-5 text-indigo-600"
                       />
@@ -344,6 +345,7 @@ function updateVariantField(index: number, field: 'price' | 'stock', value: stri
                             onChange={e => updateVariantField(i, 'price', e.target.value)}
                             className="w-full border border-gray-300 rounded-md px-2 py-1 focus:outline-none"
                           />
+                          
                         </td>
                         <td className="border border-gray-300 px-4 py-2">
                           <input

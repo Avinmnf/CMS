@@ -15,17 +15,22 @@ export default function GalleryUploader() {
 
     const loadGallery = async () => {
         try {
-            const res = await fetch('/api/gallery-images')
+            const res = await fetch(
+                selectedFolder
+                    ? `/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`
+                    : `/api/gallery-images`
+            )
             const data = await res.json()
-            const images = data.images.map((url: string) => ({
-                url,
-                fileName: url.split('/').pop() || 'image',
+            const images = data.images.map((img: { url: string; id: string }) => ({
+                url: img.url,
+                fileName: img.url.split('/').pop() || 'image',
             }))
             setUploadedImages(images)
         } catch (err) {
             console.error(err)
         }
     }
+
     useEffect(() => {
         loadGallery()
     }, [])

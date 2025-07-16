@@ -232,10 +232,10 @@ useEffect(() => {
 
 
   async function submitProduct() {
-    if (!title.trim()) return alert('Enter product title');
-    if (!selectedCategoryId) return alert('Select a category');
-    if (variants.length === 0) return alert('Select attribute values for variants');
-    if (variants.some(v => v.price === '' || v.stock === '')) return alert('Fill price and stock');
+    if (!title.trim()) return alert('عنوان را وارد کنید');
+    if (!selectedCategoryId) return alert('دسته بندی انتخاب کنید');
+    if (variants.length === 0) return alert('شناسه و مشخصه انتخاب کنید');
+    if (variants.some(v => v.price === '' || v.stock === '')) return alert('قیمت و موجودی را وارد کنید');
 
     const initialStocks = variants.map(v => Number(v.stock));
 
