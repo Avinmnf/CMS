@@ -17,8 +17,7 @@ type Post = {
     name: string
     email?: string | null
     createdAt?: string
-    role?: string | null
-}
+  role?: { name: string } | null}
 
 export default function PostsTable() {
     const [posts, setPosts] = useState<Post[]>([])
@@ -125,7 +124,7 @@ export default function PostsTable() {
                 {/* Add Post Button */}
                 <div className="flex justify-between mb-10 border-b-4 border-gray-200 pb-6">
                     <div>
-                        <h1 className='font-semibold'>پست </h1>
+                        <h1 className='font-semibold'>لیست کاربران </h1>
                     </div>
                     {/* Search Input */}
                     <div className='flex justify-end w-1/3'>
@@ -159,10 +158,10 @@ export default function PostsTable() {
                             </svg>
                         </div>
                         <button
-                            onClick={() => router.push('/posts/add')}
+                            onClick={() => router.push('/users/add')}
                             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
                         >
-                            <FaPlus /> افزودن پست جدید
+                            <FaPlus /> افزودن کاربر جدید
                         </button>
                     </div>
                 </div>
@@ -174,13 +173,17 @@ export default function PostsTable() {
                                 <TableHeader className="border-b dark:border-white/[0.05]">
                                     <TableRow>
                                         <TableCell isHeader className="px-5 py-4 text-gray-600 border-gray-200 text-center">
-                                            عنوان
+                                            نام
                                         </TableCell>
                                         <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
-                                            توضیحات
+                                            ایمیل
                                         </TableCell>
                                         <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                                             تاریخ
+                                        </TableCell>
+                                        
+                                        <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
+                                            نقش
                                         </TableCell>
                                         <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                                             عملیات
@@ -189,53 +192,53 @@ export default function PostsTable() {
                                 </TableHeader>
                                 <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
                                     {(posts.slice().reverse()).map((post) => (
-                                        <TableRow key={post.id}>
-                                            <TableCell className="px-5 py-4 text-start border">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 overflow-hidden rounded-full bg-gray-100">
-                                                       
-                                                    </div>
-                                                    <div>
-                                                        <span className="block font-medium text-gray-800 dark:text-white/90">
-                                                            {post.name}
-                                                        </span>
+                                 <TableRow key={post.id}>
+                                    <TableCell className="px-5 py-4 text-start border">
+                                        <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 overflow-hidden rounded-full bg-gray-100"></div>
+                                        <div>
+                                            <span className="block font-medium text-gray-800 dark:text-white/90">
+                                            {post.name}
+                                            </span>
+                                        </div>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="px-5 py-4 text-start text-gray-600 border">
+                                        {post.email}
+                                    </TableCell>
+                                    <TableCell className="p-5 text-start text-gray-500 border">
+                                        {post.createdAt ? new Date(post.createdAt).toLocaleDateString('fa-IR') : '-'}
+                                    </TableCell>
+                                    <TableCell className="px-5 py-4 text-center border">
+                                        {post.role?.name || '-'}
+                                    </TableCell>
+                                    <TableCell className="px-5 py-4 text-start border">
+                                        <div className="flex items-center justify-between gap-4">
+                                        <button
+                                            onClick={() => router.push(`/page-view?id=${post.id}&title=${encodeURIComponent(post.name)}`)}
+                                            className="flex items-center gap-1 text-green-600 hover:underline"
+                                        >
+                                            <FaEye /> نمایش
+                                        </button>
+                                        <button
+                                            onClick={() => router.push(`/users/edit/${post.id}`)}
+                                            className="flex items-center justify-between gap-1 text-blue-600 hover:underline"
+                                        >
+                                            <FaEdit /> ویرایش
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                            setDeleteId(post.id)
+                                            setIsModalOpen(true)
+                                            }}
+                                            className="flex items-center gap-1 text-red-600 hover:underline"
+                                        >
+                                            <FaTrash /> حذف
+                                        </button>
+                                        </div>
+                                    </TableCell>
+                                    </TableRow>
 
-                                                    </div>
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="px-5 py-4 text-start text-gray-600 border">
-                                                {post.email}
-                                            </TableCell>
-                                            <TableCell className="p-5 text-start text-gray-500 border">
-                                                {post.createdAt ? new Date(post.createdAt).toLocaleDateString('fa-IR') : '-'}
-                                            </TableCell>
-                                            <TableCell className="px-5 py-4 text-start border">
-                                                <div className="flex items-center justify-between gap-4">
-                                                    <button
-                                                        onClick={() => router.push(`/page-view?id=${post.id}&title=${encodeURIComponent(post.name)}`)}
-                                                        className="flex items-center gap-1 text-green-600 hover:underline"
-                                                    >
-                                                        <FaEye /> نمایش
-                                                    </button>
-                                                    <button
-                                                        onClick={() => router.push(`/posts/edit/${post.id}`)}
-                                                        className="flex items-center justify-between gap-1 text-blue-600 hover:underline"
-                                                    >
-                                                        <FaEdit /> ویرایش
-                                                    </button>
-                                                    <button
-                                                        onClick={() => {
-                                                            setDeleteId(post.id)
-                                                            setIsModalOpen(true)
-                                                        }}
-                                                        className="flex items-center gap-1 text-red-600 hover:underline"
-                                                    >
-                                                        <FaTrash /> حذف
-                                                    </button>
-                                                </div>
-                                            </TableCell>
-                                           
-                                        </TableRow>
                                     ))}
                                 </TableBody>
                             </Table>
