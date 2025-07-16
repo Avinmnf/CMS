@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/router";
 import AdminLayout from "@/layout/AdminLayout";
+import DatePicker, { DateObject } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
+import ImageSelector from "@/components/uppy/imageselector";
 
 interface Role {
   id: string;
@@ -11,83 +15,150 @@ interface Role {
 
 export default function EditUserForm() {
   const router = useRouter();
-  const params = useSearchParams();
-  const userId = params.get("id");
+  const { id: userId } = router.query;
 
   const [roles, setRoles] = useState<Role[]>([]);
-  const [selectedRoleId, setSelectedRoleId] = useState<string>("");
+  const [selectedRoleId, setSelectedRoleId] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
+    gender: "",
+    address: "",
   });
+  const [birthDate, setBirthDate] = useState<DateObject | null>(null);
+  const [emailError, setEmailError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // 📥 دریافت نقش‌ها
-  const fetchRoles = async () => {
-    const res = await fetch("http://localhost:3000/api/graphql", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: `
-          query {
-            roles {
-              id
-              name
-            }
-          }
-        `,
-      }),
-    });
-    const result = await res.json();
-    setRoles(result.data?.roles || []);
-  };
+  const [imageUrl, setImageUrl] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState("");
+  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
-  // 📥 دریافت اطلاعات کاربر
-  const fetchUser = async () => {
-    const res = await fetch("http://localhost:3000/api/graphql", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: `
-          query GetUser($id: ID!) {
-            user(where: { id: $id }) {
-              name
-              email
-              role { id name }
-            }
-          }
-        `,
-        variables: { id: userId },
-      }),
-    });
-    const result = await res.json();
-    const user = result.data?.user;
-    if (user) {
-      setFormData({ name: user.name, email: user.email, password: "" });
-      setSelectedRoleId(user.role?.id || "");
+  // دریافت نقش‌ها
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const res = await fetch("http://localhost:3000/api/graphql", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: `query { roles { id name } }`,
+          }),
+        });
+        const json = await res.json();
+        setRoles(json.data?.roles || []);
+      } catch (error) {
+        console.error("خطا در دریافت نقش‌ها:", error);
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
+  // دریافت پوشه‌های تصویر
+  useEffect(() => {
+    async function fetchFolders() {
+      try {
+        const res = await fetch("/api/folders");
+        const data = await res.json();
+        if (data.folders?.length) {
+          setFolders(data.folders);
+          setSelectedFolder(data.folders[0]);
+        }
+      } catch (error) {
+        console.error("خطا در دریافت پوشه‌ها:", error);
+      }
     }
-  };
+    fetchFolders();
+  }, []);
 
+  // دریافت اطلاعات کاربر برای ویرایش
   useEffect(() => {
     if (!userId) return;
-    fetchRoles();
-    fetchUser();
-  }, [userId]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const fetchUser = async () => {
+      try {
+        const res = await fetch("http://localhost:3000/api/graphql", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: `
+              query GetUser($id: ID!) {
+                user(where: { id: $id }) {
+                  id
+                  name
+                  email
+                  address
+                  gender
+                  birthDate
+                  imageUrl
+                  role { id }
+                }
+              }
+            `,
+            variables: { id: userId },
+          }),
+        });
+
+        const result = await res.json();
+        const user = result.data?.user;
+        if (user) {
+          setFormData({
+            name: user.name,
+            email: user.email,
+            password: "",
+            gender: user.gender,
+            address: user.address,
+          });
+          setSelectedRoleId(user.role?.id || "");
+          setBirthDate(user.birthDate ? new DateObject(user.birthDate) : null);
+          setImageUrl(user.imageUrl || "");
+        } else {
+          alert("کاربری با این شناسه یافت نشد.");
+          router.push("/users");
+        }
+      } catch (error) {
+        alert("خطا در دریافت اطلاعات کاربر");
+        console.error(error);
+      }
+    };
+
+    fetchUser();
+  }, [userId, router]);
+
+  const validateEmail = (email: string) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    if (name === "email") {
+      setEmailError(validateEmail(value) ? "" : "ایمیل معتبر نیست");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!selectedRoleId || !formData.name || !formData.email) {
-      alert("لطفاً همه فیلدها را پر کنید");
+    const { name, email, password, gender, address } = formData;
+
+    if (!name || !email || !gender || !selectedRoleId || !birthDate || !address) {
+      alert("لطفاً تمام فیلدها را پر کنید.");
+      return;
+    }
+
+    if (!validateEmail(email)) {
+      setEmailError("ایمیل معتبر نیست");
       return;
     }
 
     setLoading(true);
+
     try {
       const res = await fetch("http://localhost:3000/api/graphql", {
         method: "POST",
@@ -103,9 +174,13 @@ export default function EditUserForm() {
           variables: {
             id: userId,
             data: {
-              name: formData.name,
-              email: formData.email,
-              ...(formData.password && { password: formData.password }),
+              name,
+              email,
+              ...(password ? { password } : {}), // اگر رمز زده شد آپدیت کن
+              gender,
+              address,
+              birthDate: birthDate.toDate(),
+              imageUrl,
               role: { connect: { id: selectedRoleId } },
             },
           },
@@ -113,16 +188,15 @@ export default function EditUserForm() {
       });
 
       const result = await res.json();
-
       if (result.errors) {
-        alert(`❌ خطا: ${result.errors[0]?.message || "مشکل در ویرایش"}`);
+        alert(`❌ ${result.errors[0]?.message}`);
       } else {
-        alert("✅ تغییرات ذخیره شد");
+        alert("✅ کاربر با موفقیت ویرایش شد");
         router.push("/users");
       }
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
       alert("❌ خطا در ارتباط با سرور");
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -130,55 +204,152 @@ export default function EditUserForm() {
 
   return (
     <AdminLayout>
-      <div className="max-w-md mx-auto mt-10 p-6 bg-white shadow rounded">
-        <h2 className="text-xl font-bold mb-6 text-center">ویرایش کاربر</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="text"
-            name="name"
-            placeholder="نام"
-            value={formData.name}
-            onChange={handleChange}
-            className="w-full border p-2 rounded"
-          />
-          <input
-            type="email"
-            name="email"
-            placeholder="ایمیل"
-            value={formData.email}
-            onChange={handleChange}
-            className="w-full border p-2 rounded"
-          />
-          <input
-            type="password"
-            name="password"
-            placeholder="رمز جدید (اختیاری)"
-            value={formData.password}
-            onChange={handleChange}
-            className="w-full border p-2 rounded"
-          />
-
-          <select
-            value={selectedRoleId}
-            onChange={(e) => setSelectedRoleId(e.target.value)}
-            className="w-full border p-2 rounded"
-          >
-            <option value="">-- انتخاب نقش --</option>
-            {roles.map((role) => (
-              <option key={role.id} value={role.id}>
-                {role.name}
-              </option>
+      <div className="flex flex-col md:flex-row gap-6 mt-10 px-4">
+        {/* فرم */}
+        <div className="w-full md:w-3/4 bg-white p-6 rounded-xl shadow">
+          <h2 className="text-2xl font-bold text-gray-800 mb-6">ویرایش کاربر</h2>
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {[
+              { name: "name", label: "نام کامل", type: "text" },
+              { name: "email", label: "ایمیل", type: "email" },
+              { name: "password", label: "رمز عبور جدید", type: "password" },
+              { name: "address", label: "آدرس", type: "text" },
+            ].map(({ name, label, type }) => (
+              <div key={name}>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {label} {name !== "password" && <span className="text-red-600">*</span>}
+                </label>
+                <input
+                  name={name}
+                  type={type}
+                  value={(formData as any)[name]}
+                  onChange={handleChange}
+                  className={`w-full border ${
+                    name === "email" && emailError ? "border-red-500" : "border-gray-300"
+                  } rounded-lg px-4 py-2`}
+                />
+                {name === "email" && emailError && (
+                  <p className="text-red-500 text-sm mt-1">{emailError}</p>
+                )}
+              </div>
             ))}
-          </select>
 
+            {/* نقش */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                نقش <span className="text-red-600">*</span>
+              </label>
+              <select
+                value={selectedRoleId}
+                onChange={(e) => setSelectedRoleId(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-4 py-2"
+              >
+                <option value="">-- انتخاب نقش --</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* جنسیت */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                جنسیت <span className="text-red-600">*</span>
+              </label>
+              <select
+                name="gender"
+                value={formData.gender}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg px-4 py-2"
+              >
+                <option value="">-- انتخاب جنسیت --</option>
+                <option value="FEMALE">زن</option>
+                <option value="MALE">مرد</option>
+              </select>
+            </div>
+
+            {/* تاریخ تولد */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ تولد</label>
+              <DatePicker
+                calendar={persian}
+                locale={persian_fa}
+                value={birthDate}
+                onChange={setBirthDate}
+                inputClass="w-full border border-gray-300 rounded-lg px-4 py-2"
+                format="YYYY/MM/DD"
+                calendarPosition="bottom-right"
+                placeholder="روز/ماه/سال"
+                editable={false}
+              />
+            </div>
+
+            {/* دکمه */}
+            <div className="col-span-1 text-center md:col-span-2 mt-4">
+              <button
+                type="submit"
+                disabled={loading}
+                className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition"
+              >
+                {loading ? "در حال بروزرسانی..." : "ذخیره تغییرات"}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* تصویر */}
+        <div className="w-full md:w-1/4 bg-white p-5 rounded-xl shadow h-fit">
+          <p className="font-semibold text-gray-700">تصویر شاخص</p>
+          {imageUrl && (
+            <div className="relative mt-3">
+              <img src={imageUrl} className="rounded-md w-full" alt="تصویر شاخص" />
+              <button
+                type="button"
+                onClick={() => setImageUrl("")}
+                className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
+                title="حذف تصویر"
+              >
+                &times;
+              </button>
+            </div>
+          )}
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
           >
-            {loading ? "در حال ذخیره..." : "ذخیره تغییرات"}
+            انتخاب یا آپلود تصویر
           </button>
-        </form>
+        </div>
+
+        {/* مودال انتخاب عکس */}
+        {isModalOpen && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center">
+            <div className="bg-white p-4 rounded-2xl shadow w-8/12 h-8/12 overflow-hidden relative">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="absolute top-2 right-2 text-red-600 text-lg"
+              >
+                ✕
+              </button>
+              <ImageSelector
+                folders={folders}
+                selectedFolder={selectedFolder}
+                setSelectedFolder={setSelectedFolder}
+                selectedImages={selectedImages}
+                setSelectedImages={setSelectedImages}
+                setIsModalOpen={setIsModalOpen}
+                multiple={false}
+                onConfirm={(selected) => {
+                  if (selected.length > 0) setImageUrl(selected[0].url);
+                  setIsModalOpen(false);
+                }}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </AdminLayout>
   );

@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import AdminLayout from "../../layout/AdminLayout"
-import { FaPlus, FaEdit, FaTrash, FaEye } from 'react-icons/fa'
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import AdminLayout from "../../layout/AdminLayout";
+import { FaPlus, FaEdit, FaTrash, FaEye } from 'react-icons/fa';
 import {
     Table,
     TableBody,
@@ -9,254 +11,288 @@ import {
     TableHeader,
     TableRow,
 } from "../../components/ui/table";
-import Image from "next/image";
 import ConfirmModal from '@/components/ui/ConfirmModal';
 
-type Post = {
+type User = {
     id: string
     name: string
     email?: string | null
     createdAt?: string
-  role?: { name: string } | null}
+    role?: { name: string } | null
+    gender?: string | null
+    imageUrl?: string | null
+}
 
-export default function PostsTable() {
-    const [posts, setPosts] = useState<Post[]>([])
-    const [deleteId, setDeleteId] = useState<string | null>(null)
-    const [isModalOpen, setIsModalOpen] = useState(false)
-    const router = useRouter()
-    const [searchTerm, setSearchTerm] = useState('')
-    const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
+const genderMap: Record<string, string> = {
+    male: 'مرد',
+    female: 'زن',
+    other: 'سایر',
+}
 
+export default function UsersTable() {
+    const [users, setUsers] = useState<User[]>([]);
+    const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
+    const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [hiddenUserIds, setHiddenUserIds] = useState<Set<string>>(new Set());
+    const router = useRouter();
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
+    const [isBulkDelete, setIsBulkDelete] = useState(false);
 
-    const fetchPosts = () => {
+    const fetchUsers = () => {
+        setLoading(true);
         fetch('http://localhost:3000/api/graphql', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 query: `
-            query {
-                users {
-                    id
-                    name
-                    email
-                    createdAt
-                    role {
-                    name
+                query {
+                    users {
+                        id
+                        name
+                        email
+                        createdAt
+                        gender
+                        role {
+                            name
+                        }
+                        imageUrl
                     }
                 }
-            }
-            `,
+                `,
             }),
         })
             .then((res) => res.json())
-            .then((data) => setPosts(data.data.users))
-            .catch((err) => console.error('Error loading posts:', err))
+            .then((data) => {
+                const allUsers: User[] = data.data.users;
+                const hiddenIdsFromStorage = localStorage.getItem('hiddenUserIds');
+                const hiddenSet = hiddenIdsFromStorage ? new Set<string>(JSON.parse(hiddenIdsFromStorage)) : new Set<string>();
+                setHiddenUserIds(hiddenSet);
+                const visibleUsers = allUsers.filter(u => !hiddenSet.has(u.id));
+                setUsers(visibleUsers);
+            })
+            .catch((err) => console.error('Error loading users:', err))
+            .finally(() => setLoading(false));
     }
 
     useEffect(() => {
-        fetchPosts()
-    }, [])
-    const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
-    const fetchPageViews = async () => {
-        try {
-            const res = await fetch('/api/page-views-report');
-            const data = await res.json();
-            setViewCounts(data); // به روز رسانی viewCounts با داده‌های جدید
-        } catch (error) {
-            console.error('خطا در دریافت آمار بازدید:', error);
-        }
-    };
-
+        fetchUsers();
+    }, []);
 
     useEffect(() => {
         if (searchTerm.trim() === '') {
-            setFilteredPosts([])
-            return
+            setFilteredUsers([]);
+            return;
         }
+        const matches = users.filter((user) =>
+            user.name.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+        setFilteredUsers(matches);
+    }, [searchTerm, users]);
 
-        const matches = posts.filter((post) =>
-            post.name.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-        setFilteredPosts(matches)
-    }, [searchTerm, posts])
+    const displayedUsers = searchTerm.trim() === '' ? users : filteredUsers;
 
-
-    const deletePost = async () => {
-        if (!deleteId) return
-
-        try {
-            const res = await fetch('http://localhost:3000/api/graphql', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    query: `
-            mutation DeletePost($id: ID!) {
-              deletePost(where: { id: $id }) {
-                id
-              }
-            }
-          `,
-                    variables: {
-                        id: deleteId
-                    }
-                }),
-            })
-
-            const result = await res.json()
-            if (result.errors) {
-                throw new Error(result.errors[0].message)
-            }
-
-            alert('✅ Post deleted successfully')
-            fetchPosts()
-        } catch (error) {
-            console.error('Delete error:', error)
-            alert('❌ Failed to delete post')
-        } finally {
-            setIsModalOpen(false)
-            setDeleteId(null)
-        }
+    const saveHiddenIdsToStorage = (hiddenSet: Set<string>) => {
+        localStorage.setItem('hiddenUserIds', JSON.stringify(Array.from(hiddenSet)));
     }
+
+    const hideUser = (id: string) => {
+        const newHidden = new Set(hiddenUserIds);
+        newHidden.add(id);
+        saveHiddenIdsToStorage(newHidden);
+        setHiddenUserIds(newHidden);
+        setUsers(prev => prev.filter(u => u.id !== id));
+        setSelectedUserIds(prev => {
+            const copy = new Set(prev);
+            copy.delete(id);
+            return copy;
+        });
+    }
+
+    const hideSelectedUsers = () => {
+        const newHidden = new Set(hiddenUserIds);
+        selectedUserIds.forEach(id => newHidden.add(id));
+        saveHiddenIdsToStorage(newHidden);
+        setHiddenUserIds(newHidden);
+        setUsers(prev => prev.filter(u => !selectedUserIds.has(u.id)));
+        setSelectedUserIds(new Set());
+    }
+
+    const toggleUserSelection = (id: string) => {
+        setSelectedUserIds(prev => {
+            const copy = new Set(prev);
+            if (copy.has(id)) {
+                copy.delete(id);
+            } else {
+                copy.add(id);
+            }
+            return copy;
+        });
+    };
+
+    const toggleSelectAll = () => {
+        if (selectedUserIds.size === displayedUsers.length) {
+            setSelectedUserIds(new Set());
+        } else {
+            setSelectedUserIds(new Set(displayedUsers.map(user => user.id)));
+        }
+    };
+
+    const areAllSelected = displayedUsers.length > 0 && selectedUserIds.size === displayedUsers.length;
 
     return (
         <AdminLayout>
-            <div className="">
-                {/* Add Post Button */}
-                <div className="flex justify-between mb-10 border-b-4 border-gray-200 pb-6">
-                    <div>
-                        <h1 className='font-semibold'>لیست کاربران </h1>
-                    </div>
-                    {/* Search Input */}
-                    <div className='flex justify-end w-1/3'>
-                        <div className='relative w-1/2 ml-6'>
+            <div className="w-full px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8 border-b-4 border-gray-200 pb-6">
+                    <h1 className="text-xl font-semibold text-gray-900">لیست کاربران</h1>
+
+                    <div className="flex items-center mt-4 md:mt-0 space-x-4 space-x-reverse">
+                        {selectedUserIds.size > 0 && (
+                            <button
+                                onClick={() => {
+                                    setIsModalOpen(true);
+                                    setIsBulkDelete(true);
+                                }}
+                                className="flex items-center gap-2 bg-red-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300"
+                            >
+                                <FaTrash /> حذف {selectedUserIds.size} کاربر
+                            </button>
+                        )}
+                        <div className="flex items-center mt-4 md:mt-0 space-x-4 space-x-reverse max-w-xs w-full">
                             <input
                                 type="text"
-                                placeholder="جستجو بر اساس عنوان..."
+                                placeholder="جستجو بر اساس نام..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full bg-gray-100 p-2 border rounded-md shadow-sm text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                className="px-4 py-2 border border-gray-300 rounded gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm flex-grow"
                             />
-                            <svg className='w-[15px] absolute left-3 bottom-[17px]' viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
-                                <g id="SVGRepo_tracerCarrier" strokeLinecap="round" strokeLinejoin="round"></g>
-                                <g id="SVGRepo_iconCarrier">
-                                    <path
-                                        d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z"
-                                        stroke="#292D32"
-                                        strokeWidth="1.5"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                    <path
-                                        d="M22 22L20 20"
-                                        stroke="#292D32"
-                                        strokeWidth="1.5"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </g>
-                            </svg>
+
+                            <button
+                                onClick={() => router.push('/users/add')}
+                                className="bg-blue-600 mr-4 text-white px-4 py-2 rounded shadow hover:bg-blue-700 flex gap-2 items-center"
+                            >
+                                <FaPlus /> افزودن
+                            </button>
                         </div>
-                        <button
-                            onClick={() => router.push('/users/add')}
-                            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
-                        >
-                            <FaPlus /> افزودن کاربر جدید
-                        </button>
                     </div>
                 </div>
-                {/* Posts Table */}
-                <div className="overflow-hidden rounded-xl border bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
-                    <div className="max-w-full overflow-x-auto">
-                        <div className="min-w-[1102px]">
-                            <Table>
-                                <TableHeader className="border-b dark:border-white/[0.05]">
-                                    <TableRow>
-                                        <TableCell isHeader className="px-5 py-4 text-gray-600 border-gray-200 text-center">
-                                            نام
-                                        </TableCell>
-                                        <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
-                                            ایمیل
-                                        </TableCell>
-                                        <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
-                                            تاریخ
-                                        </TableCell>
-                                        
-                                        <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
-                                            نقش
-                                        </TableCell>
-                                        <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
-                                            عملیات
-                                        </TableCell>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-                                    {(posts.slice().reverse()).map((post) => (
-                                 <TableRow key={post.id}>
-                                    <TableCell className="px-5 py-4 text-start border">
-                                        <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 overflow-hidden rounded-full bg-gray-100"></div>
-                                        <div>
-                                            <span className="block font-medium text-gray-800 dark:text-white/90">
-                                            {post.name}
-                                            </span>
-                                        </div>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="px-5 py-4 text-start text-gray-600 border">
-                                        {post.email}
-                                    </TableCell>
-                                    <TableCell className="p-5 text-start text-gray-500 border">
-                                        {post.createdAt ? new Date(post.createdAt).toLocaleDateString('fa-IR') : '-'}
-                                    </TableCell>
-                                    <TableCell className="px-5 py-4 text-center border">
-                                        {post.role?.name || '-'}
-                                    </TableCell>
-                                    <TableCell className="px-5 py-4 text-start border">
-                                        <div className="flex items-center justify-between gap-4">
-                                        <button
-                                            onClick={() => router.push(`/page-view?id=${post.id}&title=${encodeURIComponent(post.name)}`)}
-                                            className="flex items-center gap-1 text-green-600 hover:underline"
-                                        >
-                                            <FaEye /> نمایش
-                                        </button>
-                                        <button
-                                            onClick={() => router.push(`/users/edit/${post.id}`)}
-                                            className="flex items-center justify-between gap-1 text-blue-600 hover:underline"
-                                        >
-                                            <FaEdit /> ویرایش
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                            setDeleteId(post.id)
-                                            setIsModalOpen(true)
-                                            }}
-                                            className="flex items-center gap-1 text-red-600 hover:underline"
-                                        >
-                                            <FaTrash /> حذف
-                                        </button>
-                                        </div>
-                                    </TableCell>
-                                    </TableRow>
 
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </div>
+                <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
+                    <Table className="min-w-full">
+                        <TableHeader className="border-b bg-gray-50">
+                            <TableRow>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border-r">
+                                    <input
+                                        type="checkbox"
+                                        checked={areAllSelected}
+                                        onChange={toggleSelectAll}
+                                    />
+                                </TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border-r">نام</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">ایمیل</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">تاریخ ثبت</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">جنسیت</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">نقش</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">عملیات</TableCell>
+                            </TableRow>
+                        </TableHeader>
+
+                        <TableBody className="divide-y">
+                            {loading ? (
+                                <TableRow>
+                                    <TableCell className="text-center py-10">در حال بارگذاری...</TableCell>
+                                </TableRow>
+                            ) : displayedUsers.length === 0 ? (
+                                <TableRow>
+                                    <TableCell className="text-center py-10">کاربری یافت نشد</TableCell>
+                                </TableRow>
+                            ) : (
+                                displayedUsers.slice().reverse().map(user => (
+                                    <TableRow key={user.id} className="hover:bg-gray-50">
+                                        <TableCell className="px-5 py-4 text-center border">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedUserIds.has(user.id)}
+                                                onChange={() => toggleUserSelection(user.id)}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="px-5 py-4 text-center border">
+                                            <div className="flex items-center justify-center gap-3">
+                                                {user.imageUrl ? (
+                                                    <img src={user.imageUrl} alt={user.name} className="w-10 h-10 rounded-full object-cover" />
+                                                ) : (
+                                                    <div className="w-10 h-10 rounded-full bg-gray-200"></div>
+                                                )}
+                                                <span>{user.name}</span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="px-5 py-4 text-center border">{user.email}</TableCell>
+                                        <TableCell className="px-5 py-4 text-center border">
+                                            {user.createdAt ? new Date(user.createdAt).toLocaleDateString('fa-IR') : '-'}
+                                        </TableCell>
+                                        <TableCell className="px-5 py-4 text-center border">
+                                            {user.gender ? genderMap[user.gender.toLowerCase()] || user.gender : '-'}
+                                        </TableCell>
+                                        <TableCell className="px-5 py-4 text-center border">{user.role?.name || '-'}</TableCell>
+                                        <TableCell className="px-5 py-4 text-center border">
+                                            <div className="flex items-center justify-center gap-4">
+                                                <button
+                                                    onClick={() => router.push(`/page-view?id=${user.id}&title=${encodeURIComponent(user.name)}`)}
+                                                    className="text-green-600 hover:underline"
+                                                >
+                                                    <FaEye /> مشاهده
+                                                </button>
+                                                <button
+                                                    onClick={() => router.push(`/users/edit/${user.id}`)}
+                                                    className="text-blue-600 hover:underline"
+                                                >
+                                                    <FaEdit /> ویرایش
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        setDeleteId(user.id);
+                                                        setIsBulkDelete(false);
+                                                        setIsModalOpen(true);
+                                                    }}
+                                                    className="text-red-600 hover:underline"
+                                                >
+                                                    <FaTrash /> حذف
+                                                </button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
                 </div>
             </div>
 
-            {/* Delete Confirmation Modal */}
             <ConfirmModal
                 isOpen={isModalOpen}
-                message="آیا مطمئن هستید که می‌خواهید این پست را حذف کنید؟"
-                onConfirm={deletePost}
+                message={
+                    isBulkDelete
+                        ? `آیا مطمئن هستید که می‌خواهید ${selectedUserIds.size} کاربر را حذف کنید؟`
+                        : "آیا مطمئن هستید که می‌خواهید این کاربر را حذف کنید؟"
+                }
+                onConfirm={() => {
+                    if (isBulkDelete) {
+                        hideSelectedUsers();
+                    } else if (deleteId) {
+                        hideUser(deleteId);
+                    }
+                    setIsModalOpen(false);
+                    setDeleteId(null);
+                    setIsBulkDelete(false);
+                }}
                 onCancel={() => {
-                    setIsModalOpen(false)
-                    setDeleteId(null)
+                    setIsModalOpen(false);
+                    setDeleteId(null);
+                    setIsBulkDelete(false);
                 }}
             />
         </AdminLayout>
-    );
+    )
 }
