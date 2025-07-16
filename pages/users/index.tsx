@@ -148,7 +148,7 @@ export default function UsersTable() {
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8 border-b-4 border-gray-200 pb-6">
                     <h1 className="text-xl font-semibold text-gray-900">لیست کاربران</h1>
 
-                    <div className="flex items-center mt-4 md:mt-0 space-x-4 space-x-reverse">
+                    <div className="flex items-center mt-4 pl-36 md:mt-0 space-x-4 space-x-reverse">
                         {selectedUserIds.size > 0 && (
                             <button
                                 onClick={() => {
@@ -160,6 +160,7 @@ export default function UsersTable() {
                                 <FaTrash /> حذف {selectedUserIds.size} کاربر
                             </button>
                         )}
+                          
                         <div className="flex items-center mt-4 md:mt-0 space-x-4 space-x-reverse max-w-xs w-full">
                             <input
                                 type="text"
@@ -168,13 +169,21 @@ export default function UsersTable() {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 className="px-4 py-2 border border-gray-300 rounded gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm flex-grow"
                             />
+                             <button
+                                onClick={() => router.push('/roles')}
+                                className="bg-blue-600 mr-4 text-white px-4 py-2 rounded shadow hover:bg-blue-700 flex gap-2 items-center"
+                            >
+                                <FaPlus />نقش    
+                            </button>
 
                             <button
                                 onClick={() => router.push('/users/add')}
                                 className="bg-blue-600 mr-4 text-white px-4 py-2 rounded shadow hover:bg-blue-700 flex gap-2 items-center"
                             >
-                                <FaPlus /> افزودن
+                                <FaPlus /> کاربرجدید
                             </button>
+                            
+                         
                         </div>
                     </div>
                 </div>
