@@ -239,7 +239,7 @@ export default function UsersTable() {
                                         <TableCell className="px-5 py-4 text-center border">
                                             <div className="flex items-center justify-center gap-4">
                                                 <button
-                                                    onClick={() => router.push(`/page-view?id=${user.id}&title=${encodeURIComponent(user.name)}`)}
+                                                    //onClick={() => router.push(`/page-view?id=${user.id}&title=${encodeURIComponent(user.name)}`)}
                                                     className="text-green-600 hover:underline"
                                                 >
                                                     <FaEye /> مشاهده

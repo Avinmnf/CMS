@@ -168,7 +168,7 @@ export default function PostsTable() {
                             </svg>
                         </div>
                         <button
-                            onClick={() => router.push('/posts/add')}
+                            onClick={() => router.push('/roles/add')}
                             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
                         >
                             <FaPlus /> افزودن نقش جدید
@@ -226,13 +226,13 @@ export default function PostsTable() {
                                             <TableCell className="px-5 py-4 text-start border">
                                                 <div className="flex items-center justify-between gap-4">
                                                     <button
-                                                        onClick={() => router.push(`/page-view?id=${post.id}&title=${encodeURIComponent(post.name)}`)}
+                                                        //onClick={() => router.push(`/page-view?id=${post.id}&title=${encodeURIComponent(post.name)}`)}
                                                         className="flex items-center gap-1 text-green-600 hover:underline"
                                                     >
                                                         <FaEye /> نمایش
                                                     </button>
                                                     <button
-                                                        onClick={() => router.push(`/posts/edit/${post.id}`)}
+                                                        onClick={() => router.push(`/roles/edit/${post.id}`)}
                                                         className="flex items-center justify-between gap-1 text-blue-600 hover:underline"
                                                     >
                                                         <FaEdit /> ویرایش
