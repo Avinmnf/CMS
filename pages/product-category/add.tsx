@@ -140,7 +140,7 @@ export default function AddProductCategory() {
     setMessage(null);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_SERVER_URL}/product-categories`, {
+      const res = await fetch(`/api/product-test/categories`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
