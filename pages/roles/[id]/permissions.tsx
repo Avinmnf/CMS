@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { fetchPermissions } from '../../api/permissions/fetch';
@@ -16,8 +18,8 @@ export default function RolePermissionsPage() {
   const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openSubjects, setOpenSubjects] = useState<Record<string, boolean>>({});
 
-  // ✅ تابع ترجمه‌ی داینامیک، ساده و قابل گسترش
   const translatePermission = (key: string): string => {
     const actions: Record<string, string> = {
       create: 'ایجاد',
@@ -57,6 +59,16 @@ export default function RolePermissionsPage() {
     return `${actionLabel} ${subjectLabel}`;
   };
 
+  const groupPermissionsBySubject = (permissions: Permission[]) => {
+    const grouped: Record<string, Permission[]> = {};
+    permissions.forEach(p => {
+      const [, subject] = p.name.split(':');
+      if (!grouped[subject]) grouped[subject] = [];
+      grouped[subject].push(p);
+    });
+    return grouped;
+  };
+
   useEffect(() => {
     if (typeof id !== 'string') return;
 
@@ -85,6 +97,27 @@ export default function RolePermissionsPage() {
     );
   };
 
+  const toggleSubject = (subject: string) => {
+    setOpenSubjects(prev => ({
+      ...prev,
+      [subject]: !prev[subject],
+    }));
+  };
+
+  const handleSelectAllInSubject = (subjectPerms: Permission[], checked: boolean) => {
+    const subjectIds = subjectPerms.map(p => p.id);
+    setSelectedIds(prev => {
+      if (checked) {
+        // اضافه کنیم همه‌ی مواردی که نیستن
+        const newIds = subjectIds.filter(id => !prev.includes(id));
+        return [...prev, ...newIds];
+      } else {
+        // حذف کنیم همه‌ی موارد همین دسته
+        return prev.filter(id => !subjectIds.includes(id));
+      }
+    });
+  };
+
   const save = async () => {
     if (typeof id !== 'string') return;
     try {
@@ -98,22 +131,60 @@ export default function RolePermissionsPage() {
 
   if (loading) return <p className="p-4">در حال بارگذاری...</p>;
 
+  const grouped = groupPermissionsBySubject(allPermissions);
+
   return (
     <AdminLayout>
       <div className="p-4">
         <h2 className="text-2xl font-bold mb-4 text-gray-800">ویرایش سطح دسترسی نقش</h2>
 
-        <div className="h-[500px] overflow-y-auto grid grid-cols-2 md:grid-cols-3 gap-2 border p-4 rounded bg-white shadow-sm">
-          {allPermissions.map(p => (
-            <label key={p.id} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={selectedIds.includes(String(p.id))}
-                onChange={(e) => handleSelect(String(p.id), e.target.checked)}
-              />
-              <span className="text-sm">{translatePermission(p.name)}</span>
-            </label>
-          ))}
+        <div className="max-h-[500px] overflow-y-auto border p-4 rounded bg-white shadow-sm space-y-4">
+          {Object.entries(grouped).map(([subject, perms]) => {
+            const allSelected = perms.every(p => selectedIds.includes(p.id));
+            return (
+              <div key={subject} className="border rounded shadow-sm bg-gray-50">
+                <button
+                  type="button"
+                  onClick={() => toggleSubject(subject)}
+                  className="w-full text-right px-4 py-3 font-semibold text-gray-700 hover:bg-gray-100 flex justify-between items-center"
+                >
+                  <span>{translatePermission(`read:${subject}`).split(' ')[1]}</span>
+                  <svg
+                    className={`w-5 h-5 transition-transform duration-200 ${openSubjects[subject] ? 'rotate-180' : ''}`}
+                    fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+
+                {openSubjects[subject] && (
+                  <div className="p-4 space-y-2">
+                    <label className="flex items-center gap-2 mb-2">
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={(e) => handleSelectAllInSubject(perms, e.target.checked)}
+                      />
+                      <span className="text-sm font-semibold">انتخاب همه</span>
+                    </label>
+
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      {perms.map(p => (
+                        <label key={p.id} className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.includes(p.id)}
+                            onChange={(e) => handleSelect(p.id, e.target.checked)}
+                          />
+                          <span className="text-sm">{translatePermission(p.name).split(' ')[0]}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <button

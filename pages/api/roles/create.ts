@@ -1,4 +1,3 @@
-// pages/api/roles/create.ts
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
@@ -14,7 +13,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (req.method === 'POST') {
     // ایجاد نقش جدید
-    const { name } = req.body;
+    const { name, imageUrl } = req.body;
+
     if (!name || typeof name !== 'string') {
       return res.status(400).json({ message: 'Role name is required' });
     }
@@ -28,14 +28,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
         body: JSON.stringify({
           query: `
-            mutation CreateRole($name: String!) {
-              createRole(data: { name: $name }) {
+            mutation CreateRole($name: String!, $imageUrl: String) {
+              createRole(data: { name: $name, imageUrl: $imageUrl }) {
                 id
                 name
+                imageUrl
               }
             }
           `,
-          variables: { name },
+          variables: { name, imageUrl },
         }),
       });
 
@@ -53,7 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   } else if (req.method === 'PUT') {
     // ویرایش نقش موجود
-    const { id, name } = req.body;
+    const { id, name, imageUrl } = req.body;
 
     if (!id || typeof id !== 'string') {
       return res.status(400).json({ message: 'Role id is required for update' });
@@ -72,14 +73,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
         body: JSON.stringify({
           query: `
-            mutation UpdateRole($id: ID!, $name: String!) {
-              updateRole(where: { id: $id }, data: { name: $name }) {
+            mutation UpdateRole($id: ID!, $name: String!, $imageUrl: String) {
+              updateRole(where: { id: $id }, data: { name: $name, imageUrl: $imageUrl }) {
                 id
                 name
+                imageUrl
               }
             }
           `,
-          variables: { id, name },
+          variables: { id, name, imageUrl },
         }),
       });
 
