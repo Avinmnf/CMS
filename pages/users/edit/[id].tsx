@@ -7,6 +7,7 @@ import DatePicker, { DateObject } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import ImageSelector from "@/components/uppy/imageselector";
+import { Eye, EyeOff } from "lucide-react"; // 👈 آیکون‌ها برای چشم
 
 interface Role {
   id: string;
@@ -29,6 +30,7 @@ export default function EditUserForm() {
   const [birthDate, setBirthDate] = useState<DateObject | null>(null);
   const [emailError, setEmailError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false); // 👈 حالت چشم
 
   const [imageUrl, setImageUrl] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,38 +38,28 @@ export default function EditUserForm() {
   const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
-  // دریافت نقش‌ها
- useEffect(() => {
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch("http://localhost:3000/api/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: `query { roles { id name } }`,
-        }),
-      });
-      const json = await res.json();
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const res = await fetch("http://localhost:3000/api/graphql", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: `query { roles { id name } }` }),
+        });
+        const json = await res.json();
+        const hidden = JSON.parse(localStorage.getItem("hiddenRoles") || "[]");
+        const visibleRoles = (json.data?.roles || []).filter(
+          (role: Role) => !hidden.includes(role.id)
+        );
+        setRoles(visibleRoles);
+      } catch (error) {
+        console.error("خطا در دریافت نقش‌ها:", error);
+      }
+    };
 
-      // دریافت آی‌دی نقش‌های مخفی‌شده از localStorage
-      const hidden = JSON.parse(localStorage.getItem("hiddenRoles") || "[]");
+    fetchRoles();
+  }, []);
 
-      // فیلتر نقش‌هایی که مخفی نیستند
-      const visibleRoles = (json.data?.roles || []).filter(
-        (role: Role) => !hidden.includes(role.id)
-      );
-
-      setRoles(visibleRoles);
-    } catch (error) {
-      console.error("خطا در دریافت نقش‌ها:", error);
-    }
-  };
-
-  fetchRoles();
-}, []);
-
-
-  // دریافت پوشه‌های تصویر
   useEffect(() => {
     async function fetchFolders() {
       try {
@@ -84,7 +76,6 @@ export default function EditUserForm() {
     fetchFolders();
   }, []);
 
-  // دریافت اطلاعات کاربر برای ویرایش
   useEffect(() => {
     if (!userId) return;
 
@@ -146,7 +137,6 @@ export default function EditUserForm() {
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-
     if (name === "email") {
       setEmailError(validateEmail(value) ? "" : "ایمیل معتبر نیست");
     }
@@ -186,7 +176,7 @@ export default function EditUserForm() {
             data: {
               name,
               email,
-              ...(password ? { password } : {}), // اگر رمز زده شد آپدیت کن
+              ...(password ? { password } : {}),
               gender,
               address,
               birthDate: birthDate.toDate(),
@@ -215,34 +205,54 @@ export default function EditUserForm() {
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6 mt-10 px-4">
-        {/* فرم */}
         <div className="w-full md:w-3/4 bg-white p-6 rounded-xl shadow">
           <h2 className="text-2xl font-bold text-gray-800 mb-6">ویرایش کاربر</h2>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[
-              { name: "name", label: "نام کامل", type: "text" },
-              { name: "email", label: "ایمیل", type: "email" },
-              { name: "password", label: "رمز عبور جدید", type: "password" },
-              { name: "address", label: "آدرس", type: "text" },
-            ].map(({ name, label, type }) => (
-              <div key={name}>
+            {/* فیلدهای متنی به جز رمز */}
+            {["name", "email", "address"].map((field) => (
+              <div key={field}>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {label} {name !== "password" && <span className="text-red-600">*</span>}
+                  {field === "name" ? "نام کامل" : field === "email" ? "ایمیل" : "آدرس"}{" "}
+                  <span className="text-red-600">*</span>
                 </label>
                 <input
-                  name={name}
-                  type={type}
-                  value={(formData as any)[name]}
+                  name={field}
+                  type={field === "email" ? "email" : "text"}
+                  value={(formData as any)[field]}
                   onChange={handleChange}
                   className={`w-full border ${
-                    name === "email" && emailError ? "border-red-500" : "border-gray-300"
+                    field === "email" && emailError ? "border-red-500" : "border-gray-300"
                   } rounded-lg px-4 py-2`}
                 />
-                {name === "email" && emailError && (
+                {field === "email" && emailError && (
                   <p className="text-red-500 text-sm mt-1">{emailError}</p>
                 )}
               </div>
             ))}
+
+            {/* فیلد رمز عبور با آیکون */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                رمز عبور جدید
+              </label>
+              <div className="relative">
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-2 flex items-center text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
 
             {/* نقش */}
             <div>

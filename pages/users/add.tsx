@@ -7,6 +7,7 @@ import DatePicker, { DateObject } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import ImageSelector from "@/components/uppy/imageselector";
+import { Eye, EyeOff } from "lucide-react";
 
 interface Role {
   id: string;
@@ -27,46 +28,43 @@ export default function RegisterForm() {
   const [birthDate, setBirthDate] = useState<DateObject | null>(null);
   const [emailError, setEmailError] = useState("");
   const [loading, setLoading] = useState(false);
-
   const [imageUrl, setImageUrl] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [showPassword, setShowPassword] = useState(false);
 
-useEffect(() => {
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch("http://localhost:3000/api/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: `
-            query {
-              roles {
-                id
-                name
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const res = await fetch("http://localhost:3000/api/graphql", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: `
+              query {
+                roles {
+                  id
+                  name
+                }
               }
-            }
-          `,
-        }),
-      });
+            `,
+          }),
+        });
 
-      const result = await res.json();
+        const result = await res.json();
+        const hidden = JSON.parse(localStorage.getItem('hiddenRoles') || '[]');
+        const visibleRoles = (result.data?.roles || []).filter((role: Role) => !hidden.includes(role.id));
 
-      // همین فیلتر روی نقش‌ها که تو صفحه RolesTable انجام میدید
-      const hidden = JSON.parse(localStorage.getItem('hiddenRoles') || '[]');
-      const visibleRoles = (result.data?.roles || []).filter((role: Role) => !hidden.includes(role.id));
+        setRoles(visibleRoles);
+      } catch (err) {
+        console.error("خطا در دریافت نقش‌ها:", err);
+      }
+    };
 
-      setRoles(visibleRoles);
-    } catch (err) {
-      console.error("خطا در دریافت نقش‌ها:", err);
-    }
-  };
-
-  fetchRoles();
-}, []);
-
+    fetchRoles();
+  }, []);
 
   useEffect(() => {
     async function fetchFolders() {
@@ -83,9 +81,7 @@ useEffect(() => {
   const validateEmail = (email: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
 
@@ -96,7 +92,6 @@ useEffect(() => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     const { name, email, password, gender, address } = formData;
 
     if (!name || !email || !password || !gender || !selectedRoleId || !birthDate || !address) {
@@ -155,36 +150,56 @@ useEffect(() => {
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6 mt-10 px-4">
-        {/* فرم سمت چپ */}
         <div className="w-full md:w-3/4 bg-white p-6 rounded-xl shadow">
           <h2 className="text-2xl font-bold text-gray-800 mb-6">ثبت‌ نام کاربر جدید</h2>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[
-              { name: "name", label: "نام کامل", type: "text" },
-              { name: "email", label: "ایمیل", type: "email" },
-              { name: "password", label: "رمز عبور", type: "password" },
-              { name: "address", label: "آدرس", type: "text" },
-            ].map(({ name, label, type }) => (
-              <div key={name}>
+            {/* name, email, address */}
+            {["name", "email", "address"].map((field) => (
+              <div key={field}>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {label} <span className="text-red-600">*</span>
+                  {field === "name" ? "نام کامل" : field === "email" ? "ایمیل" : "آدرس"}{" "}
+                  <span className="text-red-600">*</span>
                 </label>
                 <input
-                  name={name}
-                  type={type}
-                  value={(formData as any)[name]}
+                  name={field}
+                  type={field === "email" ? "email" : "text"}
+                  value={(formData as any)[field]}
                   onChange={handleChange}
                   className={`w-full border ${
-                    name === "email" && emailError ? "border-red-500" : "border-gray-300"
+                    field === "email" && emailError ? "border-red-500" : "border-gray-300"
                   } rounded-lg px-4 py-2`}
                 />
-                {name === "email" && emailError && (
+                {field === "email" && emailError && (
                   <p className="text-red-500 text-sm mt-1">{emailError}</p>
                 )}
               </div>
             ))}
 
-            {/* نقش */}
+            {/* password with toggle */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                رمز عبور <span className="text-red-600">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-2 flex items-center text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {/* role */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 نقش <span className="text-red-600">*</span>
@@ -203,7 +218,7 @@ useEffect(() => {
               </select>
             </div>
 
-            {/* جنسیت */}
+            {/* gender */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 جنسیت <span className="text-red-600">*</span>
@@ -220,7 +235,7 @@ useEffect(() => {
               </select>
             </div>
 
-            {/* تاریخ تولد */}
+            {/* birth date */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ تولد</label>
               <DatePicker
@@ -236,9 +251,7 @@ useEffect(() => {
               />
             </div>
 
-         
-
-            {/* دکمه ثبت */}
+            {/* submit */}
             <div className="col-span-1 text-center md:col-span-2 mt-4">
               <button
                 type="submit"
@@ -251,7 +264,7 @@ useEffect(() => {
           </form>
         </div>
 
-        {/* تصویر سمت راست */}
+        {/* image section */}
         <div className="w-full md:w-1/4 bg-white p-5 rounded-xl shadow h-fit">
           <p className="font-semibold text-gray-700">تصویر شاخص</p>
 
@@ -278,7 +291,7 @@ useEffect(() => {
           </button>
         </div>
 
-        {/* مودال انتخاب عکس */}
+        {/* modal */}
         {isModalOpen && (
           <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center">
             <div className="bg-white p-4 rounded-2xl shadow w-8/12 h-8/12 overflow-hidden relative">
