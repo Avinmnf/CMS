@@ -155,7 +155,7 @@ export default function AddRolePage() {
 
       if (!res.ok) throw new Error('خطا در ذخیره نقش');
 
-      alert('✅ نقش با موفقیت ایجاد شد');
+      alert('✅✅ نقش با موفقیت ایجاد شد');
       router.push('/roles');
     } catch (err) {
       console.error(err);

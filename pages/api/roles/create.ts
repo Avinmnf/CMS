@@ -12,7 +12,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === 'POST') {
-    // ایجاد نقش جدید
+    // ایجاد نقش جدید (مثل قبل)
     const { name, imageUrl } = req.body;
 
     if (!name || typeof name !== 'string') {
@@ -53,8 +53,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(500).json({ message: 'Something went wrong' });
     }
   } else if (req.method === 'PUT') {
-    // ویرایش نقش موجود
-    const { id, name, imageUrl } = req.body;
+    // ویرایش نقش به همراه دسترسی‌ها
+    const { id, name, imageUrl, permissionIds } = req.body;
 
     if (!id || typeof id !== 'string') {
       return res.status(400).json({ message: 'Role id is required for update' });
@@ -63,6 +63,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!name || typeof name !== 'string') {
       return res.status(400).json({ message: 'Role name is required for update' });
     }
+
+    // ساخت آرایه برای permissions در mutation:
+    // اگر permissionIds موجود است و آرایه است، آن را به شکل { set: [{id: ...}, ...] } می‌فرستیم
+    // در غیر اینصورت مقدار permissions حذف یا خالی می‌شود
+    const permissionsData = Array.isArray(permissionIds)
+      ? `{ set: [${permissionIds.map((id: string) => `{ id: "${id}" }`).join(', ')}] }`
+      : null;
+
+    // آماده کردن بخش data برای mutation به صورت رشته (چون باید dynamic باشه)
+    // اگر permissionsData باشد آن را به data اضافه می‌کنیم
+    const dataFields = `
+      name: $name,
+      imageUrl: $imageUrl
+      ${permissionsData ? `, permissions: ${permissionsData}` : ''}
+    `;
 
     try {
       const response = await fetch("http://localhost:3000/api/graphql", {
@@ -74,10 +89,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         body: JSON.stringify({
           query: `
             mutation UpdateRole($id: ID!, $name: String!, $imageUrl: String) {
-              updateRole(where: { id: $id }, data: { name: $name, imageUrl: $imageUrl }) {
+              updateRole(
+                where: { id: $id }, 
+                data: { ${dataFields} }
+              ) {
                 id
                 name
                 imageUrl
+                permissions {
+                  id
+                  name
+                }
               }
             }
           `,

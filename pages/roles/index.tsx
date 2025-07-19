@@ -14,39 +14,47 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 type Role = {
     id: string;
     name: string;
-    imageUrl?: string;  // فیلد تصویر نقش (اختیاری)
+    imageUrl?: string;
 };
 
 export default function RolesTable() {
     const [roles, setRoles] = useState<Role[]>([]);
     const [deleteId, setDeleteId] = useState<string | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedRoles, setSelectedRoles] = useState<string[]>([]);  // اضافه شده
+    const [isDeleteMultipleModalOpen, setIsDeleteMultipleModalOpen] = useState(false);
     const router = useRouter();
     const [searchTerm, setSearchTerm] = useState('');
     const [filteredRoles, setFilteredRoles] = useState<Role[]>([]);
     const [newRoleName, setNewRoleName] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const fetchRoles = () => {
-        fetch('http://localhost:3000/api/graphql', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                query: `
-                query {
-                    roles {
-                        id
-                        name
-                        imageUrl
-                    }
+ const fetchRoles = () => {
+    fetch('http://localhost:3000/api/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            query: `
+            query {
+                roles {
+                    id
+                    name
+                    imageUrl
                 }
-            `,
-            }),
+            }
+        `,
+        }),
+    })
+        .then((res) => res.json())
+        .then((data) => {
+            const allRoles = data.data.roles;
+            const hidden = getHiddenRoleIds();
+            const visibleRoles = allRoles.filter((role: Role) => !hidden.includes(role.id));
+            setRoles(visibleRoles);
         })
-            .then((res) => res.json())
-            .then((data) => setRoles(data.data.roles))
-            .catch((err) => console.error('Error loading roles:', err));
-    };
+        .catch((err) => console.error('Error loading roles:', err));
+};
+
 
     useEffect(() => {
         fetchRoles();
@@ -57,49 +65,76 @@ export default function RolesTable() {
             setFilteredRoles([]);
             return;
         }
-
         const matches = roles.filter((role) =>
             role.name.toLowerCase().includes(searchTerm.toLowerCase())
         );
         setFilteredRoles(matches);
     }, [searchTerm, roles]);
 
-    const deleteRole = async () => {
-        if (!deleteId) return;
+const deleteRole = () => {
+    if (!deleteId) return;
 
-        try {
-            const res = await fetch('http://localhost:3000/api/graphql', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    query: `
-                        mutation DeleteRole($id: ID!) {
-                            deleteRole(where: { id: $id }) {
-                                id
-                            }
-                        }
-                    `,
-                    variables: {
-                        id: deleteId,
-                    },
-                }),
-            });
+    // حذف از localStorage
+    addHiddenRoleId(deleteId);
+    setRoles(prev => prev.filter(role => role.id !== deleteId));
+    setSelectedRoles(prev => prev.filter(id => id !== deleteId));
+    setIsModalOpen(false);
+    setDeleteId(null);
+};
 
-            const result = await res.json();
-            if (result.errors) {
-                throw new Error(result.errors[0].message);
-            }
 
-            alert('✅ نقش با موفقیت حذف شد');
-            fetchRoles();
-        } catch (error) {
-            console.error('Delete error:', error);
-            alert('❌ خطا در حذف نقش');
-        } finally {
-            setIsModalOpen(false);
-            setDeleteId(null);
+const getHiddenRoleIds = (): string[] => {
+    if (typeof window === 'undefined') return [];
+    return JSON.parse(localStorage.getItem('hiddenRoles') || '[]');
+};
+
+const addHiddenRoleId = (id: string) => {
+    const hidden = getHiddenRoleIds();
+    const updated = [...new Set([...hidden, id])];
+    localStorage.setItem('hiddenRoles', JSON.stringify(updated));
+};
+
+const addMultipleHiddenRoleIds = (ids: string[]) => {
+    const hidden = getHiddenRoleIds();
+    const updated = [...new Set([...hidden, ...ids])];
+    localStorage.setItem('hiddenRoles', JSON.stringify(updated));
+};
+
+
+
+    // حذف چندتایی
+const deleteMultipleRoles = () => {
+    if (selectedRoles.length === 0) return;
+    addMultipleHiddenRoleIds(selectedRoles);
+    setRoles(prev => prev.filter(role => !selectedRoles.includes(role.id)));
+    setSelectedRoles([]);
+    setIsDeleteMultipleModalOpen(false);
+};
+
+
+
+
+    // مدیریت انتخاب چک‌باکس
+    const toggleRoleSelection = (id: string) => {
+        setSelectedRoles(prev => 
+            prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+        );
+    };
+
+    const toggleSelectAll = () => {
+        const currentList = filteredRoles.length > 0 ? filteredRoles : roles;
+        if (selectedRoles.length === currentList.length) {
+            setSelectedRoles([]);
+        } else {
+            setSelectedRoles(currentList.map(role => role.id));
         }
     };
+
+    const displayedRoles = filteredRoles.length > 0 ? filteredRoles : roles;
+
+    const allSelected = selectedRoles.length > 0 && selectedRoles.length === displayedRoles.length;
+
+    const someSelected = selectedRoles.length > 0 && selectedRoles.length < displayedRoles.length;
 
     const handleAddRole = async () => {
         if (!newRoleName.trim()) return;
@@ -123,7 +158,7 @@ export default function RolesTable() {
             <div>
                 <div className="flex justify-between mb-10 border-b-4 border-gray-200 pb-6">
                     <div>
-                        <h1 className="font-semibold">مدیریت نقش‌ها</h1>
+                        <h1 className="font-semibold">مدیریت نقش‌ ها</h1>
                     </div>
                     <div className="flex justify-end w-1/3">
                         <div className="relative w-1/2 ml-6">
@@ -144,22 +179,26 @@ export default function RolesTable() {
                     </div>
                 </div>
 
-                <div className="mb-4 flex gap-2">
-                    <input
-                        type="text"
-                        className="border px-2 py-1 rounded w-64"
-                        placeholder="نام نقش جدید"
-                        value={newRoleName}
-                        onChange={(e) => setNewRoleName(e.target.value)}
-                    />
-                    <button
-                        className="bg-blue-600 text-white px-4 py-1 rounded hover:bg-blue-700"
-                        onClick={handleAddRole}
-                        disabled={loading}
-                    >
-                        {loading ? 'در حال ذخیره...' : 'افزودن'}
-                    </button>
+                <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:gap-4 gap-2">
+                
+
+                    {/* ✅ دکمه حذف چندتایی و تعداد انتخاب شده‌ها */}
+                    {selectedRoles.length > 0 && (
+                        <div className="flex items-center gap-3 mt-1 sm:mt-0">
+                        <button
+                            className="px-4 py-1 rounded text-white bg-red-600 hover:bg-red-700"
+                            onClick={() => setIsDeleteMultipleModalOpen(true)}
+                        >
+                            حذف انتخاب شده‌ها
+                        </button>
+                        <span className="text-sm text-gray-600">
+                            {selectedRoles.length} نقش انتخاب شده است
+                        </span>
+                        </div>
+                    )}
                 </div>
+
+
 
                 <div className="overflow-hidden rounded-xl border bg-white">
                     <div className="max-w-full ">
@@ -167,6 +206,20 @@ export default function RolesTable() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
+                                        <TableCell
+                                            isHeader
+                                            className="px-5 py-4 text-gray-600 text-center border"
+                                        >
+                                            {/* چک‌باکس انتخاب همه */}
+                                            <input
+                                                type="checkbox"
+                                                checked={allSelected}
+                                                ref={input => {
+                                                    if (input) input.indeterminate = someSelected;
+                                                }}
+                                                onChange={toggleSelectAll}
+                                            />
+                                        </TableCell>
                                         <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border">
                                             تصویر
                                         </TableCell>
@@ -179,11 +232,19 @@ export default function RolesTable() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {(filteredRoles.length > 0 ? filteredRoles : roles)
+                                    {displayedRoles
                                         .slice()
                                         .reverse()
                                         .map((role) => (
                                             <TableRow key={role.id} className=''>
+                                                <TableCell className="px-5 py-4 border text-center">
+                                                    {/* چک‌باکس انتخاب تکی */}
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedRoles.includes(role.id)}
+                                                        onChange={() => toggleRoleSelection(role.id)}
+                                                    />
+                                                </TableCell>
                                                 <TableCell className="px-5 py-4 border text-center">
                                                     {role.imageUrl ? (
                                                         <img
@@ -232,6 +293,7 @@ export default function RolesTable() {
                 </div>
             </div>
 
+            {/* مودال حذف تک */}
             <ConfirmModal
                 isOpen={isModalOpen}
                 message="آیا مطمئن هستید که می‌خواهید این نقش را حذف کنید؟"
@@ -240,6 +302,14 @@ export default function RolesTable() {
                     setIsModalOpen(false);
                     setDeleteId(null);
                 }}
+            />
+
+            {/* مودال حذف چندتایی */}
+            <ConfirmModal
+                isOpen={isDeleteMultipleModalOpen}
+                message={`آیا مطمئن هستید که می‌خواهید ${selectedRoles.length} نقش انتخاب شده را حذف کنید؟`}
+                onConfirm={deleteMultipleRoles}
+                onCancel={() => setIsDeleteMultipleModalOpen(false)}
             />
         </AdminLayout>
     );

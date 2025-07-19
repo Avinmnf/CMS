@@ -180,7 +180,7 @@ export default function EditRole() {
 
   const handleSave = async () => {
     if (!roleName.trim()) {
-      alert('نام نقش نمی‌تواند خالی باشد');
+      alert('نام نقش نمی ‌تواند خالی باشد');
       return;
     }
 
