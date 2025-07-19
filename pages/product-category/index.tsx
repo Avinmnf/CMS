@@ -1,7 +1,9 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminLayout from '@/layout/AdminLayout';
-import { FaPlus, FaTrash,FaEye, FaEdit } from 'react-icons/fa';
+import { FaPlus, FaTrash, FaEye, FaEdit } from 'react-icons/fa';
 import {
   Table,
   TableBody,
@@ -22,7 +24,7 @@ type ProductCategory = {
   slug: string;
   variants: Variant[];
   imageUrl?: string | null;
-    createdAt?: string; // ✅ اضافه کن
+  createdAt?: string;
 };
 
 export default function ProductsTable() {
@@ -46,32 +48,29 @@ export default function ProductsTable() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: `
-          query {
-            productCategories {
-              id
-              title
-              slug
-              description
-              imageUrl
-              galleryUrls
+            query {
+              productCategories {
+                id
+                title
+                slug
+                description
+                imageUrl
+                galleryUrls
+                createdAt
+              }
             }
-          }
-        `,
+          `,
         }),
       });
 
       const result = await res.json();
-      if (result.errors) {
+      if (result.errors || !result.data?.productCategories) {
         setError('خطا در دریافت دسته‌بندی‌ها');
         setProducts([]);
         setFilteredProducts([]);
-      } else if (!result.data || !result.data.productCategories) {
-        setError('دسته‌بندی‌ای یافت نشد');
-        setProducts([]);
-        setFilteredProducts([]);
       } else {
-        setProducts(result.data.productCategories); // ✅ correct data key
-        setFilteredProducts(result.data.productCategories); // Initialize filtered products
+        setProducts(result.data.productCategories);
+        setFilteredProducts(result.data.productCategories);
       }
     } catch (err) {
       setError('خطا در ارتباط با سرور');
@@ -82,6 +81,10 @@ export default function ProductsTable() {
     }
   };
 
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     const filtered = products.filter((product) =>
@@ -91,33 +94,13 @@ export default function ProductsTable() {
   };
 
   function normalizeImageUrl(url?: string) {
-    if (!url) return '/noimage.jpg'; // fallback
+    if (!url) return '/noimage.jpg';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     const cleanedUrl = url.replace(/^\/+/, '');
-    if (cleanedUrl.startsWith('uploads/')) {
-      return `/${cleanedUrl}`;
-    }
-    return `/uploads/${cleanedUrl}`;
+    return cleanedUrl.startsWith('uploads/')
+      ? `/${cleanedUrl}`
+      : `/uploads/${cleanedUrl}`;
   }
-
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  const getPriceRange = (variants: Variant[]) => {
-    if (!variants || variants.length === 0) return '-';
-    const prices = variants.map(v => v.price);
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
-    return min === max
-      ? `${min.toLocaleString()} تومان`
-      : `${min.toLocaleString()} - ${max.toLocaleString()} تومان`;
-  };
-
-  const getTotalStock = (variants: Variant[]) => {
-    if (!variants || variants.length === 0) return 0;
-    return variants.reduce((acc, v) => acc + (v.stock || 0), 0);
-  };
 
   const deleteProduct = async () => {
     if (!deleteId) return;
@@ -138,9 +121,7 @@ export default function ProductsTable() {
       });
 
       const result = await res.json();
-      if (result.errors) {
-        throw new Error(result.errors[0].message);
-      }
+      if (result.errors) throw new Error(result.errors[0].message);
       fetchProducts();
     } catch (err) {
       alert('❌ حذف محصول انجام نشد');
@@ -153,7 +134,6 @@ export default function ProductsTable() {
 
   const deleteSelectedProducts = async () => {
     try {
-      // Here you can iterate over selectedIds and call the delete API for each
       for (const id of selectedIds) {
         await fetch('http://localhost:3000/api/graphql', {
           method: 'POST',
@@ -180,21 +160,15 @@ export default function ProductsTable() {
   };
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.checked) {
-      setSelectedIds(new Set(filteredProducts.map((product) => product.id)));
-    } else {
-      setSelectedIds(new Set());
-    }
+    setSelectedIds(
+      e.target.checked ? new Set(filteredProducts.map((p) => p.id)) : new Set()
+    );
   };
 
   const handleSelectRow = (id: string) => {
-    const updatedSelectedIds = new Set(selectedIds);
-    if (updatedSelectedIds.has(id)) {
-      updatedSelectedIds.delete(id);
-    } else {
-      updatedSelectedIds.add(id);
-    }
-    setSelectedIds(updatedSelectedIds);
+    const newSet = new Set(selectedIds);
+    newSet.has(id) ? newSet.delete(id) : newSet.add(id);
+    setSelectedIds(newSet);
   };
 
   if (loading) {
@@ -220,17 +194,14 @@ export default function ProductsTable() {
       <div className="mb-8 flex justify-between items-center">
         <h1 className="text-3xl font-bold text-gray-900">دسته بندی محصولات</h1>
         <div className="flex gap-4 items-center">
-             {/* دکمه حذف گروهی */}
           {selectedIds.size > 0 && (
             <button
               onClick={() => setIsBulkDeleteModalOpen(true)}
               className="flex items-center gap-2 bg-red-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300"
-              title="حذف دسته‌بندی‌های انتخاب شده"
             >
               <FaTrash /> حذف انتخابی ({selectedIds.size})
             </button>
           )}
-          {/* جعبه جستجو بدون آیکون */}
           <input
             type="text"
             value={searchQuery}
@@ -238,17 +209,12 @@ export default function ProductsTable() {
             className="border border-gray-300 rounded-md px-3 py-2 text-sm text-gray-700"
             placeholder="جستجوی محصول"
           />
-
-          {/* دکمه افزودن */}
           <button
             onClick={() => router.push('product-category/add')}
             className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-300"
-            title="افزودن محصول جدید"
           >
             <FaPlus /> افزودن دسته بندی
           </button>
-
-       
         </div>
       </div>
 
@@ -298,7 +264,7 @@ export default function ProductsTable() {
                       onChange={() => handleSelectRow(product.id)}
                     />
                   </TableCell>
-                  <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
+                   <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
                     {product.imageUrl ? (
                       <img
                         src={normalizeImageUrl(product.imageUrl ?? undefined)}
@@ -318,23 +284,25 @@ export default function ProductsTable() {
                     {product.title}
                   </TableCell>
                   <TableCell className="text-center px-6 py-4 font-medium text-gray-700 align-middle border-l border-gray-300">
-                    {new Date().toLocaleDateString('fa-IR')}
+                    {product.createdAt
+                      ? new Date(product.createdAt).toLocaleDateString('fa-IR')
+                      : '-'}
                   </TableCell>
                   <TableCell className="text-center py-3 border-r border-gray-300">
                     <div className="flex justify-center gap-2 text-sm font-medium">
                       <button
                         onClick={() => router.push(`/product-category/view/${product.slug}`)}
                         title="مشاهده"
-                        className=" flex items-center gap-1 text-green-600 hover:text-green-700 transition"
+                        className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
                       >
-                        <FaEye size={18} />مشاهده
+                        <FaEye size={18} /> مشاهده
                       </button>
                       <button
                         onClick={() => router.push(`/product-category/edit/${product.id}`)}
                         title="ویرایش"
-                        className=" flex items-center gap-1 text-blue-600 hover:text-blue-700 transition"
+                        className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition"
                       >
-                        <FaEdit size={18} />ویرایش
+                        <FaEdit size={18} /> ویرایش
                       </button>
                       <button
                         onClick={() => {
@@ -342,9 +310,9 @@ export default function ProductsTable() {
                           setIsModalOpen(true);
                         }}
                         title="حذف"
-                        className=" flex items-center gap-1 text-red-600 hover:text-red-700 transition"
+                        className="flex items-center gap-1 text-red-600 hover:text-red-700 transition"
                       >
-                        <FaTrash size={18} />حذف
+                        <FaTrash size={18} /> حذف
                       </button>
                     </div>
                   </TableCell>
