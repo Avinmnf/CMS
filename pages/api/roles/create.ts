@@ -12,12 +12,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === 'POST') {
-    // ایجاد نقش جدید (مثل قبل)
-    const { name, imageUrl } = req.body;
+    // ایجاد نقش جدید با ذخیره دسترسی‌ها
+    const { name, imageUrl, permissionIds } = req.body;
 
     if (!name || typeof name !== 'string') {
       return res.status(400).json({ message: 'Role name is required' });
     }
+
+    // آماده‌سازی permissions به صورت داینامیک
+    const permissionsData = Array.isArray(permissionIds) && permissionIds.length > 0
+      ? `{ connect: [${permissionIds.map((id: string) => `{ id: "${id}" }`).join(', ')}] }`
+      : null;
+
+    // ساخت رشته data برای mutation
+    const dataFields = `
+      name: $name,
+      imageUrl: $imageUrl
+      ${permissionsData ? `, permissions: ${permissionsData}` : ''}
+    `;
 
     try {
       const response = await fetch("http://localhost:3000/api/graphql", {
@@ -29,10 +41,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         body: JSON.stringify({
           query: `
             mutation CreateRole($name: String!, $imageUrl: String) {
-              createRole(data: { name: $name, imageUrl: $imageUrl }) {
+              createRole(data: { ${dataFields} }) {
                 id
                 name
                 imageUrl
+                permissions {
+                  id
+                  name
+                }
               }
             }
           `,
@@ -64,15 +80,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ message: 'Role name is required for update' });
     }
 
-    // ساخت آرایه برای permissions در mutation:
-    // اگر permissionIds موجود است و آرایه است، آن را به شکل { set: [{id: ...}, ...] } می‌فرستیم
-    // در غیر اینصورت مقدار permissions حذف یا خالی می‌شود
+    // آماده سازی permissions برای update (set جایگزین می‌کند)
     const permissionsData = Array.isArray(permissionIds)
       ? `{ set: [${permissionIds.map((id: string) => `{ id: "${id}" }`).join(', ')}] }`
       : null;
 
-    // آماده کردن بخش data برای mutation به صورت رشته (چون باید dynamic باشه)
-    // اگر permissionsData باشد آن را به data اضافه می‌کنیم
     const dataFields = `
       name: $name,
       imageUrl: $imageUrl
