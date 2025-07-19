@@ -34,33 +34,39 @@ export default function RegisterForm() {
   const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
-  useEffect(() => {
-    const fetchRoles = async () => {
-      try {
-        const res = await fetch("http://localhost:3000/api/graphql", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            query: `
-              query {
-                roles {
-                  id
-                  name
-                }
+useEffect(() => {
+  const fetchRoles = async () => {
+    try {
+      const res = await fetch("http://localhost:3000/api/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `
+            query {
+              roles {
+                id
+                name
               }
-            `,
-          }),
-        });
+            }
+          `,
+        }),
+      });
 
-        const result = await res.json();
-        setRoles(result.data?.roles || []);
-      } catch (err) {
-        console.error("خطا در دریافت نقش‌ها:", err);
-      }
-    };
+      const result = await res.json();
 
-    fetchRoles();
-  }, []);
+      // همین فیلتر روی نقش‌ها که تو صفحه RolesTable انجام میدید
+      const hidden = JSON.parse(localStorage.getItem('hiddenRoles') || '[]');
+      const visibleRoles = (result.data?.roles || []).filter((role: Role) => !hidden.includes(role.id));
+
+      setRoles(visibleRoles);
+    } catch (err) {
+      console.error("خطا در دریافت نقش‌ها:", err);
+    }
+  };
+
+  fetchRoles();
+}, []);
+
 
   useEffect(() => {
     async function fetchFolders() {
