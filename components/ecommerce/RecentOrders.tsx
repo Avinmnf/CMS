@@ -7,6 +7,7 @@ import {
 } from "../ui/table";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type Variant = {
   id: string;
@@ -67,6 +68,14 @@ export default function RecentOrders() {
             محصولات اخیر ({products.length} محصول)
           </h3>
         </div>
+    <div>
+    <Link
+      href="/products"
+      className="inline-flex items-center rounded-md bg-blue-300 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+    >
+       همه محصولات
+    </Link>
+  </div>
       </div>
 
       {loading ? (
