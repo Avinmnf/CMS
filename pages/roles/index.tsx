@@ -40,6 +40,7 @@ export default function RolesTable() {
                     id
                     name
                     imageUrl
+                    
                 }
             }
         `,

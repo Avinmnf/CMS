@@ -118,11 +118,11 @@ export default function RecentOrders() {
             <Image
               width={50}
               height={50}
-              src={product.imageUrl ?? "/noimage.jpg"}
+              src={product.imageUrl || ""}
               alt={product.title}
               className="object-cover h-[50px] w-[50px]"
               onError={(e) => {
-                e.currentTarget.src = "/noimage.jpg";
+                e.currentTarget.src = "";
               }}
             />
           </div>
