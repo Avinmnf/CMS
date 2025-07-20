@@ -198,7 +198,7 @@ export default function EditRole() {
         throw new Error(err.message || 'خطا در ذخیره');
       }
 
-      alert('نقش با موفقیت ویرایش شد');
+      alert('✅ نقش با موفقیت ویرایش شد');
       router.push('/roles');
     } catch (error) {
       console.error(error);
@@ -220,7 +220,7 @@ export default function EditRole() {
           {/* فرم نام نقش */}
           <div className="md:w-1/3 space-y-6 bg-white p-4 rounded shadow-sm">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="name" className="block text-l text-gray-700 mb-1">
                 نام نقش
               </label>
               <input

@@ -137,7 +137,7 @@ export default function RegisterForm() {
       if (result.errors) {
         alert(`❌ ${result.errors[0]?.message}`);
       } else {
-        alert("✅ ثبت‌نام موفق بود");
+        alert("✅ ثبت‌ نام موفق بود");
         router.push("/users");
       }
     } catch (err) {

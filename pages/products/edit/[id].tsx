@@ -366,7 +366,7 @@ function updateVariantField(index: number, field: 'price' | 'stock', value: stri
             <Label>
               <div className="mt-6">
                 <label className="block font-bold text-md mb-1">محتوا</label>
-                <TiptapEditor value={content} onChange={setContent} />
+                <TiptapEditor key={content} value={content} onChange={setContent} />
               </div>
             </Label>
 

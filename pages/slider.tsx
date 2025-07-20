@@ -200,45 +200,63 @@ export default function AddSliderPage() {
     await updatePrioritiesInDB(items);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-    if (!imageUrl) {
-      setMessage("لطفاً یک تصویر آپلود کنید.");
-      return;
+  if (!imageUrl) {
+    setMessage("لطفاً یک تصویر آپلود کنید.");
+    return;
+  }
+
+  setLoading(true);
+  setMessage("");
+  setShowSuccessMessage(false);
+
+  try {
+    const currentSlides = [...savedSlides];
+
+    // ۱. بررسی وجود اولویت ۱ یا هر اولویتی که کاربر وارد کرده
+    const desiredPriority = formData.priority;
+    const needShift = currentSlides.some(slide => slide.priority === desiredPriority);
+
+    if (needShift) {
+      // ۲. جابجا کردن اولویت اسلایدهای موجود
+      const toUpdate = currentSlides
+        .filter(slide => (slide.priority ?? 0) >= desiredPriority)
+        .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)); // از بالا به پایین
+
+      for (const slide of toUpdate) {
+        await client.request(UPDATE_PRIORITY_MUTATION, {
+          id: slide.id,
+          data: { priority: (slide.priority ?? 0) + 1 },
+        });
+      }
     }
 
-    setLoading(true);
-    setMessage("");
+    // ۳. حالا اسلاید جدید رو با اولویت مدنظر اضافه کن
+    const res = await client.request<AddSliderResponse>(ADD_SLIDE_MUTATION, {
+      data: {
+        title: formData.title,
+        link: formData.link,
+        priority: desiredPriority,
+        imageUrl,
+      },
+    });
+
+    setMessage(`✅ اسلاید "${res.createSlider.title}" با موفقیت اضافه شد.`);
+    fetchSlides(); // بارگذاری مجدد لیست
+    setFormData({ title: "", link: "", priority: 1, imageUrl: "" });
+    setImageUrl("");
+    setShowSuccessMessage(true);
+    setTimeout(() => setShowSuccessMessage(false), 3000);
+  } catch (error: any) {
+    setMessage(`❌ خطا در افزودن اسلاید: ${error.message}`);
     setShowSuccessMessage(false);
+  } finally {
+    setLoading(false);
+  }
+};
 
-    try {
-      const res = await client.request<AddSliderResponse>(ADD_SLIDE_MUTATION, {
-        data: {
-          title: formData.title,
-          link: formData.link,
-          priority: formData.priority,
-          imageUrl,
-        },
-      });
-
-      setMessage(`✅ اسلاید "${res.createSlider.title}" با موفقیت اضافه شد.`);
-      const updated = [...savedSlides, res.createSlider];
-      updated.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
-      setSavedSlides(updated);
-
-      setFormData({ title: "", link: "", priority: 1, imageUrl: "" });
-      setImageUrl("");
-
-      setShowSuccessMessage(true);
-      setTimeout(() => setShowSuccessMessage(false), 3000);
-    } catch (error: any) {
-      setMessage(`❌ خطا در افزودن اسلاید: ${error.message}`);
-      setShowSuccessMessage(false);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <AdminLayout>

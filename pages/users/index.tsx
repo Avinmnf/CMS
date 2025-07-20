@@ -191,10 +191,10 @@ export default function UsersTable() {
                                     />
                                 </TableCell>
                                 <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border-r">نام</TableCell>
-                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">ایمیل</TableCell>
-                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">تاریخ ثبت</TableCell>
-                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">جنسیت</TableCell>
-                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">نقش</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border">ایمیل</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border">تاریخ ثبت</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border">جنسیت</TableCell>
+                                <TableCell isHeader className="px-5 py-4 text-gray-600 text-center border">نقش</TableCell>
                                 <TableCell isHeader className="px-5 py-4 text-gray-600 text-center">عملیات</TableCell>
                             </TableRow>
                         </TableHeader>
