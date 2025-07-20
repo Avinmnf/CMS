@@ -119,7 +119,7 @@ export default function PostsTable() {
               onClick={() => router.push('/categories/add')}
               className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
             >
-              <FaPlus /> افزودن پست جدید
+              <FaPlus /> افزودن دسته بندی جدید
             </button>
           </div>
         </div>
@@ -145,7 +145,7 @@ export default function PostsTable() {
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y  divide-gray-200 dark:divide-white/[0.05]">
-                  {(searchTerm.trim() ? filteredPosts : posts).map((post) => (
+                  {(searchTerm.trim() ? filteredPosts.slice().reverse() : posts.slice().reverse()).map((post) => (
                     <TableRow key={post.id}>
                       <TableCell className="px-5 py-4 text-center ">
                         <div className="flex items-center gap-3 ">
@@ -212,7 +212,7 @@ export default function PostsTable() {
       {/*modal for deleting the cat*/}
       <ConfirmModal
         isOpen={isModalOpen}
-        message="آیا مطمئن هستید که می‌ خواهید این پست را حذف کنید؟"
+        message="آیا مطمئن هستید که می‌ خواهید این دسته بندی را حذف کنید؟"
         onConfirm={deletePost}
         onCancel={() => {
           setIsModalOpen(false)

@@ -203,7 +203,7 @@ const fetchPageViews = async () => {
                             <Image
                               width={40}
                               height={40}
-                              src={post.imageUrl || '/image'}
+                              src={post.imageUrl || ''}
                               alt={post.imageAlt || 'Post image'}
                               className="object-cover w-full h-full"
                               onError={(e) => {
