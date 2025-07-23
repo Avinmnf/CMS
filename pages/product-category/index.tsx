@@ -69,8 +69,15 @@ export default function ProductsTable() {
         setProducts([]);
         setFilteredProducts([]);
       } else {
-        setProducts(result.data.productCategories);
-        setFilteredProducts(result.data.productCategories);
+        const sortedProducts = result.data.productCategories.sort(
+          (a: ProductCategory, b: ProductCategory) => {
+            const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return dateB - dateA;
+          }
+        );
+        setProducts(sortedProducts);
+        setFilteredProducts(sortedProducts);
       }
     } catch (err) {
       setError('خطا در ارتباط با سرور');
@@ -90,7 +97,14 @@ export default function ProductsTable() {
     const filtered = products.filter((product) =>
       product.title.toLowerCase().includes(query.toLowerCase())
     );
-    setFilteredProducts(filtered);
+
+    const sortedFiltered = filtered.sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
+
+    setFilteredProducts(sortedFiltered);
   };
 
   function normalizeImageUrl(url?: string) {
@@ -225,7 +239,7 @@ export default function ProductsTable() {
               <TableCell className="text-center py-3 border-r border-gray-300">
                 <input
                   type="checkbox"
-                  checked={selectedIds.size === filteredProducts.length}
+                  checked={selectedIds.size === filteredProducts.length && filteredProducts.length > 0}
                   onChange={handleSelectAll}
                 />
               </TableCell>
@@ -264,7 +278,7 @@ export default function ProductsTable() {
                       onChange={() => handleSelectRow(product.id)}
                     />
                   </TableCell>
-                   <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
+                  <TableCell className="text-center px-6 py-4 align-middle border-l border-gray-300">
                     {product.imageUrl ? (
                       <img
                         src={normalizeImageUrl(product.imageUrl ?? undefined)}
