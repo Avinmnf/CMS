@@ -98,27 +98,61 @@ export default function UsersTable() {
         localStorage.setItem('hiddenUserIds', JSON.stringify(Array.from(hiddenSet)));
     }
 
-    const hideUser = (id: string) => {
-        const newHidden = new Set(hiddenUserIds);
-        newHidden.add(id);
-        saveHiddenIdsToStorage(newHidden);
-        setHiddenUserIds(newHidden);
-        setUsers(prev => prev.filter(u => u.id !== id));
-        setSelectedUserIds(prev => {
-            const copy = new Set(prev);
-            copy.delete(id);
-            return copy;
-        });
-    }
+    const hideUser = async (id: string) => {
+        try {
+            await fetch('http://localhost:3000/api/graphql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    query: `
+          mutation DeleteUser($id: ID!) {
+            deleteUser(where: { id: $id }) {
+              id
+            }
+          }
+        `,
+                    variables: { id },
+                }),
+            });
+            setUsers(prev => prev.filter(u => u.id !== id));
+            setSelectedUserIds(prev => {
+                const copy = new Set(prev);
+                copy.delete(id);
+                return copy;
+            });
+        } catch (error) {
+            console.error('Error deleting user:', error);
+        }
+    };
 
-    const hideSelectedUsers = () => {
-        const newHidden = new Set(hiddenUserIds);
-        selectedUserIds.forEach(id => newHidden.add(id));
-        saveHiddenIdsToStorage(newHidden);
-        setHiddenUserIds(newHidden);
-        setUsers(prev => prev.filter(u => !selectedUserIds.has(u.id)));
-        setSelectedUserIds(new Set());
-    }
+    const deleteselectedusers = async () => {
+        try {
+            const ids = Array.from(selectedUserIds);
+            await Promise.all(ids.map(id =>
+                fetch('http://localhost:3000/api/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: `
+            mutation DeleteUser($id: ID!) {
+              deleteUser(where: { id: $id }) {
+                id
+              }
+            }
+          `,
+                        variables: { id },
+                    }),
+                })
+            ));
+
+            setUsers(prev => prev.filter(u => !selectedUserIds.has(u.id)));
+            setSelectedUserIds(new Set());
+        } catch (error) {
+            console.error('Error deleting users:', error);
+        }
+    };
+
+
 
     const toggleUserSelection = (id: string) => {
         setSelectedUserIds(prev => {
@@ -279,14 +313,14 @@ export default function UsersTable() {
                 }
                 onConfirm={() => {
                     if (isBulkDelete) {
-                        hideSelectedUsers();
+                        deleteselectedusers();
                     } else if (deleteId) {
                         hideUser(deleteId);
                     }
                     setIsModalOpen(false);
                     setDeleteId(null);
                     setIsBulkDelete(false);
-                }}
+                }}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
                 onCancel={() => {
                     setIsModalOpen(false);
                     setDeleteId(null);
