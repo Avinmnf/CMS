@@ -81,6 +81,7 @@ export default function ProductsTable() {
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
+  
   const router = useRouter();
 
   useEffect(() => {
@@ -88,47 +89,49 @@ export default function ProductsTable() {
     fetchCategories();
   }, []);
 
-  async function fetchProducts() {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/product-test/products');
-      const data = await res.json();
-      const fetchedProducts: Product[] = data.products ?? [];
+async function fetchProducts() {
+  try {
+    setLoading(true);
+    const res = await fetch('/api/product-test/products');
+    const data = await res.json();
+    const fetchedProducts: Product[] = data.products ?? [];
 
-      const initialVariants: Record<string, { price: number; stock: number }> = {};
-      fetchedProducts.forEach((p) => {
-        p.variants.forEach((v) => {
-          // Get latest price by createdAt
-          const latestPriceRecord = v.prices
-            ?.filter((pr) => pr.priceType === 'regular')
-            .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())[0];
-          const regularPrice = latestPriceRecord?.amount ?? 0;
+    const initialVariants: Record<string, { price: number; stock: number }> = {};
+    fetchedProducts.forEach((p) => {
+      p.variants.forEach((v) => {
+        const latestPriceRecord = v.prices
+          ?.filter((pr) => pr.priceType === 'regular')
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())[0];
+        const regularPrice = latestPriceRecord?.amount ?? 0;
 
-          // ✅ Total stock from all stock transactions
-          const totalStock = v.stockTransactions?.reduce(
-            (sum, tx) => sum + (tx.quantity ?? 0),
-            0
-          ) ?? 0;
+        const totalStock = v.stockTransactions?.reduce(
+          (sum, tx) => sum + (tx.quantity ?? 0),
+          0
+        ) ?? 0;
 
-          initialVariants[v.id] = {
-            price: regularPrice,
-            stock: totalStock,
-          };
+        initialVariants[v.id] = {
+          price: regularPrice,
+          stock: totalStock,
+        };
 
-          v.stock = totalStock;
-        });
+        v.stock = totalStock;
       });
+    });
 
+    const sortedProducts = [...fetchedProducts].sort(
+      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    );
 
-      setProducts(fetchedProducts);
-      setEditedVariants(initialVariants);
-    } catch (err) {
-      setError('خطا در دریافت محصولات');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+    setProducts(sortedProducts);
+    setEditedVariants(initialVariants);
+  } catch (err) {
+    setError('خطا در دریافت محصولات');
+    console.error(err);
+  } finally {
+    setLoading(false);
   }
+}
+  
 
   async function fetchCategories() {
     try {
