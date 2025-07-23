@@ -19,7 +19,7 @@ export default function LoginPage() {
     try {
       const res = await fetch("http://localhost:3000/api/graphql", {
         method: "POST",
-        credentials: "include", // 👈 حتما اضافه شود
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: `
@@ -53,13 +53,12 @@ export default function LoginPage() {
 
       const { item: user } = auth;
 
-      // 👇 ذخیره نام و ایمیل در localStorage (اختیاری)
+      // ذخیره id به همراه نام و ایمیل
       localStorage.setItem(
         "loggedInUser",
-        JSON.stringify({ name: user.name, email: user.email })
+        JSON.stringify({ id: user.id, name: user.name, email: user.email })
       );
 
-      // هدایت به صفحه داشبورد
       router.push("/dashboard");
     } catch (err) {
       setError("خطا در ارتباط با سرور");

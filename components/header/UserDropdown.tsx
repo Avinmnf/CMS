@@ -1,11 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { useRouter } from "next/navigation";
-import { User } from "lucide-react";
 
 type User = {
   id: string;
@@ -24,24 +22,43 @@ export default function UserDropdown() {
     if (saved) {
       const parsed: User = JSON.parse(saved);
 
-      // اگر imageUrl نداشت، پیش‌فرض بده
-      if (!parsed.imageUrl) {
-        parsed.imageUrl = "/images/default-user.png";
-      }
+      setUser({
+        ...parsed,
+        imageUrl: parsed.imageUrl || "/images/default-user.png",
+      });
 
-      setUser(parsed);
-
-      // اگر می‌خواهی از سرور بروز بگیری:
-      fetch(`/api/users/${parsed.id}`)
+      // 👇 بروز رسانی از سرور (GraphQL)
+      fetch("http://localhost:3000/api/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `
+            query GetUser($id: ID!) {
+              user(where: { id: $id }) {
+                id
+                name
+                email
+                imageUrl
+              }
+            }
+          `,
+          variables: { id: parsed.id },
+        }),
+      })
         .then((res) => res.json())
-        .then((data: User) => {
-          if (data.imageUrl) {
-            setUser(data);
-            localStorage.setItem("loggedInUser", JSON.stringify(data));
+        .then((data) => {
+          const userData = data.data?.user;
+          if (userData) {
+            const updatedUser: User = {
+              ...userData,
+              imageUrl: userData.imageUrl || "/images/default-user.png",
+            };
+            setUser(updatedUser);
+            localStorage.setItem("loggedInUser", JSON.stringify(updatedUser));
           }
         })
-        .catch(() => {
-          // در صورت خطا، همان localStorage باقی بماند
+        .catch((err) => {
+          console.error("خطا در دریافت اطلاعات کاربر:", err);
         });
     }
   }, []);
@@ -115,19 +132,11 @@ export default function UserDropdown() {
           <span className="block text-xs text-gray-500 dark:text-gray-400">
             {user?.email || "example@email.com"}
           </span>
-         <span className="block text-xs text-gray-500 dark:text-gray-400">
-            {user?.imageUrl ? (
-              <img src={user?.imageUrl} className="w-10 h-10 rounded-full object-cover" />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-gray-200"></div>
-            )}
-          </span>
-
         </div>
 
         <DropdownItem
           onClick={() => {
-            router.push("/profile");
+            router.push(`/users/edit/${user?.id}`);
             closeDropdown();
           }}
         >

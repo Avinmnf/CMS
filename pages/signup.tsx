@@ -10,6 +10,7 @@ export default function SignUpPage() {
     name: "",
     email: "",
     password: "",
+    imageUrl: "",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -51,7 +52,7 @@ export default function SignUpPage() {
       }
 
       setSuccess("ثبت نام با موفقیت انجام شد!");
-      setFormData({ name: "", email: "", password: "" });
+      setFormData({ name: "", email: "", password: "",imageUrl: ""  });
 
       setTimeout(() => {
         router.push("/dashboard");
