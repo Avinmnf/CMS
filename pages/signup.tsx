@@ -73,7 +73,7 @@ export default function SignUpPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="name" className="block text-sm font-medium">
-              نام
+              نام و نام خانوادگی
             </label>
             <input
               id="name"
@@ -122,9 +122,9 @@ export default function SignUpPage() {
         </form>
 
         <p className="mt-4 text-xs text-center">
-          قبلاً ثبت‌نام کرده‌اید؟{" "}
+          قبلاً ثبت‌ نام کرده‌اید؟{" "}
           <a href="/login" className="text-blue-600 hover:underline">
-            ورود
+            وارد شوید
           </a>
         </p>
       </div>
