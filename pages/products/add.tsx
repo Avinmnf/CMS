@@ -10,8 +10,6 @@ import { Calendar } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
-
-
 type AttributeValue = { id: string; value: string };
 type Attribute = { id: string; name: string; values: AttributeValue[] };
 type Category = {
@@ -454,11 +452,12 @@ const productData = {
             {/* Submit Button */}
             <button
               onClick={submitProduct}
-              className="mt-10 w-full max-w-xs bg-blue-800 text-white py-3 rounded-md hover:bg-blue-700"
+              className="mt-10 w-full center max-w-xs bg-blue-800 text-white py-3 rounded-md hover:bg-blue-700"
             >
               ذخیره محصول
             </button>
           </ComponentCard>
+        
         </div>
         {/* Sidebar */}
         <div className="w-full md:w-1/4">

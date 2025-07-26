@@ -371,7 +371,7 @@ function updateVariantField(index: number, field: 'price' | 'stock', value: stri
             </Label>
 
           <div className="text-center">
-            <button type="submit" className="bg-green-700 hover:bg-green-800 text-white px-6 py-3 rounded" disabled={loading}>
+            <button type="submit" className="bg-blue-800 hover:bg-green-800 text-white px-6 py-3 rounded" disabled={loading}>
               {loading ? 'در حال ذخیره…' : 'ذخیره محصول'}
             </button>
           </div>
