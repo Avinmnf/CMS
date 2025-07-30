@@ -1,10 +1,12 @@
-"use client";
+'use client';
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext"; // Adjust path to your AuthContext file
 
 export default function LoginPage() {
   const router = useRouter();
+  const { refreshUser } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,47 +19,23 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("http://localhost:3000/api/graphql", {
+      const res = await fetch("/api/login", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: `
-            mutation ($email: String!, $password: String!) {
-              authenticateUserWithPassword(email: $email, password: $password) {
-                ... on UserAuthenticationWithPasswordSuccess {
-                  item {
-                    id
-                    name
-                    email
-                  }
-                }
-                ... on UserAuthenticationWithPasswordFailure {
-                  message
-                }
-              }
-            }
-          `,
-          variables: { email, password },
-        }),
+        body: JSON.stringify({ email, password }),
       });
 
       const json = await res.json();
 
-      const auth = json.data?.authenticateUserWithPassword;
-
-      if (!auth || auth.message) {
-        setError(auth?.message || "ورود ناموفق بود");
+      if (!res.ok) {
+        setError(json.message || "ورود ناموفق بود");
+        setLoading(false);
         return;
       }
 
-      const { item: user } = auth;
-
-      // ذخیره id به همراه نام و ایمیل
-      localStorage.setItem(
-        "loggedInUser",
-        JSON.stringify({ id: user.id, name: user.name, email: user.email })
-      );
+      // After successful login, refresh user context
+      await refreshUser();
 
       router.push("/dashboard");
     } catch (err) {
