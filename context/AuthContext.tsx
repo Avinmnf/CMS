@@ -1,14 +1,32 @@
-'use client';
+"use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+
+
+type Permission = {
+  name: string;
+};
+
+type Role = {
+  name: string;
+  permissions: Permission[];
+};
 
 type User = {
   id: string;
   name: string;
   email: string;
+  role: Role;
 };
 
 type AuthContextType = {
+  token?: string;
   user: User | null;
   isLoggedIn: boolean;
   isLoading: boolean;
@@ -22,6 +40,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [token, setToken] = useState<string | undefined>(undefined);
 
   const fetchUser = useCallback(async () => {
     setIsLoading(true);
@@ -31,6 +50,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       const data = await res.json();
       setUser(data.user);
+      setToken(data.token)
       setIsLoggedIn(true);
     } catch {
       setUser(null);
@@ -63,7 +83,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoggedIn, isLoading, refreshUser, logout }}
+      value={{ token, user, isLoggedIn, isLoading, refreshUser, logout }}
     >
       {children}
     </AuthContext.Provider>

@@ -1,70 +1,113 @@
-'use client';
+import { useEffect, useRef, useState } from "react";
+import { createSocket } from "./utils/socket";
 
-import { useEffect, useState, useRef } from 'react';
+type Message = {
+  id: string;
+  content: string;
+  createdAt: string;
+  sender: { id: string; name: string };
+};
 
-export default function LiveChat() {
-  const [messages, setMessages] = useState<string[]>([]);
-  const [messageInput, setMessageInput] = useState('');
-  const socketRef = useRef<WebSocket | null>(null);
+type ChatProps = {
+  token: string;
+  userName: string;
+  roomId: string;
+};
+
+export default function Chat({ token, userName, roomId }: ChatProps) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const socketRef = useRef<any>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('cmsToken'); // assuming you store JWT here
-    if (!token) {
-      console.error('JWT token not found');
-      return;
-    }
-
-    const socket = new WebSocket('ws://localhost:4000'); // your live chat server
-    socketRef.current = socket;
-
-    socket.onopen = () => {
-      console.log('Connected to chat server');
-      socket.send(JSON.stringify({ type: 'AUTH', token }));
-    };
-
-    socket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.type === 'MESSAGE') {
-        setMessages((prev) => [...prev, data.text]);
+    // Fetch messages on mount
+    const fetchMessages = async () => {
+      try {
+        const res = await fetch(
+          `http://localhost:3004/messages/messages/${roomId}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        const data = await res.json();
+        setMessages(data.messages || []);
+      } catch (err) {
+        console.error("Error fetching messages:", err);
       }
     };
 
-    socket.onerror = (err) => {
-      console.error('WebSocket error', err);
-    };
+    fetchMessages();
+  }, [roomId]);
 
-    socket.onclose = () => {
-      console.log('WebSocket closed');
-    };
+  useEffect(() => {
+    const socket = createSocket(token);
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      console.log("Connected to chat server");
+      socket.emit("join-room", roomId);
+    });
+
+    socket.on("new-message", (msg: Message) => {
+      setMessages((prev) => [...prev, msg]);
+    });
+
+    socket.on("disconnect", () => {
+      console.log("Disconnected from chat server");
+    });
 
     return () => {
-      socket.close();
+      socket.disconnect();
     };
-  }, []);
+  }, [token, roomId]);
 
   const sendMessage = () => {
-    const socket = socketRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: 'MESSAGE', text: messageInput }));
-      setMessageInput('');
-    }
+    if (!input.trim()) return;
+    socketRef.current.emit("send-message", {
+      chatRoomId: roomId,
+      content: input.trim(),
+    });
+    setInput("");
   };
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>Live Chat</h2>
-      <div style={{ border: '1px solid #ccc', padding: 10, height: 200, overflowY: 'auto' }}>
-        {messages.map((msg, index) => (
-          <div key={index}>{msg}</div>
+    <div className="max-w-lg mx-auto mt-6 border rounded p-4 shadow">
+      <h2 className="text-xl font-semibold mb-4 text-center">
+        Chat Room: {roomId}
+      </h2>
+      <div className="h-64 overflow-y-auto border p-2 mb-4 space-y-2 bg-white">
+        {messages.map((msg) => (
+          <div
+            key={msg.id}
+            className={`p-2 rounded-md ${
+              msg.sender.name === userName
+                ? "bg-blue-100 text-right"
+                : "bg-gray-100 text-left"
+            }`}
+          >
+            <div className="text-sm font-bold">{msg.sender.name}</div>
+            <div>{msg.content}</div>
+          </div>
         ))}
       </div>
-      <input
-        type="text"
-        value={messageInput}
-        onChange={(e) => setMessageInput(e.target.value)}
-        placeholder="Type a message"
-      />
-      <button onClick={sendMessage}>Send</button>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          className="flex-1 border rounded px-3 py-2"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Type a message..."
+          onKeyDown={(e) => {
+            if (e.key === "Enter") sendMessage();
+          }}
+        />
+        <button
+          onClick={sendMessage}
+          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+        >
+          Send
+        </button>
+      </div>
     </div>
   );
 }

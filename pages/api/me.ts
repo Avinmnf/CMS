@@ -18,9 +18,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       id: string;
       name: string;
       email: string;
+      role:string;
     };
 
-    return res.status(200).json({ user: decoded });
+    return res.status(200).json({ user: decoded , token });
   } catch (error: unknown) {
     console.error("ME route error:", error);
 

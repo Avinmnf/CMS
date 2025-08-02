@@ -5,7 +5,10 @@ import jwt from "jsonwebtoken";
 
 const AUTH_SECRET = process.env.AUTH_SECRET || "this-is-a-secure-secret";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") return res.status(405).end();
 
   const { email, password } = req.body;
@@ -18,6 +21,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           id
           name
           email
+          role{
+          id
+          name
+          }
         }
       }
     }
@@ -40,18 +47,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Sign your own token
     const token = jwt.sign(
-      { id: user.id, name: user.name, email: user.email },
+      { id: user.id, name: user.name, email: user.email, role: user.role },
       AUTH_SECRET,
       { expiresIn: "7d" }
     );
 
-    res.setHeader("Set-Cookie", serialize("cms_token", token, {
-      httpOnly: true,
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-    }));
+    res.setHeader(
+      "Set-Cookie",
+      serialize("cms_token", token, {
+        httpOnly: true,
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7, // 7 days
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      })
+    );
 
     return res.status(200).json({ user });
   } catch (error) {

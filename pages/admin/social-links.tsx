@@ -1,4 +1,3 @@
-// pages/admin/social-links.tsx
 import { useEffect, useState } from 'react';
 import AdminLayout from '@/layout/AdminLayout';
 import { gql, request } from 'graphql-request';
@@ -92,27 +91,22 @@ export default function SocialLinksPage() {
     fetchData();
   }, []);
 
-  // تابع تغییر مقدار یک لینک در آرایه مربوط به key مشخص
   const handleArrayChange = (key: keyof Omit<SocialLinkType, 'id'>, index: number, value: string) => {
     const newArray = [...(formData[key] || [])];
     newArray[index] = value;
     setFormData({ ...formData, [key]: newArray });
   };
 
-  // افزودن یک فیلد جدید به آرایه key مشخص
   const addArrayField = (key: keyof Omit<SocialLinkType, 'id'>) => {
     const newArray = [...(formData[key] || []), ''];
     setFormData({ ...formData, [key]: newArray });
   };
 
-  // حذف فیلد در آرایه مربوط به key مشخص و ایندکس مشخص
   const removeArrayField = (key: keyof Omit<SocialLinkType, 'id'>, index: number) => {
     const newArray = (formData[key] || []).filter((_, i) => i !== index);
     setFormData({ ...formData, [key]: newArray.length > 0 ? newArray : [''] });
   };
 
-  // تغییر فیلدهای تک مقداری (غیر آرایه‌ای)
-  // چون الان همه آرایه‌ان، این متد برای فیلدهای آرایه استفاده نمیشه. میشه حذف کرد ولی چون خواستی چیزی حذف نشه گذاشتم
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -120,7 +114,6 @@ export default function SocialLinksPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // فقط لینک‌های غیر خالی رو ارسال کن
     const data = {
       instagram: formData.instagram.filter(Boolean),
       x: formData.x.filter(Boolean),
@@ -164,19 +157,19 @@ export default function SocialLinksPage() {
   return (
     <AdminLayout>
       <h1 className="text-2xl font-semibold mb-4">اطلاعات حساب اجتماعی</h1>
-      <form onSubmit={handleSubmit} className="space-y-6 max-w-xl mx-auto">
+      <form onSubmit={handleSubmit} className="space-y-6 max-w-xl w-full px-4">
         {socialFields.map(({ key, label, icon }) => (
           <div key={key}>
-            <label className=" font-medium mb-2 flex items-center gap-2">
+            <label className="font-medium mb-2 flex items-center gap-2">
               {icon}
               <span>{label}</span>
             </label>
-            {(formData[key] || []).map((value, idx) => (
-              <div key={idx} className="flex gap-2 mb-2 items-center">
+            {((formData[key]?.length ? formData[key] : ['']) || []).map((value, idx) => (
+              <div key={idx} className="flex gap-2 mb-2 items-center border border-gray-300 rounded p-2">
                 <input
                   type="text"
-                  className="flex-grow border border-gray-300 rounded px-3 py-2"
-                  placeholder={`لینک ${label} ${idx + 1}`}
+                  className="flex-grow rounded px-3 py-2 border-none"
+                  placeholder={`لینک ${label.toLowerCase()} را وارد کنید.`}
                   value={value}
                   onChange={(e) => handleArrayChange(key, idx, e.target.value)}
                 />
@@ -193,7 +186,7 @@ export default function SocialLinksPage() {
             <button
               type="button"
               onClick={() => addArrayField(key)}
-              className="text-blue-600 hover:underline text-sm"
+              className="text-black hover:underline text-sm"
             >
               + افزودن لینک {label}
             </button>

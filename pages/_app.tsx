@@ -4,13 +4,30 @@ import "../styles/globals.css";
 import { Outfit } from "next/font/google";
 import { SidebarProvider } from "../context/SidebarContext";
 import { ThemeProvider } from "../context/ThemeContext";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { SocketProvider } from "@/context/SocketContext";
 
 const outfit = Outfit({
   subsets: ["latin"],
 });
 
-export default function MyApp({ Component, pageProps }: AppProps) {
+function AppWrapper({ Component, pageProps }: AppProps) {
+  const { token, user } = useAuth();
+
+  if (!token || !user) return <div>Loading...</div>;
+
+  return (
+    <SocketProvider token={token} currentUserId={user.id}>
+      <SidebarProvider>
+        <ThemeProvider>
+          <Component {...pageProps} />
+        </ThemeProvider>
+      </SidebarProvider>
+    </SocketProvider>
+  );
+}
+
+export default function MyApp(props: AppProps) {
   return (
     <div
       dir="rtl"
@@ -18,11 +35,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
       className={`${outfit.className} font-shabnam dark:bg-gray-900`}
     >
       <AuthProvider>
-        <ThemeProvider>
-          <SidebarProvider>
-            <Component {...pageProps} />
-          </SidebarProvider>
-        </ThemeProvider>
+        <AppWrapper {...props} />
       </AuthProvider>
     </div>
   );
