@@ -212,6 +212,63 @@ const AppSidebar: React.FC = () => {
         </svg>
       )
     },
+      {
+        href: "/seo",
+        label: "سئو",
+        icon: (
+          <svg
+            className="w-5 ml-2"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M3 3v18h18" />
+            <path d="M7 14l3-3 4 4 5-5" />
+            <circle cx="7" cy="14" r="0.75" fill="#ffffff" />
+            <circle cx="10" cy="11" r="0.75" fill="#ffffff" />
+            <circle cx="14" cy="15" r="0.75" fill="#ffffff" />
+            <circle cx="19" cy="10" r="0.75" fill="#ffffff" />
+          </svg>
+        ),
+        children: [
+          { href: "/seo", label: "سئو صفحه" },
+          { href: "/seo-profile", label: "سئو پروفایل" },
+          { href: "/social-links", label: "صفحات اجتماعی " },
+        ],
+      },
+
+
+     {
+    href: "/users", // لینک به صفحه کاربران
+    label: "کاربران",
+    icon: (
+      <svg
+        className="w-5 ml-2"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth={2}
+        viewBox="0 0 24 24"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M5.121 17.804A6 6 0 0112 15a6 6 0 016.879 2.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+        />
+      </svg>
+    ),
+      children: [
+        { href: "/users", label: "لیست کاربران " },
+        { href: "/roles", label: "لیست نقش ها" },
+       
+      ]
+  },
+
 
   ];
 
