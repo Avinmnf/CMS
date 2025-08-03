@@ -44,7 +44,7 @@ export default function ChatList({ token, currentUserId, selectedChatId, onSelec
   };
 
   return (
-    <div className="w-1/2 border-r overflow-y-auto h-full">
+    <div className="w-1/2 border-r overflow-y-auto max-h-[600px]">
       <h2 className="font-bold p-4 border-b">چت‌ها</h2>
       {loading && <p className="p-4">در حال بارگذاری...</p>}
       {chatRooms.map((room) => {
