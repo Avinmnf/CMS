@@ -11,6 +11,7 @@ type Message = {
     name: string;
   };
   chatRoomId?: string;
+  tempId?: string;
 };
 
 type Props = {
@@ -20,12 +21,18 @@ type Props = {
   socket: Socket | null;
 };
 
-export default function ChatWindow({ token, chatRoomId, currentUserId, socket }: Props) {
+export default function ChatWindow({
+  token,
+  chatRoomId,
+  currentUserId,
+  socket,
+}: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Load messages when chatRoomId changes
   useEffect(() => {
     if (!chatRoomId) {
       setMessages([]);
@@ -38,7 +45,12 @@ export default function ChatWindow({ token, chatRoomId, currentUserId, socket }:
     })
       .then((res) => res.json())
       .then((data) => {
-        setMessages(data.messages);
+        if (data.messages && Array.isArray(data.messages)) {
+          setMessages(data.messages);
+        } else {
+          setMessages([]);
+          console.warn("No messages field or not array:", data);
+        }
         setLoading(false);
       })
       .catch((err) => {
@@ -47,10 +59,12 @@ export default function ChatWindow({ token, chatRoomId, currentUserId, socket }:
       });
   }, [chatRoomId, token]);
 
+  // Scroll to bottom on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Listen for new messages via socket.io
   useEffect(() => {
     if (!socket || !chatRoomId) return;
 
@@ -58,7 +72,11 @@ export default function ChatWindow({ token, chatRoomId, currentUserId, socket }:
       if (!message || !message.id || !message.sender) return;
       if (message.chatRoomId && message.chatRoomId !== chatRoomId) return;
 
-      setMessages((msgs) => [...msgs, message]);
+      setMessages((msgs) => {
+        const exists = msgs.find((m) => m.id === message.id);
+        if (exists) return msgs; // prevent duplicates
+        return [...msgs, message];
+      });
     };
 
     socket.on("new-message", handleNewMessage);
@@ -69,8 +87,29 @@ export default function ChatWindow({ token, chatRoomId, currentUserId, socket }:
     };
   }, [socket, chatRoomId]);
 
+  // Send message handler
   const sendMessage = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || !chatRoomId) return;
+
+    const messageToSend = input.trim();
+    setInput("");
+
+    // Optimistic UI with tempId
+    const tempId = "temp-" + Math.random().toString(36).slice(2);
+
+    const tempMessage: Message = {
+      id: tempId,
+      content: messageToSend,
+      createdAt: new Date().toISOString(),
+      sender: {
+        id: currentUserId,
+        name: "شما",
+      },
+      chatRoomId,
+      tempId,
+    };
+
+    setMessages((prev) => [...prev, tempMessage]);
 
     try {
       const res = await fetch("http://localhost:3004/sendmessage", {
@@ -80,17 +119,25 @@ export default function ChatWindow({ token, chatRoomId, currentUserId, socket }:
         },
         body: JSON.stringify({
           chatRoomId,
-          content: input,
+          content: messageToSend,
           senderId: currentUserId,
         }),
       });
 
-      const createdMessage = await res.json();
-      socket?.emit("new-message", createdMessage);
-      setMessages((prev) => [...prev, createdMessage]);
-      setInput("");
+      const text = await res.text();
+
+      try {
+        const createdMessage: Message = JSON.parse(text);
+
+        // Replace temp message with server message
+        setMessages((prev) =>
+          prev.map((msg) => (msg.tempId === tempId ? createdMessage : msg))
+        );
+      } catch (err) {
+        console.error("❌ Invalid JSON from server:", text);
+      }
     } catch (err) {
-      console.error("Failed to send message:", err);
+      console.error("❌ Failed to send message:", err);
     }
   };
 
@@ -103,7 +150,11 @@ export default function ChatWindow({ token, chatRoomId, currentUserId, socket }:
           <div className="flex-1 overflow-y-auto mb-4 max-h-[500px]">
             {loading && <p>در حال بارگذاری پیام‌ها...</p>}
             {messages.map((msg) => (
-              <MessageItem key={msg.id} message={msg} currentUserId={currentUserId} />
+              <MessageItem
+                key={msg.id}
+                message={msg}
+                currentUserId={currentUserId}
+              />
             ))}
             <div ref={messagesEndRef} />
           </div>
