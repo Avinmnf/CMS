@@ -213,17 +213,17 @@ const handleSubmit = async (e: React.FormEvent) => {
   setShowSuccessMessage(false);
 
   try {
-    const currentSlides = [...savedSlides];
-
-    // ۱. بررسی وجود اولویت ۱ یا هر اولویتی که کاربر وارد کرده
     const desiredPriority = formData.priority;
-    const needShift = currentSlides.some(slide => slide.priority === desiredPriority);
+
+    // مرحله ۱: دریافت لیست فعلی از اسلایدها از سرور (برای اطمینان از ترتیب دقیق)
+    const freshData = await client.request<GetSlidersResponse>(GET_SLIDES_QUERY);
+    const sortedSlides = freshData.sliders.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+    const needShift = sortedSlides.some(slide => slide.priority === desiredPriority);
 
     if (needShift) {
-      // ۲. جابجا کردن اولویت اسلایدهای موجود
-      const toUpdate = currentSlides
+      const toUpdate = sortedSlides
         .filter(slide => (slide.priority ?? 0) >= desiredPriority)
-        .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)); // از بالا به پایین
+        .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 
       for (const slide of toUpdate) {
         await client.request(UPDATE_PRIORITY_MUTATION, {
@@ -233,7 +233,7 @@ const handleSubmit = async (e: React.FormEvent) => {
       }
     }
 
-    // ۳. حالا اسلاید جدید رو با اولویت مدنظر اضافه کن
+    // مرحله ۲: حالا اسلاید جدید رو با اولویت درست اضافه کن
     const res = await client.request<AddSliderResponse>(ADD_SLIDE_MUTATION, {
       data: {
         title: formData.title,
@@ -244,7 +244,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     });
 
     setMessage(`✅ اسلاید "${res.createSlider.title}" با موفقیت اضافه شد.`);
-    fetchSlides(); // بارگذاری مجدد لیست
+    await fetchSlides(); // لیست جدید رو بگیر
     setFormData({ title: "", link: "", priority: 1, imageUrl: "" });
     setImageUrl("");
     setShowSuccessMessage(true);
@@ -256,6 +256,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     setLoading(false);
   }
 };
+
 
 
   return (
