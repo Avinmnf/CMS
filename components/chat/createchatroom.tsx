@@ -117,7 +117,7 @@ export default function CreateChatRoom({ onRoomCreated }: Props) {
       <button
         onClick={createRoom}
         disabled={loading}
-        className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+        className="bg-violet-800 text-white px-4 py-2 rounded hover:bg-violet-700"
       >
         {loading ? "در حال ایجاد..." : "ایجاد چت روم"}
       </button>
