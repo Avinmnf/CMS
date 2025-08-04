@@ -187,63 +187,62 @@ export default function SeoSettingsPage() {
             </div>
           </div>
 
-          <div className="flex flex-row gap-6 items-center">
-            <div className="w-32 h-32 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
-              {faviconUrl ? (
-                <>
-                  <img src={faviconUrl} alt="Favicon" className="h-10" />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveImage('favicon')}
-                    className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-5 h-5 text-xs"
-                  >
-                    ×
-                  </button>
-                </>
-              ) : (
-                <span>FAV ICON</span>
-              )}
+          <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
+          {faviconUrl ? (
+            <>
+              <img src={faviconUrl} alt="Favicon" className="h-20" />
               <button
                 type="button"
-                className="text-blue-600 text-sm underline mt-2"
-                onClick={() => {
-                  setSelectingFor('favicon');
-                  setIsModalOpen(true);
-                  setSelectedImages(faviconUrl ? [{ id: faviconUrl, url: faviconUrl }] : []);
-                }}
+                onClick={() => handleRemoveImage('favicon')}
+                className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
               >
-                انتخاب Favicon
+                ×
               </button>
-            </div>
+            </>
+          ) : (
+            <span>FAV ICON</span>
+          )}
+          <button
+            type="button"
+            className="text-blue-600 text-sm underline mt-2"
+            onClick={() => {
+              setSelectingFor('favicon');
+              setIsModalOpen(true);
+              setSelectedImages(faviconUrl ? [{ id: faviconUrl, url: faviconUrl }] : []);
+            }}
+          >
+            انتخاب Favicon
+          </button>
+        </div>
 
-            <div className="w-32 h-32 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
-              {iconUrl ? (
-                <>
-                  <img src={iconUrl} alt="Icon" className="h-10" />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveImage('icon')}
-                    className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-5 h-5 text-xs"
-                  >
-                    ×
-                  </button>
-                </>
-              ) : (
-                <span>ICON</span>
-              )}
+        <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
+          {iconUrl ? (
+            <>
+              <img src={iconUrl} alt="Icon" className="h-20" />
               <button
                 type="button"
-                className="text-blue-600 text-sm underline mt-2"
-                onClick={() => {
-                  setSelectingFor('icon');
-                  setIsModalOpen(true);
-                  setSelectedImages(iconUrl ? [{ id: iconUrl, url: iconUrl }] : []);
-                }}
+                onClick={() => handleRemoveImage('icon')}
+                className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
               >
-                انتخاب Icon
+                ×
               </button>
-            </div>
-          </div>
+            </>
+          ) : (
+            <span>ICON</span>
+          )}
+          <button
+            type="button"
+            className="text-blue-600 text-sm underline mt-2"
+            onClick={() => {
+              setSelectingFor('icon');
+              setIsModalOpen(true);
+              setSelectedImages(iconUrl ? [{ id: iconUrl, url: iconUrl }] : []);
+            }}
+          >
+            انتخاب Icon
+          </button>
+        </div>
+
         </div>
 
         <div className="mt-8">

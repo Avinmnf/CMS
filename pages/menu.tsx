@@ -600,90 +600,109 @@ const handleDragEnd = async (result: DropResult) => {
       </div>
 
       {/* فرم ویرایش */}
-      { editMenu && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-          onClick={() => setEditMenu(null)}
-        >
+        {editMenu && (
           <div
-            className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 relative"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+            onClick={() => setEditMenu(null)}
           >
-            <button
-              onClick={() => setEditMenu(null)}
-              className="absolute top-2 left-2 text-gray-600 hover:text-red-600 text-xl"
+            <div
+              className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 relative"
+              onClick={(e) => e.stopPropagation()}
             >
-              ×
-            </button>
+              {/* دکمه بستن */}
+              <button
+                onClick={() => setEditMenu(null)}
+                className="absolute top-2 left-2 text-gray-600 hover:text-red-600 text-xl"
+              >
+                ×
+              </button>
 
-            <h3 className="text-lg font-bold mb-4">ویرایش منو: {editMenu.title}</h3>
+              <h3 className="text-lg font-bold mb-4">
+                ویرایش منو: {editMenu.title}
+              </h3>
 
-            <div className="space-y-4">
-              <div>
-                <Label>عنوان منو</Label>
-                <Input
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  disabled={saving}
-                />
-              </div>
-              <div>
-                <Label>لینک</Label>
-                <Input
-                  value={editLink}
-                  onChange={(e) => setEditLink(e.target.value)}
-                  disabled={saving}
-                />
-              </div>
-              <div>
-                <Label>والد</Label>
-                <select
-                  className="w-full border rounded px-3 py-2"
-                  value={editParentId || ""}
-                  onChange={(e) => setEditParentId(e.target.value || null)}
-                >
-                  <option value="">منوی اصلی</option>
-                  {mainMenus
-                    .filter((menu) => menu.id !== editMenu.id)
-                    .map((menu) => (
-                      <option key={menu.id} value={menu.id}>
-                        {menu.title}
-                      </option>
-                    ))}
-                </select>
-              </div>
+              <div className="space-y-4">
+                {/* عنوان */}
+                <div>
+                  <Label className="font-shabnam">عنوان منو</Label>
+                  <Input
+                    name="editTitle"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    disabled={saving}
+                    placeholder="عنوان را وارد کنید"
+                  />
+                </div>
 
-              <div>
-                <Label>اولویت</Label>
-                <Input
-                  name="editPriority"
-                  type="number"
-                  value={editPriority}
-                  placeholder="1"
-                  onChange={(e) =>
-                    setEditPriority(parseInt(e.target.value) || 1)
-                  }
-                />
-              </div>
+                {/* لینک */}
+                <div>
+                  <Label className="font-shabnam">لینک</Label>
+                  <Input
+                    name="editLink"
+                    value={editLink}
+                    onChange={(e) => setEditLink(e.target.value)}
+                    disabled={saving}
+                    placeholder="https://example.com"
+                  />
+                </div>
 
-              <div className="flex justify-between mt-4">
-                <button
-                  onClick={handleSaveEdit}
-                  className="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700"
-                >
-                  ذخیره تغییرات
-                </button>
-                <button
-                  onClick={() => setEditMenu(null)}
-                  className="bg-gray-400 text-white py-2 px-4 rounded hover:bg-red-600"
-                >
-                  انصراف
-                </button>
+                {/* والد */}
+                <div>
+                  <Label className="font-shabnam">والد</Label>
+                  <select
+                    className="w-full border rounded px-3 py-2"
+                    value={editParentId || ""}
+                    onChange={(e) => setEditParentId(e.target.value || null)}
+                    disabled={saving}
+                  >
+                    <option value="">منوی اصلی</option>
+                    {mainMenus
+                      .filter((menu) => menu.id !== editMenu.id)
+                      .map((menu) => (
+                        <option key={menu.id} value={menu.id}>
+                          {menu.title}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                {/* اولویت */}
+                <div>
+                  <Label className="font-shabnam">اولویت</Label>
+                  <Input
+                    type="number"
+                    name="editPriority"
+                    value={editPriority}
+                    onChange={(e) =>
+                      setEditPriority(parseInt(e.target.value) || 1)
+                    }
+                    disabled={saving}
+                    placeholder="1"
+                  />
+                </div>
+
+                {/* دکمه‌ها */}
+                <div className="flex justify-between mt-4">
+                  <button
+                    onClick={handleSaveEdit}
+                    className="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700"
+                    disabled={saving}
+                  >
+                    ذخیره تغییرات
+                  </button>
+                  <button
+                    onClick={() => setEditMenu(null)}
+                    className="bg-gray-500 text-white py-2 px-4 rounded hover:bg-red-600"
+                    disabled={saving}
+                  >
+                    انصراف
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+
 
       {/* ✅ Confirm Modal */}
       <ConfirmModal
