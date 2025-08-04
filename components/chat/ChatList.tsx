@@ -26,12 +26,9 @@ export default function ChatList({
 
   // Context menu state
   const [contextMenuChatId, setContextMenuChatId] = useState<string | null>(null);
-  const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
-  const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
-  const [renameInput, setRenameInput] = useState("");
-  const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
+  const [contextMenuAnchor, setContextMenuAnchor] = useState<HTMLElement | null>(null);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const contextMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchChatRooms = async () => {
@@ -57,33 +54,48 @@ export default function ChatList({
     return other?.name || "چت بدون نام";
   };
 
-  // Right-click handler
-  const onContextMenu = (e: React.MouseEvent, chatId: string) => {
+  // Right-click handler - store clicked element for positioning context menu
+  const onContextMenu = (e: React.MouseEvent<HTMLButtonElement>, chatId: string) => {
     e.preventDefault();
     setContextMenuChatId(chatId);
-    setContextMenuPos({ x: e.clientX, y: e.clientY });
+    setContextMenuAnchor(e.currentTarget);
   };
 
-  // Close context menu on click outside
+  // Close context menu on clicking outside both menu and anchor element
   useEffect(() => {
-    const onClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
+        contextMenuRef.current &&
+        !contextMenuRef.current.contains(event.target as Node) &&
+        contextMenuAnchor &&
+        !contextMenuAnchor.contains(event.target as Node)
       ) {
         setContextMenuChatId(null);
+        setContextMenuAnchor(null);
       }
     };
-    document.addEventListener("click", onClickOutside);
-    return () => document.removeEventListener("click", onClickOutside);
-  }, []);
 
-  // Rename chatroom
+    if (contextMenuChatId) {
+      document.addEventListener("mousedown", handleClickOutside);
+    } else {
+      document.removeEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [contextMenuChatId, contextMenuAnchor]);
+
+  // Rename chatroom state
+  const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
+  const [renameInput, setRenameInput] = useState("");
+
   const startRename = (chatId: string) => {
     const room = chatRooms.find((r) => r.id === chatId);
     setRenameInput(room?.name || "");
     setRenamingChatId(chatId);
     setContextMenuChatId(null);
+    setContextMenuAnchor(null);
   };
 
   const submitRename = async () => {
@@ -108,7 +120,6 @@ export default function ChatList({
         return;
       }
 
-      // Update local chatRooms state
       setChatRooms((prev) =>
         prev.map((r) =>
           r.id === renamingChatId ? { ...r, name: renameInput.trim() } : r
@@ -120,10 +131,13 @@ export default function ChatList({
     }
   };
 
-  // Delete chatroom
+  // Delete chatroom state
+  const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
+
   const confirmDelete = (chatId: string) => {
     setDeletingChatId(chatId);
     setContextMenuChatId(null);
+    setContextMenuAnchor(null);
   };
 
   const submitDelete = async () => {
@@ -144,28 +158,39 @@ export default function ChatList({
         return;
       }
 
-      // Remove from local list
       setChatRooms((prev) => prev.filter((r) => r.id !== deletingChatId));
       setDeletingChatId(null);
 
-      // If deleted chat was selected, clear selection
       if (selectedChatId === deletingChatId) onSelectChat("null");
     } catch (err) {
       console.error("Error deleting chat room:", err);
     }
   };
 
+  // Context menu style calculated from anchor element's position
+  const contextMenuStyle = contextMenuAnchor
+    ? (() => {
+        const rect = contextMenuAnchor.getBoundingClientRect();
+        return {
+          position: "fixed" as const,
+          top: rect.bottom + window.scrollY,
+          left: rect.left + window.scrollX,
+          zIndex: 50,
+          width: 160,
+        };
+      })()
+    : { display: "none" };
+
   return (
-    <div
-      className="w-full sm:w-1/3 border-r overflow-y-auto max-h-[600px] flex flex-col relative bg-white"
-      ref={containerRef}
-    >
+    <div className="w-full sm:w-1/3 border-r overflow-y-auto max-h-[600px] flex flex-col relative bg-white">
       <h2 className="font-bold p-4 border-b text-lg sticky top-0 bg-white z-10">
         چت‌ها
       </h2>
+
       {loading && (
         <p className="p-4 text-center text-gray-500">در حال بارگذاری...</p>
       )}
+
       <div className="flex-col-2 overflow-y-auto">
         {chatRooms.length === 0 && !loading && (
           <p className="text-center text-gray-400 mt-10">هیچ چتی وجود ندارد.</p>
@@ -183,13 +208,13 @@ export default function ChatList({
               `}
             >
               <div className="flex">
-              <UserAvatar name={getDisplayName(room)} />
-              <div className="mr-2 min-w-0">
-                <div className="font-semibold ">{getDisplayName(room)}</div>
-                <div className="text-xs text-gray-600">
-                  {lastMessage ? lastMessage.content : "بدون پیام"}
+                <UserAvatar name={getDisplayName(room)} />
+                <div className="mr-2 min-w-0">
+                  <div className="font-semibold">{getDisplayName(room)}</div>
+                  <div className="text-xs text-gray-600">
+                    {lastMessage ? lastMessage.content : "بدون پیام"}
+                  </div>
                 </div>
-              </div>
               </div>
               {lastMessage && (
                 <time
@@ -208,13 +233,11 @@ export default function ChatList({
       </div>
 
       {/* Context menu */}
-      {contextMenuChatId && contextMenuPos && (
+      {contextMenuChatId && (
         <div
-          style={{
-            top: contextMenuPos.y,
-            left: contextMenuPos.x,
-          }}
-          className="fixed bg-white border rounded shadow-md z-50 w-40 text-right"
+          ref={contextMenuRef}
+          style={contextMenuStyle}
+          className="bg-white border rounded shadow-md z-50 w-40 text-right"
         >
           <button
             className="block w-full text-right px-4 py-2 hover:bg-gray-100 border-b"
@@ -230,7 +253,10 @@ export default function ChatList({
           </button>
           <button
             className="block w-full text-right px-4 py-2 hover:bg-gray-100"
-            onClick={() => setContextMenuChatId(null)}
+            onClick={() => {
+              setContextMenuChatId(null);
+              setContextMenuAnchor(null);
+            }}
           >
             انصراف
           </button>
