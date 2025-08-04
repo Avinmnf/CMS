@@ -80,13 +80,12 @@ export default function MessageItem({
               className="mr-2 w-4 h-4 cursor-pointer"
               aria-label="انتخاب پیام"
             />
-
           </>
         )}
 
         <div
           className={`
-            max-w-[90%] sm:max-w-[60%] px-4 py-1 rounded-2xl relative backdrop-blur-md border shadow-md
+            max-w-[100%] sm:max-w-[60%] min-w-[20%] px-2 py-1 rounded-2xl relative backdrop-blur-md border shadow-md
             ${
               isMe
                 ? "bg-green-200/60 border-green-300 text-gray-900 ml-2 rounded-br-none"
@@ -101,7 +100,7 @@ export default function MessageItem({
           )}
           {message.replyTo && (
             <div
-              className="mb-1 p-2 rounded bg-gray-100 border-l-4 border-gray-400 cursor-pointer text-xs text-gray-600"
+              className="mb-1 p-2 rounded bg-gray-100 border-l-4 border-blue-400 cursor-pointer text-xs text-gray-600"
               onClick={() => {
                 // Optional: scroll to replied message or highlight it
               }}
@@ -117,18 +116,48 @@ export default function MessageItem({
           <p className="whitespace-pre-wrap break-words leading-relaxed text-sm text-right">
             {message.content}
           </p>
-  {!isMe && onReply && (
-    <button
-      onClick={() => onReply(message)}
-      className="text-blue-500 text-xs hover:text-blue-700 mt-1"
-      aria-label="Reply to message"
-    >
-      ↩️ پاسخ
-    </button>
-  )}
-          <small className="block text-[11px] mt-1 text-gray-500 text-left">
-            {formattedTime ?? "در حال ارسال..."}
-          </small>
+          <div className="flex justify-between">
+            {!isMe && onReply && (
+              <button
+                onClick={() => onReply(message)}
+                className="text-blue-500 text-xs hover:text-blue-700 mt-1"
+                aria-label="Reply to message"
+              >
+                <svg
+                  className="w-3 h-3"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g id="SVGRepo_bgCarrier" strokeWidth="0" />
+                  <g
+                    id="SVGRepo_tracerCarrier"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <g id="SVGRepo_iconCarrier">
+                    <path
+                      d="M16 5L21 10L16 15"
+                      stroke="#566ac4"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M21 10H13C7.47715 10 3 14.4772 3 20V21"
+                      stroke="#566ac4"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+                </svg>
+              </button>
+            )}
+            <small className="block text-[11px] mt-1 text-gray-500 text-left">
+              {formattedTime ?? "در حال ارسال..."}
+            </small>
+          </div>
         </div>
         <div className="mr-2">
           {!isMe && message.sender?.name && (

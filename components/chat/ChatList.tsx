@@ -209,7 +209,7 @@ export default function ChatList({
             >
               <div className="flex">
                 <UserAvatar name={getDisplayName(room)} />
-                <div className="mr-2 min-w-0">
+                <div className="mr-2 min-w-0 text-right">
                   <div className="font-semibold">{getDisplayName(room)}</div>
                   <div className="text-xs text-gray-600">
                     {lastMessage ? lastMessage.content : "بدون پیام"}
