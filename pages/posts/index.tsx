@@ -456,9 +456,9 @@ export default function PostsTable() {
                             {post.status === 'published'
                               ? 'منتشر شده'
                               : post.status === 'draft'
-                              ? 'پیش‌نویس'
+                              ? 'پیش‌ نویس'
                               : post.status === 'scheduled'
-                              ? 'زمان‌بندی شده'
+                              ? 'زمان‌ بندی شده'
                               : 'نامشخص'}
                           </span>
                         </TableCell>
