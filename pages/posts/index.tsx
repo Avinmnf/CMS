@@ -220,7 +220,7 @@ export default function PostsTable() {
           throw new Error(result.errors[0].message)
         }
       }
-      alert('✅ حذف انتخاب‌شده‌ها با موفقیت انجام شد')
+      alert('✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد')
       setSelectedIds([])
       fetchPosts()
     } catch (error) {
