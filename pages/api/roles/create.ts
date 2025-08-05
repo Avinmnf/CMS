@@ -1,30 +1,29 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
-if (!GRAPHQL_URL) {
-  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
-}
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const token = req.cookies['keystonejs-session'];
+  const token = req.cookies['cms_token']; // JWT from cookie
   if (!token) {
     return res.status(401).json({ message: 'Authentication token missing' });
   }
 
   if (req.method === 'POST') {
-    // ایجاد نقش جدید با ذخیره دسترسی‌ها
     const { name, imageUrl, permissionIds } = req.body;
 
     if (!name || typeof name !== 'string') {
       return res.status(400).json({ message: 'Role name is required' });
     }
 
-    // آماده‌سازی permissions به صورت داینامیک
+    // 🚫 Block creating role named "client"
+    if (name.trim().toLowerCase() === 'client') {
+      return res.status(403).json({ message: 'Creating the "client" role is not allowed' });
+    }
+
     const permissionsData = Array.isArray(permissionIds) && permissionIds.length > 0
       ? `{ connect: [${permissionIds.map((id: string) => `{ id: "${id}" }`).join(', ')}] }`
       : null;
 
-    // ساخت رشته data برای mutation
     const dataFields = `
       name: $name,
       imageUrl: $imageUrl
@@ -32,11 +31,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     `;
 
     try {
-      const response = await fetch("http://localhost:3000/api/graphql", {
+      const response = await fetch(GRAPHQL_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Cookie: `keystonejs-session=${token}`,
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           query: `
@@ -68,8 +67,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.error('Network Error:', error);
       return res.status(500).json({ message: 'Something went wrong' });
     }
+
   } else if (req.method === 'PUT') {
-    // ویرایش نقش به همراه دسترسی‌ها
     const { id, name, imageUrl, permissionIds } = req.body;
 
     if (!id || typeof id !== 'string') {
@@ -80,7 +79,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ message: 'Role name is required for update' });
     }
 
-    // آماده سازی permissions برای update (set جایگزین می‌کند)
+    // 🚫 Block renaming to "client"
+    if (name.trim().toLowerCase() === 'client') {
+      return res.status(403).json({ message: 'Renaming to "client" is not allowed' });
+    }
+
     const permissionsData = Array.isArray(permissionIds)
       ? `{ set: [${permissionIds.map((id: string) => `{ id: "${id}" }`).join(', ')}] }`
       : null;
@@ -92,11 +95,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     `;
 
     try {
-      const response = await fetch("http://localhost:3000/api/graphql", {
+      const response = await fetch(GRAPHQL_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Cookie: `keystonejs-session=${token}`,
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           query: `
@@ -131,6 +134,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.error('Network Error:', error);
       return res.status(500).json({ message: 'Something went wrong' });
     }
+
   } else {
     return res.status(405).json({ message: 'Method not allowed' });
   }

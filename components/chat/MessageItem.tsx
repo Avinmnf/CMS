@@ -66,7 +66,7 @@ export default function MessageItem({
       <div
         className={`flex ${
           isMe ? "justify-start" : "justify-end"
-        } mb-4 px-2 items-center`}
+        } mb-2 px-2 items-center`}
         onContextMenu={handleRightClick}
         title={isMe && !selectionMode ? "برای حذف، راست‌کلیک کنید" : ""}
       >
