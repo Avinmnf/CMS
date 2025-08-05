@@ -27,7 +27,7 @@ export default function ChatToggle({ currentUserId }: Props) {
       </button>
       {/* Chat panel - slide in/out */}
       <div
-        className={`fixed bottom-[100px] left-20 z-50 w-[760px] bg-white dark:bg-gray-800 shadow-lg rounded-lg transition-transform duration-300 ${
+        className={`fixed bottom-[80px] left-20 z-50 w-[70%] bg-white dark:bg-gray-800 shadow-lg rounded-lg transition-transform duration-300 ${
           open ? "translate-y-0 opacity-100" : "translate-y-[110%] opacity-0 pointer-events-none"
         } flex flex-col`}
       >

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import UserAvatar from "./UserAvatar";
-
+import { Socket } from "socket.io-client";
 type ChatRoom = {
   id: string;
   name: string | null;
@@ -13,6 +13,7 @@ type Props = {
   currentUserId: string;
   selectedChatId: string | null;
   onSelectChat: (id: string) => void;
+  socket: Socket | null;
 };
 
 export default function ChatList({
@@ -20,13 +21,18 @@ export default function ChatList({
   currentUserId,
   selectedChatId,
   onSelectChat,
+  socket,
 }: Props) {
   const [chatRooms, setChatRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(false);
+  const [unreadMap, setUnreadMap] = useState<Record<string, boolean>>({});
 
   // Context menu state
-  const [contextMenuChatId, setContextMenuChatId] = useState<string | null>(null);
-  const [contextMenuAnchor, setContextMenuAnchor] = useState<HTMLElement | null>(null);
+  const [contextMenuChatId, setContextMenuChatId] = useState<string | null>(
+    null
+  );
+  const [contextMenuAnchor, setContextMenuAnchor] =
+    useState<HTMLElement | null>(null);
 
   const contextMenuRef = useRef<HTMLDivElement>(null);
 
@@ -54,8 +60,32 @@ export default function ChatList({
     return other?.name || "چت بدون نام";
   };
 
+useEffect(() => {
+  if (!socket) return;
+
+  const handleIncomingMessage = (message: {
+    chatRoomId: string;
+    sender: { id: string };
+  }) => {
+    if (!message.chatRoomId || message.sender.id === currentUserId) return;
+    if (message.chatRoomId !== selectedChatId) {
+      setUnreadMap((prev) => ({ ...prev, [message.chatRoomId]: true }));
+    }
+  };
+
+  socket.on("new-message", handleIncomingMessage);
+
+  return () => {
+    socket.off("new-message", handleIncomingMessage); // ✅ returns void
+  };
+}, [socket, selectedChatId, currentUserId]);
+
+
   // Right-click handler - store clicked element for positioning context menu
-  const onContextMenu = (e: React.MouseEvent<HTMLButtonElement>, chatId: string) => {
+  const onContextMenu = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    chatId: string
+  ) => {
     e.preventDefault();
     setContextMenuChatId(chatId);
     setContextMenuAnchor(e.currentTarget);
@@ -166,6 +196,14 @@ export default function ChatList({
       console.error("Error deleting chat room:", err);
     }
   };
+  const handleSelectChat = (id: string) => {
+    setUnreadMap((prev) => {
+      const newMap = { ...prev };
+      delete newMap[id];
+      return newMap;
+    });
+    onSelectChat(id);
+  };
 
   // Context menu style calculated from anchor element's position
   const contextMenuStyle = contextMenuAnchor
@@ -182,7 +220,7 @@ export default function ChatList({
     : { display: "none" };
 
   return (
-    <div className="w-full sm:w-1/3 border-r overflow-y-auto max-h-[600px] flex flex-col relative bg-white">
+    <div className="w-full sm:w-1/3 border-r overflow-y-auto max-h-full relative flex flex-col  bg-white">
       <h2 className="font-bold p-4 border-b text-lg sticky top-0 bg-white z-10">
         چت‌ها
       </h2>
@@ -201,15 +239,18 @@ export default function ChatList({
           return (
             <button
               key={room.id}
-              onClick={() => onSelectChat(room.id)}
+              onClick={() => handleSelectChat(room.id)}
               onContextMenu={(e) => onContextMenu(e, room.id)}
-              className={`w-full justify-between text-left p-3 flex items-center gap-3 border-b hover:bg-gray-100 focus:outline-none focus:bg-gray-200 transition
+              className={`w-full justify-between text-left p-4 flex items-center gap-3 border-b hover:bg-gray-100 focus:outline-none focus:bg-gray-200 transition
                 ${isSelected ? "bg-gray-200" : "bg-white"}
               `}
             >
               <div className="flex">
                 <UserAvatar name={getDisplayName(room)} />
                 <div className="mr-2 min-w-0 text-right">
+                  {unreadMap[room.id] && (
+                    <span className="ml-2 w-2 h-2 bg-red-500 rounded-full" />
+                  )}
                   <div className="font-semibold">{getDisplayName(room)}</div>
                   <div className="text-xs text-gray-600">
                     {lastMessage ? lastMessage.content : "بدون پیام"}
@@ -300,7 +341,9 @@ export default function ChatList({
         <div className="fixed inset-0 bg-blue-200/60 flex justify-center items-center z-50">
           <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full text-right">
             <h3 className="text-lg mb-4">حذف چت</h3>
-            <p className="mb-4">آیا مطمئن هستید که می‌خواهید این چت را حذف کنید؟</p>
+            <p className="mb-4">
+              آیا مطمئن هستید که می‌خواهید این چت را حذف کنید؟
+            </p>
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setDeletingChatId(null)}

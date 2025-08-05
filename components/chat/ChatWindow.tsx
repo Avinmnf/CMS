@@ -21,8 +21,14 @@ type Message = {
     };
   };
 };
-
+type ChatRoom = {
+  id: string;
+  name: string | null;
+  participants: { id: string; name: string }[];
+  messages: { content: string; createdAt: string }[];
+};
 type Props = {
+  onSelectChat: (id: string) => void;
   token: string;
   chatRoomId: string | null;
   currentUserId: string;
@@ -31,10 +37,12 @@ type Props = {
 
 export default function ChatWindow({
   token,
+  onSelectChat,
   chatRoomId,
   currentUserId,
   socket,
 }: Props) {
+  const [chatRooms, setChatRooms] = useState<ChatRoom[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -208,6 +216,12 @@ export default function ChatWindow({
     }
   };
 
+  const getDisplayName = (room: ChatRoom) => {
+    if (room.name && room.name.trim() !== "") return room.name;
+    const other = room.participants.find((p) => p.id !== currentUserId);
+    return other?.name || "چت بدون نام";
+  };
+
   useEffect(() => {
     const handleClickOutside = () => {
       if (contextMenu) setContextMenu(null);
@@ -215,9 +229,10 @@ export default function ChatWindow({
     window.addEventListener("click", handleClickOutside);
     return () => window.removeEventListener("click", handleClickOutside);
   }, [contextMenu]);
+  const currentRoom = chatRooms.find((room) => room.id === chatRoomId);
 
   return (
-    <div className="flex flex-col flex-1 border-l max-h-[600px] p-4 max-w-full sm:max-w-[600px]">
+    <div className="flex flex-col border-l max-h-full p-4 w-full ">
       {!chatRoomId ? (
         <div className="text-center mt-20 text-gray-500">
           چتی انتخاب نشده است
@@ -225,16 +240,58 @@ export default function ChatWindow({
       ) : (
         <>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">چت</h2>
-            <button
-              onClick={() => {
-                if (selectionMode) setSelectedIds(new Set());
-                setSelectionMode(!selectionMode);
-              }}
-              className="bg-blue-600 text-white px-2 py-1 text-sm rounded hover:bg-blue-700"
-            >
-              {selectionMode ? "لغو انتخاب" : "انتخاب پیام‌ها"}
-            </button>
+            <div className="font-semibold">
+              {currentRoom ? getDisplayName(currentRoom) : "چت"}
+            </div>{" "}
+            <div className="flex">
+              <button
+                onClick={() => {
+                  if (selectionMode) setSelectedIds(new Set());
+                  setSelectionMode(!selectionMode);
+                }}
+                className="bg-blue-600 text-white px-2 py-1 text-sm rounded hover:bg-blue-700"
+              >
+                {selectionMode ? "لغو انتخاب" : "انتخاب پیام‌ها"}
+              </button>
+              <div>
+                <svg
+                  className="w-5 h-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g id="SVGRepo_bgCarrier" strokeWidth="0" />
+                  <g
+                    id="SVGRepo_tracerCarrier"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <g id="SVGRepo_iconCarrier">
+                    <circle
+                      cx="5"
+                      cy="12"
+                      r="2"
+                      stroke="#566ac4"
+                      strokeWidth="1.5"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="2"
+                      stroke="#566ac4"
+                      strokeWidth="1.5"
+                    />
+                    <circle
+                      cx="19"
+                      cy="12"
+                      r="2"
+                      stroke="#566ac4"
+                      strokeWidth="1.5"
+                    />
+                  </g>
+                </svg>
+              </div>
+            </div>
           </div>
 
           {selectionMode && selectedIds.size > 0 && (

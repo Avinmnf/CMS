@@ -22,13 +22,14 @@ export default function ChatApp({ currentUserId }: Props) {
 
   return (
     <>
-      <div className="flex  flex-col sm:flex-row h-[600px] w-full relative bg-gray-50 rounded-2xl">
+      <div className="flex  flex-col sm:flex-row h-[700px] w-full relative bg-gray-50 rounded-2xl">
         <ChatList
           token={token}
           currentUserId={currentUserId}
           selectedChatId={selectedChatId}
           onSelectChat={setSelectedChatId}
           key={refreshKey}
+          socket={socket}
         />
 
         <ChatWindow
