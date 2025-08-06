@@ -155,7 +155,7 @@ export default function AddRolePage() {
 
       if (!res.ok) throw new Error('خطا در ذخیره نقش');
 
-      alert('✅✅ نقش با موفقیت ایجاد شد');
+      alert('✅ نقش با موفقیت ایجاد شد');
       router.push('/roles');
     } catch (err) {
       console.error(err);
@@ -239,54 +239,90 @@ export default function AddRolePage() {
           </div>
 
           {/* لیست دسترسی‌ها */}
-          <div className="md:w-2/3 space-y-3">
-            {Object.entries(groupedPermissions).map(([subject, perms]) => {
-              // وضعیت چک‌کردن کامل Select All برای این موضوع
-              const allSelected = perms.every(p => selectedIds.includes(p.id));
-              return (
-                <div key={subject} className="border rounded shadow-sm bg-white">
+  {/* لیست دسترسی‌ها به سبک Directus */}
+{/* لیست دسترسی‌ها به سبک Directus با دکمه انتخاب همه در بالا */}
+<div className="md:w-2/3 space-y-5">
+  {Object.entries(groupedPermissions).map(([subject, perms]) => {
+    const permsByAction: Record<string, Permission> = {};
+    perms.forEach(p => {
+      const [action] = p.name.split(':');
+      permsByAction[action] = p;
+    });
+
+    const actions = ['create', 'read', 'update', 'delete'];
+    const allPermsInSubject = perms.map(p => p.id);
+    const allSelected = allPermsInSubject.every(id => selectedIds.includes(id));
+
+    return (
+      <div key={subject} className="border rounded-xl bg-white shadow-sm overflow-hidden">
+        {/* عنوان گروه با دکمه آکاردئونی */}
+        <button
+          type="button"
+          onClick={() => toggleSubject(subject)}
+          className="w-full flex items-center justify-between px-5 py-4 font-semibold text-gray-800 bg-gray-50 hover:bg-gray-100 transition"
+        >
+          <span className="text-base">{translatePermission(`read:${subject}`).split(' ')[1]}</span>
+          <svg
+            className={`w-5 h-5 transition-transform duration-200 ${openSubjects[subject] ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        {/* محتوای داخلی */}
+        {openSubjects[subject] && (
+          <div className="px-5 py-4 border-t space-y-3">
+            {/* دکمه انتخاب همه */}
+            <div className="w-full">
+              <button
+                type="button"
+                onClick={() => handleSelectAllInSubject(subject, !allSelected)}
+                className={`text-sm font-semibold rounded-lg px-4 py-2 border shadow-sm transition
+                  ${allSelected
+                    ? 'bg-red-600 text-white hover:bg-red-700 border-red-700'
+                    : 'bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-300'}
+                `}
+              >
+                {allSelected ? 'لغو همه' : 'انتخاب همه'}
+              </button>
+            </div>
+
+            {/* دکمه‌های دسترسی‌ها */}
+            <div className="flex flex-wrap gap-2">
+              {actions.map(action => {
+                const perm = permsByAction[action];
+                if (!perm) return null;
+
+                const isSelected = selectedIds.includes(perm.id);
+
+                return (
                   <button
+                    key={perm.id}
                     type="button"
-                    onClick={() => toggleSubject(subject)}
-                    className="w-full text-right px-4 py-3 font-semibold text-gray-700 hover:bg-gray-100 flex justify-between items-center"
+                    onClick={() => handleSelect(perm.id, !isSelected)}
+                    className={`text-sm font-medium rounded-lg px-4 py-2 border transition shadow-sm
+                      ${isSelected
+                        ? 'bg-green-600 text-white hover:bg-green-700 border-green-700'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'}
+                    `}
                   >
-                    <span>{translatePermission(`read:${subject}`).split(' ')[1]}</span>
-                    <svg
-                      className={`w-5 h-5 transition-transform duration-200 ${openSubjects[subject] ? 'rotate-180' : ''}`}
-                      fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round"
-                    >
-                      <polyline points="6 9 12 15 18 9" />
-                    </svg>
+                    {translatePermission(perm.name).split(' ')[0]}
                   </button>
-
-                  {openSubjects[subject] && (
-                    <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {/* چک‌باکس Select All */}
-                      <label className="flex items-center gap-2 col-span-full">
-                        <input
-                          type="checkbox"
-                          checked={allSelected}
-                          onChange={(e) => handleSelectAllInSubject(subject, e.target.checked)}
-                        />
-                        <span className="text-sm font-semibold">انتخاب همه</span>
-                      </label>
-
-                      {perms.map(p => (
-                        <label key={p.id} className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.includes(p.id)}
-                            onChange={(e) => handleSelect(p.id, e.target.checked)}
-                          />
-                          <span className="text-sm">{translatePermission(p.name).split(' ')[0]}</span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
+        )}
+      </div>
+    );
+  })}
+</div>
+
+
         </form>
 
         {/* مودال انتخاب عکس */}
