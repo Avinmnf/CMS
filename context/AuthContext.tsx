@@ -8,7 +8,6 @@ import {
   useCallback,
 } from "react";
 
-
 type Permission = {
   name: string;
 };
@@ -50,10 +49,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       const data = await res.json();
       setUser(data.user);
-      setToken(data.token)
+      setToken(data.token);
       setIsLoggedIn(true);
     } catch {
       setUser(null);
+      setToken(undefined); // ✅ clear token on error
       setIsLoggedIn(false);
     } finally {
       setIsLoading(false);
@@ -77,7 +77,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (err) {
       console.error("Logout failed:", err);
     } finally {
-      await fetchUser();
+      // ✅ Directly clear state instead of calling fetchUser again
+      setUser(null);
+      setToken(undefined);
+      setIsLoggedIn(false);
+      setIsLoading(false);
     }
   };
 

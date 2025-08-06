@@ -9,7 +9,6 @@ export default function Admin() {
   return (
     <AdminLayout>
     <div className="min-h-screen xl:flex">
-      asdaw
     </div>
     </AdminLayout>
   );

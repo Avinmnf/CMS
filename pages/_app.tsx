@@ -12,10 +12,15 @@ const outfit = Outfit({
 });
 
 function AppWrapper({ Component, pageProps }: AppProps) {
-  const { token, user } = useAuth();
+  const { token, user, isLoading } = useAuth();
 
-  if (!token || !user) return <div>Loading...</div>;
+  // Show loading while checking auth status
+  if (isLoading) return <div>Loading...</div>;
 
+  // If not logged in, render the component as is (e.g. login page)
+  if (!token || !user) return <Component {...pageProps} />;
+
+  // User is logged in, render the app with providers
   return (
     <SocketProvider token={token} currentUserId={user.id}>
       <SidebarProvider>
