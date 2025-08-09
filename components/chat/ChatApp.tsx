@@ -37,6 +37,7 @@ export default function ChatApp({ currentUserId }: Props) {
           chatRoomId={selectedChatId}
           currentUserId={currentUserId}
           socket={socket}
+          onSelectChat={setSelectedChatId}
         />
 
         {/* Floating Button */}
