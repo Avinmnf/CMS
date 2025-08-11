@@ -11,7 +11,6 @@ import {
   DropResult,
 } from "@hello-pangea/dnd";
 import ImageSelector from "../components/uppy/imageselector";
-
 const ADD_SLIDE_MUTATION = gql`
   mutation AddSlider($data: SliderCreateInput!) {
     createSlider(data: $data) {
@@ -23,8 +22,6 @@ const ADD_SLIDE_MUTATION = gql`
     }
   }
 `;
-
-
 const UPDATE_PRIORITY_MUTATION = gql`
   mutation UpdateSliderPriority($id: ID!, $data: SliderUpdateInput!) {
     updateSlider(where: { id: $id }, data: $data) {
@@ -33,7 +30,6 @@ const UPDATE_PRIORITY_MUTATION = gql`
     }
   }
 `;
-
 const UPDATE_SLIDE_MUTATION = gql`
   mutation UpdateSlider($id: ID!, $data: SliderUpdateInput!) {
     updateSlider(where: { id: $id }, data: $data) {
@@ -44,7 +40,6 @@ const UPDATE_SLIDE_MUTATION = gql`
     }
   }
 `;
-
 const DELETE_SLIDE_MUTATION = gql`
   mutation DeleteSlider($id: ID!) {
     deleteSlider(where: { id: $id }) {
@@ -52,7 +47,6 @@ const DELETE_SLIDE_MUTATION = gql`
     }
   }
 `;
-
 const GET_SLIDES_QUERY = gql`
   query {
     sliders {
@@ -64,7 +58,6 @@ const GET_SLIDES_QUERY = gql`
     }
   }
 `;
-
 type Slider = {
   id: string;
   title: string;
@@ -72,15 +65,12 @@ type Slider = {
   link?: string;
   priority?: number;
 };
-
 type AddSliderResponse = {
   createSlider: Slider;
 };
-
 type GetSlidersResponse = {
   sliders: Slider[];
 };
-
 export default function AddSliderPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [formData, setFormData] = useState({
@@ -90,71 +80,64 @@ export default function AddSliderPage() {
     imageUrl: "",
   });
   const endpoint = "http://localhost:3000/api/graphql";
-
   const [editingSlide, setEditingSlide] = useState<Slider | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [savedSlides, setSavedSlides] = useState<Slider[]>([]);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAddImageModalOpen, setIsAddImageModalOpen] = useState(false);
+  const [isEditImageModalOpen, setIsEditImageModalOpen] = useState(false);
+  const [slideToEditImage, setSlideToEditImage] = useState<Slider | null>(null);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  type SelectedImage = { id: string; url: string };
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
-  const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([]);
-
-
-
+  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([]);
   const client = new GraphQLClient(endpoint);
-
-   const fetchSlides = async () => {
+  const fetchSlides = async () => {
     try {
       const data = await client.request<GetSlidersResponse>(GET_SLIDES_QUERY);
-      // مرتب سازی بر اساس priority
-      const sortedSlides = data.sliders.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+      const sortedSlides = data.sliders.sort(
+        (a, b) => (a.priority ?? 0) - (b.priority ?? 0)
+      );
       setSavedSlides(sortedSlides);
     } catch (error) {
       console.error("Error loading slides:", error);
       setMessage("خطا در بارگذاری اسلایدها");
     }
   };
-
   useEffect(() => {
     fetchSlides();
-  }, []);
-  useEffect(() => {
+
     async function fetchFolders() {
-      const res = await fetch('/api/folders')
+      const res = await fetch("/api/folders");
       if (res.ok) {
-        const data = await res.json()
+        const data = await res.json();
         if (data.folders?.length) {
-          setFolders(data.folders)
-          setSelectedFolder(data.folders[0]) // default to first folder
+          setFolders(data.folders);
+          setSelectedFolder(data.folders[0]);
         }
       }
     }
-    fetchFolders()
-  }, [])
-
-  // Fetch images for selected folder when modal is open or folder changes
+    fetchFolders();
+  }, []);
   useEffect(() => {
-    if (!isModalOpen || !selectedFolder) return
-
+    if ((!isAddImageModalOpen && !isEditImageModalOpen) || !selectedFolder) return;
     async function fetchImages() {
-      const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`)
+      const res = await fetch(
+        `/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`
+      );
       if (res.ok) {
-        const data = await res.json()
+        const data = await res.json();
         const adaptedImages = (data.images || []).map((img: { id: string; url: string }) => ({
           id: img.id,
           url: img.url,
-          fileName: img.url.split('/').pop() || '',
-        }))
-        setUploadedImages(adaptedImages)
+          fileName: img.url.split("/").pop() || "",
+        }));
+        setUploadedImages(adaptedImages);
       }
     }
-    fetchImages()
-  }, [isModalOpen, selectedFolder])
-
+    fetchImages();
+  }, [isAddImageModalOpen, isEditImageModalOpen, selectedFolder]);
   const updatePrioritiesInDB = async (slides: Slider[]) => {
     try {
       for (let i = 0; i < slides.length; i++) {
@@ -169,18 +152,16 @@ export default function AddSliderPage() {
       setMessage(`❌ خطا در ذخیره اولویت: ${err.message}`);
     }
   };
-
   const deleteSlide = async (id: string) => {
     try {
       await client.request(DELETE_SLIDE_MUTATION, { id });
       alert("✅ اسلاید با موفقیت حذف شد");
+      setSelectedImages((prev) => prev.filter((img) => img.id !== id));
       fetchSlides();
-    } catch (error: any) {
-      console.error("Delete error:", error);
+    } catch (error) {
       alert("❌ حذف اسلاید با خطا مواجه شد");
     }
   };
-
   const updateSlide = async (id: string, data: Partial<Slider>) => {
     try {
       await client.request(UPDATE_SLIDE_MUTATION, { id, data });
@@ -190,7 +171,6 @@ export default function AddSliderPage() {
       alert("❌ خطا در ویرایش: " + error.message);
     }
   };
-
   const handleDragEnd = async (result: DropResult) => {
     if (!result.destination) return;
     const items = Array.from(savedSlides);
@@ -199,66 +179,59 @@ export default function AddSliderPage() {
     setSavedSlides(items);
     await updatePrioritiesInDB(items);
   };
-
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-
-  if (!imageUrl) {
-    setMessage("لطفاً یک تصویر آپلود کنید.");
-    return;
-  }
-
-  setLoading(true);
-  setMessage("");
-  setShowSuccessMessage(false);
-
-  try {
-    const desiredPriority = formData.priority;
-
-    // مرحله ۱: دریافت لیست فعلی از اسلایدها از سرور (برای اطمینان از ترتیب دقیق)
-    const freshData = await client.request<GetSlidersResponse>(GET_SLIDES_QUERY);
-    const sortedSlides = freshData.sliders.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
-    const needShift = sortedSlides.some(slide => slide.priority === desiredPriority);
-
-    if (needShift) {
-      const toUpdate = sortedSlides
-        .filter(slide => (slide.priority ?? 0) >= desiredPriority)
-        .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
-
-      for (const slide of toUpdate) {
-        await client.request(UPDATE_PRIORITY_MUTATION, {
-          id: slide.id,
-          data: { priority: (slide.priority ?? 0) + 1 },
-        });
-      }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!imageUrl) {
+      setMessage("لطفاً یک تصویر آپلود کنید.");
+      return;
     }
-
-    // مرحله ۲: حالا اسلاید جدید رو با اولویت درست اضافه کن
-    const res = await client.request<AddSliderResponse>(ADD_SLIDE_MUTATION, {
-      data: {
-        title: formData.title,
-        link: formData.link,
-        priority: desiredPriority,
-        imageUrl,
-      },
-    });
-
-    setMessage(`✅ اسلاید "${res.createSlider.title}" با موفقیت اضافه شد.`);
-    await fetchSlides(); // لیست جدید رو بگیر
-    setFormData({ title: "", link: "", priority: 1, imageUrl: "" });
-    setImageUrl("");
-    setShowSuccessMessage(true);
-    setTimeout(() => setShowSuccessMessage(false), 3000);
-  } catch (error: any) {
-    setMessage(`❌ خطا در افزودن اسلاید: ${error.message}`);
+    setLoading(true);
+    setMessage("");
     setShowSuccessMessage(false);
-  } finally {
-    setLoading(false);
-  }
-};
+    try {
+      const desiredPriority = formData.priority;
 
+      const freshData = await client.request<GetSlidersResponse>(GET_SLIDES_QUERY);
+      const sortedSlides = freshData.sliders.sort(
+        (a, b) => (a.priority ?? 0) - (b.priority ?? 0)
+      );
+      const needShift = sortedSlides.some(
+        (slide) => slide.priority === desiredPriority
+      );
 
+      if (needShift) {
+        const toUpdate = sortedSlides
+          .filter((slide) => (slide.priority ?? 0) >= desiredPriority)
+          .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 
+        for (const slide of toUpdate) {
+          await client.request(UPDATE_PRIORITY_MUTATION, {
+            id: slide.id,
+            data: { priority: (slide.priority ?? 0) + 1 },
+          });
+        }
+      }
+      const res = await client.request<AddSliderResponse>(ADD_SLIDE_MUTATION, {
+        data: {
+          title: formData.title,
+          link: formData.link,
+          priority: desiredPriority,
+          imageUrl,
+        },
+      });
+      setMessage(`✅ اسلاید "${res.createSlider.title}" با موفقیت اضافه شد.`);
+      await fetchSlides();
+      setFormData({ title: "", link: "", priority: 1, imageUrl: "" });
+      setImageUrl("");
+      setShowSuccessMessage(true);
+      setTimeout(() => setShowSuccessMessage(false), 3000);
+    } catch (error: any) {
+      setMessage(`❌ خطا در افزودن اسلاید: ${error.message}`);
+      setShowSuccessMessage(false);
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
     <AdminLayout>
       <ComponentCard title="">
@@ -286,17 +259,17 @@ const handleSubmit = async (e: React.FormEvent) => {
                   setFormData({ ...formData, link: e.target.value })
                 }
               />
-             <input
-              type="number"
-              placeholder="اولویت نمایش"
-              className="w-full border p-2 rounded"
-              value={formData.priority}
-              onChange={(e) =>
-                setFormData({ ...formData, priority: +e.target.value })
-              }
-              min={1}
-              required
-            />
+              <input
+                type="number"
+                placeholder="اولویت نمایش"
+                className="w-full border p-2 rounded"
+                value={formData.priority}
+                onChange={(e) =>
+                  setFormData({ ...formData, priority: +e.target.value })
+                }
+                min={1}
+                required
+              />
               <button
                 type="submit"
                 disabled={loading}
@@ -309,11 +282,9 @@ const handleSubmit = async (e: React.FormEvent) => {
               <p className="mt-4 text-sm text-red-600">{message}</p>
             )}
           </div>
-
           {/* آپلود تصویر */}
           <div className="lg:w-1/3 border rounded p-4 bg-gray-25 flex flex-col max-h-[420px] overflow-auto ">
             <h3 className="text-xl font-semibold mb-1">انتخاب یا آپلود تصویر</h3>
-
             {imageUrl ? (
               <div className="relative mt-3 w-full">
                 <img
@@ -336,42 +307,38 @@ const handleSubmit = async (e: React.FormEvent) => {
 
             <button
               type="button"
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => setIsAddImageModalOpen(true)}
               className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
             >
               انتخاب یا آپلود تصویر
             </button>
-
-            {isModalOpen && (
+            {isAddImageModalOpen && (
               <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
                 <div className="bg-white p-4 rounded-2xl shadow w-10/12 h-10/12 overflow-hidden relative">
                   <button
-                    onClick={() => setIsModalOpen(false)}
+                    onClick={() => setIsAddImageModalOpen(false)}
                     className="absolute top-2 right-2 text-red-600 text-lg z-50"
                     aria-label="Close modal"
                   >
                     ✕
                   </button>
-
                   <ImageSelector
                     folders={folders}
                     selectedFolder={selectedFolder}
                     setSelectedFolder={setSelectedFolder}
                     selectedImages={selectedImages}
                     setSelectedImages={setSelectedImages}
-                    setIsModalOpen={setIsModalOpen}
+                    setIsModalOpen={setIsAddImageModalOpen}
                     multiple={false}
                     onConfirm={(selected) => {
-                      if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
-                      setIsModalOpen(false);
+                      if (selected.length > 0) setImageUrl(selected[0].url);
+                      setIsAddImageModalOpen(false);
                     }}
                   />
                 </div>
               </div>
             )}
           </div>
-
-
           {/* مرتب سازی اسلایدها */}
           <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-50">
             <h3 className="text-xl font-semibold mb-4">مرتب‌ سازی اسلاید ها</h3>
@@ -382,16 +349,23 @@ const handleSubmit = async (e: React.FormEvent) => {
                     <div
                       {...provided.droppableProps}
                       ref={provided.innerRef}
-                      className="space-y-3"
+                      className="space-y-3 max-h-[350px] overflow-auto"
                     >
                       {savedSlides.map((slide, index) => (
-                        <Draggable key={slide.id} draggableId={slide.id} index={index}>
+                        <Draggable
+                          key={slide.id}
+                          draggableId={slide.id}
+                          index={index}
+                        >
                           {(provided, snapshot) => (
                             <div
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              className={`border p-2 rounded bg-white flex flex-col gap-2 ${snapshot.isDragging ? "bg-gray-100 shadow-lg" : ""
-                                }`}
+                              className={`border p-2 rounded bg-white flex flex-col gap-2 ${
+                                snapshot.isDragging
+                                  ? "bg-gray-100 shadow-lg"
+                                  : ""
+                              }`}
                             >
                               <div className="flex items-center space-x-2 relative">
                                 <div
@@ -413,7 +387,6 @@ const handleSubmit = async (e: React.FormEvent) => {
                                     />
                                   </svg>
                                 </div>
-
                                 {editingSlide?.id === slide.id ? (
                                   <form
                                     onSubmit={(e) => {
@@ -470,9 +443,10 @@ const handleSubmit = async (e: React.FormEvent) => {
                                         className="w-20 h-14 object-cover rounded"
                                       />
                                       <button
-                                        onClick={() =>
-                                          document.getElementById(`fileInput-${slide.id}`)?.click()
-                                        }
+                                        onClick={() => {
+                                          setSlideToEditImage(slide);
+                                          setIsEditImageModalOpen(true);
+                                        }}
                                         className="absolute top-1 right-1 bg-white bg-opacity-90 hover:bg-opacity-100 text-black p-1 rounded-full shadow"
                                         title="تغییر تصویر"
                                       >
@@ -491,34 +465,11 @@ const handleSubmit = async (e: React.FormEvent) => {
                                           />
                                         </svg>
                                       </button>
-
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        id={`fileInput-${slide.id}`}
-                                        className="hidden"
-                                        onChange={async (e) => {
-                                          const file = e.target.files?.[0];
-                                          if (!file) return;
-
-                                          const fd = new FormData();
-                                          fd.append("image", file);
-
-                                          try {
-                                            const res = await fetch("/api/upload", {
-                                              method: "POST",
-                                              body: fd,
-                                            });
-                                            const data = await res.json();
-                                            await updateSlide(slide.id, { imageUrl: data.url });
-                                          } catch (err) {
-                                            alert("❌ خطا در آپلود تصویر جدید");
-                                          }
-                                        }}
-                                      />
                                     </div>
                                     <div className="flex-grow">
-                                      <h4 className="font-bold text-sm">{slide.title}</h4>
+                                      <h4 className="font-bold text-sm">
+                                        {slide.title}
+                                      </h4>
                                       <p className="text-xs text-gray-500">
                                         لینک : {slide.link || "-"}
                                       </p>
@@ -534,7 +485,11 @@ const handleSubmit = async (e: React.FormEvent) => {
                                     </button>
                                     <button
                                       onClick={() => {
-                                        if (confirm(`حذف "${slide.title}"؟`)) {
+                                        if (
+                                          confirm(
+                                            `آیا از حذف "${slide.title}" مطمئنید؟`
+                                          )
+                                        ) {
                                           deleteSlide(slide.id);
                                         }
                                       }}
@@ -548,9 +503,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                             </div>
                           )}
                         </Draggable>
-                      ))},
-
-
+                      ))}
                       {provided.placeholder}
                     </div>
                   )}
@@ -560,13 +513,48 @@ const handleSubmit = async (e: React.FormEvent) => {
               <p className="text-sm text-gray-500">هیچ اسلایدی موجود نیست.</p>
             )}
           </div>
-
-          {showSuccessMessage && (
-            <div className="absolute bottom-[-60px] left-1/2 -translate-x-1/2 text-black px-6 py-2 rounded mt-2 z-50">
-              {message}
-            </div>
-          )}
         </div>
+        {/* مودال انتخاب تصویر برای ویرایش اسلاید */}
+        {isEditImageModalOpen && slideToEditImage && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
+            <div className="bg-white p-4 rounded-2xl shadow w-10/12 h-10/12 overflow-hidden relative">
+              <button
+                onClick={() => {
+                  setIsEditImageModalOpen(false);
+                  setSlideToEditImage(null);
+                }}
+                className="absolute top-2 right-2 text-red-600 text-lg z-50"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+
+              <ImageSelector
+                folders={folders}
+                selectedFolder={selectedFolder}
+                setSelectedFolder={setSelectedFolder}
+                selectedImages={selectedImages}
+                setSelectedImages={setSelectedImages}
+                setIsModalOpen={setIsEditImageModalOpen}
+                multiple={false}
+                onConfirm={async (selected) => {
+                  if (selected.length === 0) return;
+
+                  try {
+                    await updateSlide(slideToEditImage.id, {
+                      imageUrl: selected[0].url,
+                    });
+                    setSlideToEditImage(null);
+                    setIsEditImageModalOpen(false);
+                    fetchSlides();
+                  } catch (error) {
+                    alert("خطا در به‌ روز رسانی تصویر");
+                  }
+                }}
+              />
+            </div>
+          </div>
+        )}
       </ComponentCard>
     </AdminLayout>
   );
