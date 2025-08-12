@@ -267,6 +267,31 @@ const AppSidebar: React.FC = () => {
        
       ]
   },
+  {
+  href: "/AiContentGenerator",
+  label: "نویسنده هوش مصنوعی",
+  icon: (
+    <svg
+      className="w-5 ml-2"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M12 2C13.1 2 14 2.9 14 4v1.5c0 .83.67 1.5 1.5 1.5S17 6.33 17 5.5V4c0-1.1.9-2 2-2" />
+      <path d="M12 2C10.9 2 10 2.9 10 4v1.5C10 6.33 9.33 7 8.5 7S7 6.33 7 5.5V4c0-1.1-.9-2-2-2" />
+      <path d="M12 22v-6" />
+      <path d="M8 22l4-4 4 4" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ),
+  
+},
+
+
 
 
   ];

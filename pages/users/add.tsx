@@ -177,7 +177,7 @@ export default function RegisterForm() {
 
             {/* password with toggle */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm  font-medium text-gray-700 mb-1">
                 رمز عبور <span className="text-red-600">*</span>
               </label>
               <div className="relative">
@@ -191,7 +191,7 @@ export default function RegisterForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-2 flex items-center text-gray-600"
+                  className="absolute inset-y-0 right-  flex items-center text-gray-600"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -200,56 +200,110 @@ export default function RegisterForm() {
             </div>
 
             {/* role */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                نقش <span className="text-red-600">*</span>
-              </label>
-              <select
-                value={selectedRoleId}
-                onChange={(e) => setSelectedRoleId(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2"
+          <div className="mb-4">
+          <label className="block text-sm font-semibold text-gray-800 mb-2">
+            نقش <span className="text-red-500">*</span>
+          </label>
+          <div className="relative">
+            <select
+              value={selectedRoleId}
+              onChange={(e) => setSelectedRoleId(e.target.value)}
+              className="w-full appearance-none bg-white border border-gray-300 rounded-xl px-4 py-2 pr-10 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-700"
+            >
+              <option value="" disabled>-- انتخاب نقش --</option>
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+            <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+              <svg
+                className="h-4 w-4"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
               >
-                <option value="">-- انتخاب نقش --</option>
-                {roles.map((role) => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
-                  </option>
-                ))}
-              </select>
+                <path
+                  fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.08 1.04l-4.25 4.25a.75.75 0 01-1.08 0L5.25 8.27a.75.75 0 01-.02-1.06z"
+                  clipRule="evenodd"
+                />
+              </svg>
             </div>
+          </div>
+        </div>
 
-            {/* gender */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                جنسیت <span className="text-red-600">*</span>
-              </label>
-              <select
-                name="gender"
-                value={formData.gender}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2"
-              >
-                <option value="">-- انتخاب جنسیت --</option>
-                <option value="FEMALE">زن</option>
-                <option value="MALE">مرد</option>
-              </select>
-            </div>
+
+        <div className="mb-4">
+        <label className="block text-sm font-semibold text-gray-800 mb-2">
+          جنسیت <span className="text-red-500">*</span>
+        </label>
+        <div className="relative">
+          <select
+            name="gender"
+            value={formData.gender}
+            onChange={handleChange}
+            className="w-full appearance-none bg-white border border-gray-300 rounded-xl px-4 py-2 pr-10 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-700"
+          >
+            <option value="" disabled>-- انتخاب جنسیت --</option>
+            <option value="FEMALE">زن</option>
+            <option value="MALE">مرد</option>
+          </select>
+          <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+            <svg
+              className="h-4 w-4"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fillRule="evenodd"
+                d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.08 1.04l-4.25 4.25a.75.75 0 01-1.08 0L5.25 8.27a.75.75 0 01-.02-1.06z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
 
             {/* birth date */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ تولد</label>
-              <DatePicker
-                calendar={persian}
-                locale={persian_fa}
-                value={birthDate}
-                onChange={setBirthDate}
-                inputClass="w-full border border-gray-300 rounded-lg px-4 py-2"
-                format="YYYY/MM/DD"
-                calendarPosition="bottom-right"
-                placeholder="روز/ماه/سال"
-                editable={false}
-              />
+          <div className="mb-4">
+              <label className="block text-sm font-semibold text-gray-800 mb-2">
+                تاریخ تولد
+              </label>
+              <div className="relative">
+                <DatePicker
+                  calendar={persian}
+                  locale={persian_fa}
+                  value={birthDate}
+                  onChange={setBirthDate}
+                  format="YYYY/MM/DD"
+                  calendarPosition="bottom-right"
+                  placeholder="روز / ماه / سال"
+                  editable={false}
+                  inputClass="w-full bg-white border border-gray-300 rounded-xl px-4 py-2 pr-10 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-700"
+                />
+                <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                </div>
+              </div>
             </div>
+
 
             {/* submit */}
             <div className="col-span-1 text-center md:col-span-2 mt-4">

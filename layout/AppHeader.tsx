@@ -1,15 +1,22 @@
+'use client';
+
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import NotificationDropdown from "@/components/header/NotificationDropdown";
 import UserDropdown from "@/components/header/UserDropdown";
 import { useSidebar } from "@/context/SidebarContext";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState ,useEffect,useRef} from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
+//const validPages = ["menu", "categories", "posts", "slider", "admincomments","products","product-category","orders","gallery","seo","seo-profile","social-links","users","roles" ];
 
   const handleToggle = () => {
     if (window.innerWidth >= 1024) {
@@ -22,7 +29,6 @@ const AppHeader: React.FC = () => {
   const toggleApplicationMenu = () => {
     setApplicationMenuOpen(!isApplicationMenuOpen);
   };
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -33,11 +39,62 @@ const AppHeader: React.FC = () => {
     };
 
     document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
+
+  const searchRedirectMap: Record<string, string> = {
+  "comments": "/comments",
+  "کامنت": "/comments",
+  "نظرات": "/comments",
+  "admincomments": "/admincomments",
+  "لیست نظرات": "/admincomments",
+  "داشبورد": "/dashboard",
+  "منو" : "/menu",
+  "کتگوری": "/categories",
+  "دسته بندی": "/categories",
+  "پست": "/posts",
+  "اسلایدر": "/slider",
+  "لیست محصولات": "/products",
+  "محصول جدید": "/products/add",
+  "دسته بندی محصولات": "/product-category",
+  "سفارشات": "/orders",
+  "گالری": "/gallery",
+  "سئو صفحه": "/seo",
+  "سئو پروفایل": "/seo-profile",
+  "صفحات اجتماعی": "/social-links",
+  "لیست کاربران": "/users",
+  "لیست نقش ها ": "/roles",
+};
+
+
+
+const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const trimmedQuery = searchQuery.trim();
+
+  if (!trimmedQuery) return;
+
+  // 1. چک کن که آیا دقیقا عبارتی برابر وجود دارد
+  const matchedPath = searchRedirectMap[trimmedQuery];
+
+  if (matchedPath) {
+    router.push(matchedPath);
+    return;
+  }
+
+  // 2. اگر نبود، بگرد دنبال عبارتی که شامل این کلمه باشه
+  for (const key in searchRedirectMap) {
+    if (key.includes(trimmedQuery) || trimmedQuery.includes(key)) {
+      router.push(searchRedirectMap[key]);
+      return;
+    }
+  }
+
+  // 3. در نهایت اگر هیچ چیزی پیدا نشد ببر به صفحه جستجو
+  router.push(`/search?q=${encodeURIComponent(trimmedQuery)}`);
+};
+
+
 
   return (
     <header className="sticky top-0 flex w-full bg-white border-gray-200 z-30 dark:border-gray-800 dark:bg-gray-900 lg:border-b">
@@ -78,8 +135,7 @@ const AppHeader: React.FC = () => {
                   fill="currentColor"
                 />
               </svg>
-            )}  
-            {/* Cross Icon */}
+            )}
           </button>
 
           <Link href="/" className="lg:hidden">
@@ -119,8 +175,9 @@ const AppHeader: React.FC = () => {
             </svg>
           </button>
 
+          {/* ✅ SEARCH BOX */}
           <div className="hidden lg:block">
-            <form>
+            <form onSubmit={handleSearch}>
               <div className="relative">
                 <span className="absolute -translate-y-1/2 right-4 top-1/2 pointer-events-none">
                   <svg
@@ -142,11 +199,15 @@ const AppHeader: React.FC = () => {
                 <input
                   ref={inputRef}
                   type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="جستجو یا دستور تایپ کنید..."
                   className="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-200 bg-transparent py-2.5 pr-12 pl-14 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900  dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 xl:w-[430px]"
                 />
-
-                <button className="absolute left-2.5 top-1/2 inline-flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400">
+                <button
+                  type="submit"
+                  className="absolute left-2.5 top-1/2 inline-flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
+                >
                   <span> ⌘ </span>
                   <span> K </span>
                 </button>
@@ -154,22 +215,17 @@ const AppHeader: React.FC = () => {
             </form>
           </div>
         </div>
+
         <div
           className={`${
             isApplicationMenuOpen ? "flex" : "hidden"
           } items-center justify-between w-full gap-4 px-5 py-4 lg:flex shadow-theme-md lg:justify-end lg:px-0 lg:shadow-none`}
         >
           <div className="flex items-center gap-2 2xsm:gap-3">
-            {/* <!-- Dark Mode Toggler --> */}
             <ThemeToggleButton />
-            {/* <!-- Dark Mode Toggler --> */}
-
-           <NotificationDropdown /> 
-            {/* <!-- Notification Menu Area --> */}
+            <NotificationDropdown />
           </div>
-          {/* <!-- User Area --> */}
-          <UserDropdown /> 
-    
+          <UserDropdown />
         </div>
       </div>
     </header>

@@ -329,7 +329,8 @@ export default function AddPost() {
                                     className="w-full p-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200"
                                 />
                             </div>
-                            <div className="flex flex-wrap mt-2 gap-2">
+     
+                                <div className="flex flex-wrap mt-2 gap-2">
                                 {tags.map((tag, index) => (
                                     <span
                                         key={index}

@@ -11,8 +11,13 @@ export default function UserDropdown() {
   const trigger = useRef<any>(null);
   const dropdown = useRef<any>(null);
 
-  const handleLogout = () => {
-    router.push('/login');
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/logout', { method: 'POST' });
+      router.push('/login');
+    } catch (err) {
+      console.error('❌ Logout failed:', err);
+    }
   };
 
   return (

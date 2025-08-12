@@ -6,17 +6,21 @@ import { SidebarProvider } from "../context/SidebarContext";
 import { ThemeProvider } from "../context/ThemeContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { SocketProvider } from "@/context/SocketContext";
-import LoginPage from "./login";
 
 const outfit = Outfit({
   subsets: ["latin"],
 });
 
 function AppWrapper({ Component, pageProps }: AppProps) {
-  const { token, user } = useAuth();
+  const { token, user, isLoading } = useAuth();
 
-  if (!token || !user) return <LoginPage></LoginPage>;
+  // Show loading while checking auth status
+  if (isLoading) return <div>Loading...</div>;
 
+  // If not logged in, render the component as is (e.g. login page)
+  if (!token || !user) return <Component {...pageProps} />;
+
+  // User is logged in, render the app with providers
   return (
     <SocketProvider token={token} currentUserId={user.id}>
       <SidebarProvider>

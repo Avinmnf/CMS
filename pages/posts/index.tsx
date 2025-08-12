@@ -22,7 +22,6 @@ type Post = {
   imageUrl?: string | null
   imageAlt?: string | null
   status?: 'draft' | 'published' | 'scheduled' | null
-  rating?: number | null
 }
 
 export default function PostsTable() {
@@ -31,8 +30,6 @@ export default function PostsTable() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
-  const [hoverRating, setHoverRating] = useState<{ [postId: string]: number }>({})
-  const [selectedRatings, setSelectedRatings] = useState<{ [postId: string]: number }>({})
   const [successMessage, setSuccessMessage] = useState('')
 
   // چک‌باکس‌های انتخابی
@@ -41,40 +38,34 @@ export default function PostsTable() {
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false)
 
   const router = useRouter()
-
-  const fetchPosts = () => {
-    fetch('http://localhost:3000/api/graphql', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: `
-          query {
-            posts {
-              id
-              title
-              seoDescription
-              createdAt
-              imageUrl
-              imageAlt
-              status
-              rating
-            }
+const fetchPosts = () => {
+  fetch('http://localhost:3000/api/graphql', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      query: `
+        query {
+          posts {
+            id
+            title
+            seoDescription
+            createdAt
+            imageUrl
+            imageAlt
+            status
           }
-        `,
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
+        }
+      `,
+    }),
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      if (data.data && data.data.posts) {
         setPosts(data.data.posts)
-
-        const ratingsObj: { [postId: string]: number } = {}
-        data.data.posts.forEach((post: Post) => {
-          ratingsObj[post.id] = post.rating ?? 0
-        })
-        setSelectedRatings(ratingsObj)
-      })
-      .catch((err) => console.error('Error loading posts:', err))
-  }
+      }
+    })
+    .catch((err) => console.error('Error loading posts:', err))
+}
 
   useEffect(() => {
     fetchPosts()
@@ -92,73 +83,6 @@ export default function PostsTable() {
     setFilteredPosts(matches)
   }, [searchTerm, posts])
 
-  // به‌روزرسانی امتیاز پست
-  const updateRating = async (postId: string, rating: number) => {
-    try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-            mutation UpdatePostRating($id: ID!, $rating: Int) {
-              updatePost(
-                where: { id: $id }
-                data: { rating: $rating }
-              ) {
-                id
-                rating
-              }
-            }
-          `,
-          variables: { id: postId, rating },
-        }),
-      })
-
-      const result = await res.json()
-      if (result.errors) {
-        throw new Error(result.errors[0].message)
-      }
-      setSuccessMessage('امتیاز شما ثبت شد')
-      setTimeout(() => setSuccessMessage(''), 3000)
-    } catch (error) {
-      console.error('Error updating rating:', error)
-      alert('خطا در ذخیره امتیاز')
-    }
-  }
-
-  // رندر ستاره‌های تعاملی امتیازدهی
-  const renderInteractiveStars = (postId: string) => {
-    const selectedRating = selectedRatings[postId] ?? 0
-    const hoverValue = hoverRating[postId] ?? 0
-
-    return (
-      <div className="flex justify-center gap-[2px] cursor-pointer select-none">
-        {Array.from({ length: 5 }).map((_, index) => {
-          const starIndex = index + 1
-          const isActive = hoverValue ? starIndex <= hoverValue : starIndex <= selectedRating
-          return (
-            <FaStar
-              key={index}
-              size={18}
-              className={isActive ? 'text-yellow-400' : 'text-gray-300'}
-              onMouseEnter={() =>
-                setHoverRating((prev) => ({ ...prev, [postId]: starIndex }))
-              }
-              onMouseLeave={() =>
-                setHoverRating((prev) => ({ ...prev, [postId]: 0 }))
-              }
-              onClick={() => {
-                setSelectedRatings((prev) => ({ ...prev, [postId]: starIndex }))
-                updateRating(postId, starIndex)
-              }}
-            />
-          )
-        })}
-      </div>
-    )
-  }
-
-  // حذف یک پست
   const deletePost = async () => {
     if (!deleteId) return
 
@@ -220,7 +144,7 @@ export default function PostsTable() {
           throw new Error(result.errors[0].message)
         }
       }
-      alert('✅ حذف انتخاب‌شده‌ها با موفقیت انجام شد')
+      alert('✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد')
       setSelectedIds([])
       fetchPosts()
     } catch (error) {
@@ -339,9 +263,6 @@ export default function PostsTable() {
                       توضیحات
                     </TableCell>
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
-                      امتیاز
-                    </TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
                       تاریخ
                     </TableCell>
                     <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
@@ -399,9 +320,6 @@ export default function PostsTable() {
                             : '-'}
                         </TableCell>
 
-                        <TableCell className="px-5 py-4 border text-center">
-                          {renderInteractiveStars(post.id)}
-                        </TableCell>
 
                         <TableCell className="p-5 text-start text-gray-500 border">
                           {post.createdAt

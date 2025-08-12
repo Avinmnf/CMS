@@ -9,7 +9,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const cookies = parse(req.headers.cookie || "");
     const token = cookies.cms_token;
-    console.log(cookies);
+
     if (!token) {
       return res.status(401).json({ user: null, error: "No token found" });
     }
