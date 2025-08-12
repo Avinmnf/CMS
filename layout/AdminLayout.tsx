@@ -1,8 +1,11 @@
 import AppHeader from "./AppHeader";
 import AppSidebar from './AppSidebar';
 import Backdrop from './Backdrop';
+import ChatToggle from "@/components/chat/ChatToggle";
+import { useAuth } from "@/context/AuthContext";
 console.log('AppSidebar =', AppSidebar);
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+      const { user, token } = useAuth();
     return (
         <div className="min-h-screen xl:flex">
             <div className="w-2/12">
@@ -17,6 +20,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <AppHeader />
                 {/* Page Content */}
                 <div className="w-full p-16">{children}</div>
+                        {user && token && <ChatToggle currentUserId={user.id} />}
+
             </div>
         </div>
     );

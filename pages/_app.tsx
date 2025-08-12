@@ -1,22 +1,43 @@
-import type { AppProps } from 'next/app';
-import '../styles/globals.css';
+import type { AppProps } from "next/app";
+import "../styles/globals.css";
 
-import { Outfit } from 'next/font/google';
-import { SidebarProvider } from '../context/SidebarContext';
-import { ThemeProvider } from '../context/ThemeContext';
+import { Outfit } from "next/font/google";
+import { SidebarProvider } from "../context/SidebarContext";
+import { ThemeProvider } from "../context/ThemeContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { SocketProvider } from "@/context/SocketContext";
+import LoginPage from "./login";
 
 const outfit = Outfit({
-  subsets: ['latin'],
+  subsets: ["latin"],
 });
 
-export default function MyApp({ Component, pageProps }: AppProps) {
+function AppWrapper({ Component, pageProps }: AppProps) {
+  const { token, user } = useAuth();
+
+  if (!token || !user) return <LoginPage></LoginPage>;
+
   return (
-    <div dir="rtl" lang="fa" className={`${outfit.className} font-shabnam dark:bg-gray-900`}>
-      <ThemeProvider>
-        <SidebarProvider>
+    <SocketProvider token={token} currentUserId={user.id}>
+      <SidebarProvider>
+        <ThemeProvider>
           <Component {...pageProps} />
-        </SidebarProvider>
-      </ThemeProvider>
+        </ThemeProvider>
+      </SidebarProvider>
+    </SocketProvider>
+  );
+}
+
+export default function MyApp(props: AppProps) {
+  return (
+    <div
+      dir="rtl"
+      lang="fa"
+      className={`${outfit.className} font-shabnam dark:bg-gray-900`}
+    >
+      <AuthProvider>
+        <AppWrapper {...props} />
+      </AuthProvider>
     </div>
   );
 }

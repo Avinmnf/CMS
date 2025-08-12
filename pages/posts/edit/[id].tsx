@@ -34,8 +34,9 @@ export default function EditPost() {
   const [isDeleted, setIsDeleted] = useState(false)
   const [categories, setCategory] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState('');
+    const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
+    const [tagInput, setTagInput] = useState('');
+
 
   // Post status and scheduling
   const [postStatus, setPostStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
@@ -114,7 +115,7 @@ export default function EditPost() {
         setIsDeleted(post.isDeleted)
         setPostStatus(post.status) // Set the status directly
         setCategoryId(post.category?.id)
-        setTags(post.tags.map((t: any) => t.name))
+setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })));
         setPublishDate(post.publishDate ? new Date(post.publishDate) : null)
         setAllowScheduling(post.status !== 'published')
         setLoading(false)
@@ -148,17 +149,19 @@ export default function EditPost() {
     fetchCats()
   }, [postId])
 
-  const handleAddTag = () => {
-    const newTag = tagInput.trim();
-    if (newTag && !tags.includes(newTag)) {
-      setTags([...tags, newTag]);
-    }
-    setTagInput('');
-  };
+const handleAddTag = () => {
+  const newTag = tagInput.trim();
+  if (newTag && !tags.some(tag => tag.name === newTag)) {
+    setTags([...tags, { name: newTag }]); // بدون id → یعنی تگ جدید
+  }
+  setTagInput('');
+};
 
-  const handleRemoveTag = (index: number) => {
-    setTags(tags.filter((_, i) => i !== index));
-  };
+
+ const handleRemoveTag = (index: number) => {
+  setTags(tags.filter((_, i) => i !== index));
+};
+
 
   const isPastDate = (date: Date) => {
     const now = new Date();
@@ -174,138 +177,108 @@ export default function EditPost() {
     setShowCalendar(false);
   };
 
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-    // Determine final status
-    let statusValue = postStatus;
-    if (postStatus !== 'published' && publishDate && !isPastDate(publishDate)) {
-      statusValue = 'scheduled';
-    }
+  let statusValue = postStatus;
+  if (postStatus !== 'published' && publishDate && !isPastDate(publishDate)) {
+    statusValue = 'scheduled';
+  }
 
-    try {
-      // 1. Get all existing tags
-      const allTagsQuery = `
-        query {
-          tags {
-            id
-            name
-          }
-        }
-      `;
-      const allTagsRes = await fetch('http://localhost:3000/api/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: allTagsQuery }),
-      });
-      const allTagsJson = await allTagsRes.json();
-      const existingTags = allTagsJson.data.tags;
-
-      // 2. Separate new and existing tags
-      const tagIdsToConnect: string[] = [];
-      const newTags: string[] = [];
-
-      tags.forEach((tagName) => {
-        const existing = existingTags.find((t: any) => t.name === tagName);
-        if (existing) {
-          tagIdsToConnect.push(existing.id);
-        } else {
-          newTags.push(tagName);
-        }
-      });
-
-      // 3. Create new tags if any
-      let newTagIds: string[] = [];
-
-      if (newTags.length > 0) {
-        const createTagsMutation = `
-          mutation {
-            ${newTags.map((tag, index) => `
-              createTag${index}: createTag(data: { name: "${tag}" }) {
-                id
-              }
-            `).join('\n')}
-          }
-        `;
-
-        const createTagsRes = await fetch('http://localhost:3000/api/graphql', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: createTagsMutation }),
-        });
-
-        const createTagsJson = await createTagsRes.json();
-        if (createTagsJson.errors) {
-          console.error('Error creating tags:', createTagsJson.errors);
-          setStatus('❌ خطا در ایجاد تگ‌های جدید');
-          return;
-        }
-
-        newTagIds = Object.values(createTagsJson.data).map((tag: any) => tag.id);
-      }
-
-      const allTagIds = [...tagIdsToConnect, ...newTagIds];
-
-      // 4. Update the post
-      const updatePostMutation = `
-        mutation {
-          updatePost(
-            where: { id: "${postId}" },
-            data: {
-              title: "${title}",
-              slug: "${slug}",
-              seoTitle: "${seoTitle}",
-              description: "${description}",
-              seoDescription: "${seoDescription}",
-              imageUrl: "${imageUrl}",
-              imageAlt: "${imageAlt}",
-              canonical: "${canonical}",
-              content: """${content.replace(/"/g, '\\"')}""",
-              isSlider: ${isSlider},
-              isFeature: ${isFeature},
-              isImportant: ${isImportant},
-              isDeleted: ${isDeleted},
-              status: "${statusValue}",
-              ${publishDate ? `publishDate: "${new Date(publishDate).toISOString()}"` : 'publishDate: null'},
-              category: { connect: { id: "${categoryId}" } },
-              tags: {
-                connect: [${allTagIds.map(id => `{ id: "${id}" }`).join(', ')}]
-              }
-            }
-          ) {
-            id
-            title
-            status
-          }
-        }
-      `;
-
-      const updateRes = await fetch('http://localhost:3000/api/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: updatePostMutation }),
-      });
-
-      const updateJson = await updateRes.json();
-      if (updateJson.errors) {
-        console.error('Update error:', updateJson.errors);
-        setStatus('❌ خطا در بروزرسانی پست');
-        setShowMessage(true);
-      } else {
-        setStatus('پست بروزرسانی شد!');
-        setShowMessage(true);
-        // Update local status to reflect the change
-        setPostStatus(statusValue);
-        if (statusValue === 'published') {
-          setAllowScheduling(false);
-        }
-      }
-
-    } catch (error) {
-      console.error('Unexpected error:', error);
-      setStatus('❌ خطای غیرمنتظره‌ای رخ داد');
-    }
+  const dataToUpdate: any = {
+    title,
+    slug,
+    seoTitle,
+    description,
+    seoDescription,
+    imageUrl,
+    imageAlt,
+    canonical,
+    content,
+    status: statusValue,
+    isSlider,
+    isFeature,
+    isImportant,
+    isDeleted,
+    category: {
+      connect: {
+        id: categoryId,
+      },
+    },
+    tags: {
+      set: tags
+        .filter(tag => tag.id)
+        .map(tag => ({ id: tag.id })),
+    },
+    publishDate: publishDate ? publishDate.toISOString() : null,
   };
+
+  Object.keys(dataToUpdate).forEach(
+    key => dataToUpdate[key] === undefined && delete dataToUpdate[key]
+  );
+
+  try {
+    const updatePostMutation = `
+      mutation UpdatePost($id: ID!, $data: PostUpdateInput!) {
+        updatePost(where: { id: $id }, data: $data) {
+          id
+          title
+          status
+        }
+      }
+    `;
+
+    const response = await fetch('http://localhost:3000/api/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: updatePostMutation,
+        variables: {
+          id: postId,
+          data: dataToUpdate,
+        },
+      }),
+    });
+
+    if (response.status === 204) {
+      setStatus('✅ پست با موفقیت بروزرسانی شد (بدون پاسخ)');
+      setShowMessage(true);
+      return;
+    }
+
+    if (!response.ok) {
+      setStatus(`❌ خطای سرور: ${response.status}`);
+      setShowMessage(true);
+      return;
+    }
+
+    const result = await response.json();
+
+    if (result.errors) {
+      console.error('❌ GraphQL Errors:');
+      result.errors.forEach((err: any, index: number) => {
+        console.error(`Error ${index + 1}:`, err.message);
+        if (err.extensions) console.error('Extensions:', err.extensions);
+        if (err.path) console.error('Path:', err.path);
+      });
+
+      setStatus('❌ خطا در بروزرسانی پست');
+      setShowMessage(true);
+    } else {
+      setStatus('✅ پست بروزرسانی شد!');
+      setShowMessage(true);
+      setPostStatus(statusValue);
+      if (statusValue === 'published') {
+        setAllowScheduling(false);
+      }
+    }
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    setStatus('❌ خطای غیرمنتظره‌ای رخ داد');
+    setShowMessage(true);
+  }
+};
+
 
   const handleOpenImageSelector = () => setIsImageSelectorOpen(true);
   const handleCloseImageSelector = () => setIsImageSelectorOpen(false);
@@ -423,21 +396,22 @@ export default function EditPost() {
             </div>
 
             <div className="flex flex-wrap mt-2 gap-2">
-              {tags.map((tag, index) => (
-                <span
-                  key={index}
-                  className="bg-blue-200  text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
+             {tags.map((tag, index) => (
+              <span
+                key={index}
+                className="bg-blue-200 text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
+              >
+                {tag.name}
+                <button
+                  type="button"
+                  onClick={() => handleRemoveTag(index)}
+                  className="text-red-500 hover:text-red-700"
                 >
-                  {tag}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveTag(index)}
-                    className="text-red-500 hover:text-red-700"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
+                  ×
+                </button>
+              </span>
+            ))}
+
             </div>
           </ComponentCard>
         </div>
@@ -650,15 +624,17 @@ export default function EditPost() {
               </button>
             </div>
             {status && <p className="mt-4 text-sm text-green-600 text-center">{status}</p>}
-            {showMessage && (
-              <MessageModal
-                message={status || ''}
-                onClose={() => {
-                  setShowMessage(false);
-                  setStatus(null);
-                }}
-              />
-            )}
+         {showMessage && (
+      <MessageModal
+        isOpen={showMessage}
+        message={status || ''}
+        onClose={() => {
+          setShowMessage(false);
+          setStatus(null);
+        }}
+      />
+    )}
+
           </div>
         </div>
       </div>

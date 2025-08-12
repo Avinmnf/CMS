@@ -7,7 +7,7 @@ import DatePicker, { DateObject } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import ImageSelector from "@/components/uppy/imageselector";
-import { Eye, EyeOff } from "lucide-react"; // 👈 آیکون‌ها برای چشم
+import { Eye, EyeOff } from "lucide-react";
 
 interface Role {
   id: string;
@@ -30,7 +30,7 @@ export default function EditUserForm() {
   const [birthDate, setBirthDate] = useState<DateObject | null>(null);
   const [emailError, setEmailError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false); // 👈 حالت چشم
+  const [showPassword, setShowPassword] = useState(false);
 
   const [imageUrl, setImageUrl] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -109,7 +109,7 @@ export default function EditUserForm() {
           setFormData({
             name: user.name,
             email: user.email,
-            password: "",
+            password: "", // رمز عبور را پر نکنید، خالی بگذارید
             gender: user.gender,
             address: user.address,
           });
@@ -176,7 +176,7 @@ export default function EditUserForm() {
             data: {
               name,
               email,
-              ...(password ? { password } : {}),
+              ...(password ? { password } : {}), // اگر رمز جدید وارد شد ارسال شود
               gender,
               address,
               birthDate: birthDate.toDate(),
@@ -242,6 +242,7 @@ export default function EditUserForm() {
                   value={formData.password}
                   onChange={handleChange}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10"
+                  placeholder="در صورت نیاز، رمز جدید را وارد کنید"
                 />
                 <button
                   type="button"
@@ -252,6 +253,9 @@ export default function EditUserForm() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+              <p className="text-gray-500 text-sm mt-1">
+                اگر نمی‌خواهید رمز عبور را تغییر دهید، این فیلد را خالی بگذارید.
+              </p>
             </div>
 
             {/* نقش */}

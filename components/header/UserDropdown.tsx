@@ -1,155 +1,66 @@
-"use client";
+'use client';
 
-import React, { useEffect, useState } from "react";
-import { Dropdown } from "../ui/dropdown/Dropdown";
-import { DropdownItem } from "../ui/dropdown/DropdownItem";
-import { useRouter } from "next/navigation";
-
-type User = {
-  id: string;
-  name: string;
-  email: string;
-  imageUrl?: string;
-};
+import { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 
 export default function UserDropdown() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuth();
   const router = useRouter();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const trigger = useRef<any>(null);
+  const dropdown = useRef<any>(null);
 
-  useEffect(() => {
-    const saved = localStorage.getItem("loggedInUser");
-    if (saved) {
-      const parsed: User = JSON.parse(saved);
-
-      setUser({
-        ...parsed,
-        imageUrl: parsed.imageUrl || "/images/default-user.png",
-      });
-
-      // 👇 بروز رسانی از سرور (GraphQL)
-      fetch("http://localhost:3000/api/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: `
-            query GetUser($id: ID!) {
-              user(where: { id: $id }) {
-                id
-                name
-                email
-                imageUrl
-              }
-            }
-          `,
-          variables: { id: parsed.id },
-        }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          const userData = data.data?.user;
-          if (userData) {
-            const updatedUser: User = {
-              ...userData,
-              imageUrl: userData.imageUrl || "/images/default-user.png",
-            };
-            setUser(updatedUser);
-            localStorage.setItem("loggedInUser", JSON.stringify(updatedUser));
-          }
-        })
-        .catch((err) => {
-          console.error("خطا در دریافت اطلاعات کاربر:", err);
-        });
-    }
-  }, []);
-
-  const handleLogout = async () => {
-    await fetch("/api/logout");
-    localStorage.removeItem("loggedInUser");
-    router.push("/login");
-  };
-
-  const toggleDropdown = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    setIsOpen((prev) => !prev);
-  };
-
-  const closeDropdown = () => {
-    setIsOpen(false);
+  const handleLogout = () => {
+    router.push('/login');
   };
 
   return (
-    <div className="relative">
+    <div className="relative inline-flex">
       <button
-        onClick={toggleDropdown}
-        className="flex items-center text-gray-700 dark:text-gray-400"
+        ref={trigger}
+        onClick={() => setDropdownOpen(!dropdownOpen)}
+        className="inline-flex justify-center items-center group"
       >
-        <span className="mr-3 ml-2 overflow-hidden rounded-full h-11 w-11">
-          <img
-            src={user?.imageUrl || "/images/default-user.png"}
-            alt={user?.name || "User"}
-            className="h-11 w-11 rounded-full object-cover"
-          />
-        </span>
-
-        <div className="flex flex-col items-start ml-2">
-          <span className="font-medium text-sm text-gray-800 dark:text-gray-300">
-            {user?.name || "کاربر"}
+        <img
+          className="w-8 h-8 rounded-full"
+          src="/images/user-avatar.png"
+          alt="User"
+        />
+        <div className="flex items-center truncate">
+          <span className="truncate ml-2 text-sm font-medium group-hover:text-slate-800">
+            {user?.name || 'مدیر'}
           </span>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {user?.email || "example@email.com"}
-          </span>
+          <svg
+            className="w-3 h-3 shrink-0 ml-1 fill-current text-slate-400"
+            viewBox="0 0 12 12"
+          >
+            <path d="M5.9 7.9L2.7 4.7 4.1 3.3 5.9 5.1 7.7 3.3 9.1 4.7z" />
+          </svg>
         </div>
-        <svg
-          className={`stroke-gray-500 dark:stroke-gray-400 ml-1 transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-          width="18"
-          height="20"
-          viewBox="0 0 18 20"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M4.3125 8.65625L9 13.3437L13.6875 8.65625"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
       </button>
 
-      <Dropdown
-        isOpen={isOpen}
-        onClose={closeDropdown}
-        className="absolute right-1/2 translate-x-1/2 mt-2 w-64 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-800 dark:bg-gray-800"
-      >
-        <div className="mb-2">
-          <span className="block font-medium text-gray-700 text-sm dark:text-gray-300">
-            {user?.name || "کاربر"}
-          </span>
-          <span className="block text-xs text-gray-500 dark:text-gray-400">
-            {user?.email || "example@email.com"}
-          </span>
+      {dropdownOpen && (
+        <div
+          ref={dropdown}
+          className="origin-top-left z-10 absolute top-full right-0 w-48 bg-white border border-slate-200 py-1.5 rounded shadow-lg overflow-hidden mt-1"
+        >
+          <div className="pt-0.5 pb-2 px-3 mb-1 border-b border-slate-200">
+            <div className="font-medium text-slate-800">{user?.name || 'مدیر'}</div>
+            <div className="text-xs text-slate-500 italic">{user?.email}</div>
+          </div>
+          <ul>
+            <li>
+              <button
+                onClick={handleLogout}
+                className="font-medium text-sm text-red-500 hover:text-red-600 flex items-center py-1 px-3 w-full"
+              >
+                خروج
+              </button>
+            </li>
+          </ul>
         </div>
-
-        <DropdownItem
-          onClick={() => {
-            router.push(`/users/edit/${user?.id}`);
-            closeDropdown();
-          }}
-        >
-          ویرایش پروفایل
-        </DropdownItem>
-
-        <DropdownItem
-          onClick={handleLogout}
-          className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-        >
-          خروج
-        </DropdownItem>
-      </Dropdown>
+      )}
     </div>
   );
 }
