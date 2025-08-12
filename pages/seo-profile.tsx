@@ -436,10 +436,11 @@ export default function ProfileForm() {
               <option value="سازمان دولتی">سازمان دولتی</option>
               <option value="شخص حقیقی">شخص حقیقی</option>
               <option value="سازمان غیرانتفاعی">سازمان غیرانتفاعی</option>
-              <option value=" فروشگاه آنلاین">فروشگاه آنلاین </option>
               <option value="استارتاپ">استارتاپ </option>
               <option value="تولیدی">تولیدی </option>
               <option value="خدماتی">خدماتی </option>
+              <option value="فروشگاه آنلاین">فروشگاه آنلاین </option>
+
               <option value="سایر">سایر </option>
 
 
