@@ -6,8 +6,9 @@ import ImageSelector from "@/components/uppy/imageselector";
 
 export default function ProfileForm() {
   const [type, setType] = useState<"personal" | "organizational">("personal");
+  const [loading, setLoading] = useState(false);
 
-  // فیلدهای شخصی
+  // فیلدهای مشترک
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -31,72 +32,40 @@ export default function ProfileForm() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  type SelectedImage = { id: string; url: string };
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
   const [message, setMessage] = useState("");
   const [profileId, setProfileId] = useState<string | null>(null);
 
+  // گرفتن لیست پوشه‌ها
   useEffect(() => {
-    async function fetchFolders() {
-      const res = await fetch("/api/folders");
-      if (res.ok) {
-        const data = await res.json();
+    fetch("/api/folders")
+      .then(res => res.json())
+      .then(data => {
         if (data.folders?.length) {
           setFolders(data.folders);
           setSelectedFolder(data.folders[0]);
         }
-      }
-    }
-    fetchFolders();
+      })
+      .catch(console.error);
   }, []);
 
+  // گرفتن اطلاعات پروفایل
   useEffect(() => {
     const fetchProfile = async () => {
-      let query = "";
-      if (type === "personal") {
-        query = `
-          query {
+      setLoading(true);
+      let query = type === "personal"
+        ? `query {
             personalProfiles {
-              id
-              fullName
-              email
-              phone
-              address
-              city
-              countryCode
-              postalCode
-              country
-              logoUrl
-              logoWidth
+              id fullName email phone address city countryCode postalCode country logoUrl logoWidth
             }
-          }
-        `;
-      } else {
-        query = `
-          query {
+          }`
+        : `query {
             organizationals {
-              id
-              fullName
-              organizationName
-              websiteName
-              websiteAlternateName
-              websiteDescription
-              email
-              phone
-              url
-              address
-              city
-              countryCode
-              postalCode
-              country
-              businessType
-              logoUrl
-              logoWidth
+              id fullName organizationName websiteName websiteAlternateName websiteDescription
+              email phone url address city countryCode postalCode country businessType logoUrl logoWidth
             }
-          }
-        `;
-      }
+          }`;
 
       try {
         const res = await fetch("http://localhost:3000/api/graphql", {
@@ -104,12 +73,14 @@ export default function ProfileForm() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query }),
         });
-
         const result = await res.json();
-        let dataItem = type === "personal" ? result.data.personalProfiles?.[0] : result.data.organizationals?.[0];
+
+        let dataItem = type === "personal"
+          ? result.data?.personalProfiles?.[0]
+          : result.data?.organizationals?.[0];
 
         if (dataItem) {
-          setProfileId(dataItem.id);
+          setProfileId(dataItem.id || null);
           setFullName(dataItem.fullName || "");
           setEmail(dataItem.email || "");
           setPhone(dataItem.phone || "");
@@ -130,30 +101,35 @@ export default function ProfileForm() {
             setUrl(dataItem.url || "");
           }
         } else {
-          setProfileId(null);
-          setFullName("");
-          setEmail("");
-          setPhone("");
-          setAddress("");
-          setCity("");
-          setCountryCode("");
-          setPostalCode("");
-          setCountry("");
-          setOrganizationName("");
-          setWebsiteName("");
-          setWebsiteAlternateName("");
-          setWebsiteDescription("");
-          setBusinessType("شرکت خصوصی");
-          setUrl("");
-          setLogoUrl("");
-          setLogoWidth(200);
+          resetForm();
         }
       } catch (error) {
         console.error("Fetch profile error:", error);
       }
+      setLoading(false);
     };
     fetchProfile();
   }, [type]);
+
+  const resetForm = () => {
+    setProfileId(null);
+    setFullName("");
+    setEmail("");
+    setPhone("");
+    setAddress("");
+    setCity("");
+    setCountryCode("");
+    setPostalCode("");
+    setCountry("");
+    setOrganizationName("");
+    setWebsiteName("");
+    setWebsiteAlternateName("");
+    setWebsiteDescription("");
+    setBusinessType("شرکت خصوصی");
+    setUrl("");
+    setLogoUrl("");
+    setLogoWidth(200);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,29 +137,23 @@ export default function ProfileForm() {
     let variables: Record<string, any> = {};
 
     if (type === "personal") {
-      if (profileId) {
-        mutation = `mutation($id: ID!, $fullName: String!, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $logoUrl: String, $logoWidth: Int) {
-          updatePersonalProfile(where: { id: $id }, data: { fullName: $fullName, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-        }`;
-        variables = { id: profileId, fullName, email, phone, address, city, countryCode, postalCode, country, logoUrl, logoWidth };
-      } else {
-        mutation = `mutation($fullName: String!, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $logoUrl: String, $logoWidth: Int) {
-          createPersonalProfile(data: { fullName: $fullName, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-        }`;
-        variables = { fullName, email, phone, address, city, countryCode, postalCode, country, logoUrl, logoWidth };
-      }
+      mutation = profileId
+        ? `mutation($id: ID!, $fullName: String!, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $logoUrl: String, $logoWidth: Int) {
+            updatePersonalProfile(where: { id: $id }, data: { fullName: $fullName, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
+          }`
+        : `mutation($fullName: String!, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $logoUrl: String, $logoWidth: Int) {
+            createPersonalProfile(data: { fullName: $fullName, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
+          }`;
+      variables = { id: profileId, fullName, email, phone, address, city, countryCode, postalCode, country, logoUrl, logoWidth };
     } else {
-      if (profileId) {
-        mutation = `mutation($id: ID!, $fullName: String!, $organizationName: String, $websiteName: String, $websiteAlternateName: String, $websiteDescription: String, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $businessType: String, $url: String!, $logoUrl: String, $logoWidth: Int) {
-          updateOrganizational(where: { id: $id }, data: { fullName: $fullName, organizationName: $organizationName, websiteName: $websiteName, websiteAlternateName: $websiteAlternateName, websiteDescription: $websiteDescription, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, businessType: $businessType, url: $url, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-        }`;
-        variables = { id: profileId, fullName, organizationName, websiteName, websiteAlternateName, websiteDescription, email, phone, address, city, countryCode, postalCode, country, businessType, url, logoUrl, logoWidth };
-      } else {
-        mutation = `mutation($fullName: String!, $organizationName: String, $websiteName: String, $websiteAlternateName: String, $websiteDescription: String, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $businessType: String, $url: String!, $logoUrl: String, $logoWidth: Int) {
-          createOrganizational(data: { fullName: $fullName, organizationName: $organizationName, websiteName: $websiteName, websiteAlternateName: $websiteAlternateName, websiteDescription: $websiteDescription, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, businessType: $businessType, url: $url, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-        }`;
-        variables = { fullName, organizationName, websiteName, websiteAlternateName, websiteDescription, email, phone, address, city, countryCode, postalCode, country, businessType, url, logoUrl, logoWidth };
-      }
+      mutation = profileId
+        ? `mutation($id: ID!, $type: String!, $fullName: String!, $organizationName: String, $websiteName: String, $websiteAlternateName: String, $websiteDescription: String, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $businessType: String, $url: String!, $logoUrl: String, $logoWidth: Int) {
+            updateOrganizational(where: { id: $id }, data: { type: $type, fullName: $fullName, organizationName: $organizationName, websiteName: $websiteName, websiteAlternateName: $websiteAlternateName, websiteDescription: $websiteDescription, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, businessType: $businessType, url: $url, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
+          }`
+        : `mutation($type: String!, $fullName: String!, $organizationName: String, $websiteName: String, $websiteAlternateName: String, $websiteDescription: String, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $businessType: String, $url: String!, $logoUrl: String, $logoWidth: Int) {
+            createOrganizational(data: { type: $type, fullName: $fullName, organizationName: $organizationName, websiteName: $websiteName, websiteAlternateName: $websiteAlternateName, websiteDescription: $websiteDescription, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, businessType: $businessType, url: $url, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
+          }`;
+      variables = { id: profileId, type, fullName, organizationName, websiteName, websiteAlternateName, websiteDescription, email, phone, address, city, countryCode, postalCode, country, businessType, url, logoUrl, logoWidth };
     }
 
     try {
@@ -194,20 +164,21 @@ export default function ProfileForm() {
       });
       const result = await res.json();
       if (result.errors) {
-        console.error("GraphQL errors:", result.errors);
         setMessage("❌ خطا در ذخیره اطلاعات");
       } else {
         setMessage("✅ با موفقیت ذخیره شد!");
         if (!profileId) {
-          const newId = type === "personal" ? result.data.createPersonalProfile?.id : result.data.createOrganizational?.id || null;
+          const newId = type === "personal"
+            ? result.data?.createPersonalProfile?.id
+            : result.data?.createOrganizational?.id || null;
           setProfileId(newId);
         }
       }
-    } catch (error) {
-      console.error("Network or server error:", error);
+    } catch {
       setMessage("❌ خطای شبکه یا سرور");
     }
   };
+
 
   return (
     <AdminLayout>
@@ -218,7 +189,6 @@ export default function ProfileForm() {
             onClick={() => {
               setType("personal");
               setProfileId(null);
-              // اینجا لوگو رو پاک نکنیم که حفظ بشه
               setFullName("");
               setEmail("");
               setPhone("");
@@ -245,7 +215,6 @@ export default function ProfileForm() {
             onClick={() => {
               setType("organizational");
               setProfileId(null);
-              // اینجا هم لوگو رو پاک نکنیم که حفظ بشه
               setFullName("");
               setEmail("");
               setPhone("");
@@ -467,6 +436,13 @@ export default function ProfileForm() {
               <option value="شرکت دولتی">شرکت دولتی</option>
               <option value="شخص حقیقی">شخص حقیقی</option>
               <option value="سازمان غیرانتفاعی">سازمان غیرانتفاعی</option>
+              <option value=" فروشگاه آنلاین">فروشگاه آنلاین </option>
+              <option value="استارتاپ">استارتاپ </option>
+              <option value="تولیدی">تولیدی </option>
+              <option value="خدماتی">خدماتی </option>
+              <option value="سایر">سایر </option>
+
+
             </select>
           </div>
         )}
