@@ -148,7 +148,7 @@ export default function SeoSettingsPage() {
         console.error(result.errors);
         alert('خطا در ذخیره ‌سازی اطلاعات');
       } else {
-        alert('تنظیمات با موفقیت ذخیره شد!');
+        alert('✅تنظیمات با موفقیت ذخیره شد!');
         if (!seoId) {
           const newId = result.data.createSiteSEO?.id;
           setSeoId(newId);
