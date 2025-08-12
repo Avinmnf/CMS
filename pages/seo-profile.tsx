@@ -440,7 +440,6 @@ export default function ProfileForm() {
               <option value="تولیدی">تولیدی </option>
               <option value="خدماتی">خدماتی </option>
               <option value="فروشگاه آنلاین">فروشگاه آنلاین </option>
-
               <option value="سایر">سایر </option>
 
 
