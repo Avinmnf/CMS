@@ -433,7 +433,7 @@ export default function ProfileForm() {
               onChange={(e) => setBusinessType(e.target.value)}
             >
               <option value="شرکت خصوصی">شرکت خصوصی</option>
-              <option value="شرکت دولتی">شرکت دولتی</option>
+              <option value="سازمان دولتی">سازمان دولتی</option>
               <option value="شخص حقیقی">شخص حقیقی</option>
               <option value="سازمان غیرانتفاعی">سازمان غیرانتفاعی</option>
               <option value=" فروشگاه آنلاین">فروشگاه آنلاین </option>
