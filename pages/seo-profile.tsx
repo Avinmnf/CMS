@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
 import ImageSelector from "@/components/uppy/imageselector";
+import Image from "next/image";
 
 export default function ProfileForm() {
   const [type, setType] = useState<"personal" | "organizational">("personal");
@@ -321,8 +322,10 @@ export default function ProfileForm() {
 
             {logoUrl && (
               <div className="relative mb-4">
-                <img
+                <Image
                   src={logoUrl}
+                  height={320}
+                  width={300}
                   alt="لوگو"
                   style={{ width: `${logoWidth}px`, maxWidth: "100%" }}
                   className="rounded border"

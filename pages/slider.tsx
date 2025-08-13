@@ -11,6 +11,7 @@ import {
   DropResult,
 } from "@hello-pangea/dnd";
 import ImageSelector from "../components/uppy/imageselector";
+import Image from "next/image";
 const ADD_SLIDE_MUTATION = gql`
   mutation AddSlider($data: SliderCreateInput!) {
     createSlider(data: $data) {
@@ -287,8 +288,10 @@ export default function AddSliderPage() {
             <h3 className="text-xl font-semibold mb-1">انتخاب یا آپلود تصویر</h3>
             {imageUrl ? (
               <div className="relative mt-3 w-full">
-                <img
+                <Image
                   src={imageUrl}
+                  width={360}
+                  height={380}
                   alt="پیش‌ نمایش"
                   className="rounded-md w-full"
                 />
@@ -437,8 +440,10 @@ export default function AddSliderPage() {
                                 ) : (
                                   <>
                                     <div className="relative">
-                                      <img
+                                      <Image
                                         src={slide.imageUrl}
+                                        width={320}
+                                        height={340}
                                         alt={slide.title}
                                         className="w-20 h-14 object-cover rounded"
                                       />

@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import AdminLayout from '../../../layout/AdminLayout';
 import { fetchPermissions } from '../../api/permissions/fetch';
 import ImageSelector from '@/components/uppy/imageselector';
+import Image from 'next/image';
 
 interface Permission {
   id: string;
@@ -239,7 +240,7 @@ export default function EditRole() {
 
               {imageUrl && (
                 <div className="relative mt-3">
-                  <img src={imageUrl} className="rounded-md w-full" alt="تصویر شاخص" />
+                  <Image src={imageUrl} className="rounded-md w-full" alt="تصویر شاخص" />
                   <button
                     type="button"
                     onClick={() => setImageUrl('')}

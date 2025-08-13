@@ -8,6 +8,7 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import ImageSelector from "@/components/uppy/imageselector";
 import { Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
 
 interface Role {
   id: string;
@@ -324,10 +325,11 @@ export default function RegisterForm() {
 
           {imageUrl && (
             <div className="relative mt-3">
-              <img src={imageUrl} className="rounded-md w-full" />
+              <Image src={imageUrl} alt="عکس شخص" width={260} height={280} className="rounded-md w-full" />
               <button
                 type="button"
                 onClick={() => setImageUrl("")}
+                
                 className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
                 title="حذف تصویر"
               >

@@ -187,9 +187,9 @@ export default function PostsTable() {
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 overflow-hidden rounded-full">
                             <Image
-                              width={48}
-                              height={48}
-                              src={post.imageUrl || '/img'}
+                              width={320}
+                              height={340}
+                              src={post.imageUrl || '/Image'}
                               alt="Post"
                               className="object-cover w-12 h-12"
                             />

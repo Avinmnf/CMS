@@ -4,6 +4,7 @@ import AdminLayout from '../../../layout/AdminLayout'
 import TiptapEditor from '../../../components/form/editor'
 import Label from '@/components/form/Label'
 import ImageSelector from '@/components/uppy/imageselector'
+import Image from 'next/image'
 
 export default function EditPost() {
   const router = useRouter()
@@ -230,7 +231,7 @@ export default function EditPost() {
 
             {imageUrl && (
               <div className="relative mt-3">
-                <img src={imageUrl} alt={imageAlt || 'پیش‌ نمایش'} className="rounded-md w-full" />
+                <Image src={imageUrl} alt={imageAlt || 'پیش‌ نمایش'} width={320} height={340} className="rounded-md w-full" />
                 <button
                   type="button"
                   onClick={() => setImageUrl('')}

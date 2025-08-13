@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import UppyDashboard from '@/components/uppy/uppydashboard'
 import AdminLayout from '@/layout/AdminLayout'
 import GalleryModal from '@/components/uppy/gallerymodal'
+import Image from 'next/image'
 
 export default function GalleryUploader() {
     const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([])
@@ -371,9 +372,11 @@ export default function GalleryUploader() {
                                         onClick={() => setSelectedImage({ url, fileName })}
                                     >
                                         <div className="aspect-square overflow-hidden bg-gray-100">
-                                            <img
+                                            <Image
                                                 src={url}
                                                 alt={fileName}
+                                                width={320}
+                                                height={340}
                                                 className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                                                 loading="lazy"
                                             />

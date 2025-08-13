@@ -6,6 +6,7 @@ import ComponentCard from '../../components/common/ComponentCard';
 import Label from '../../components/form/Label';
 import Input from '../../components/form/input/InputField';
 import ImageSelector from '@/components/uppy/imageselector';
+import Image from 'next/image';
 
 export default function AddPost() {
   const [title, setTitle] = useState('');
@@ -185,7 +186,7 @@ export default function AddPost() {
 
               {imageUrl && (
                 <div className="relative mt-3">
-                  <img src={imageUrl} alt="پیش‌ نمایش" className="rounded-md w-full" />
+                  <Image src={imageUrl} alt="پیش‌ نمایش" width={320} height={340} className="rounded-md w-full" />
                   <button
                     type="button"
                     onClick={() => setImageUrl('')}

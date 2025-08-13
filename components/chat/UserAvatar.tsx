@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 type UserAvatarProps = {
   name: string;
   imageUrl?: string;
@@ -5,9 +7,11 @@ type UserAvatarProps = {
 export default function UserAvatar({ name, imageUrl }: UserAvatarProps) {
   if (imageUrl) {
     return (
-      <img
+      <Image
         src={imageUrl}
         alt={name}
+        width={300}
+        height={320}
         className="w-10 h-10 sm:w-8 sm:h-8 rounded-full object-cover"
       />
     );

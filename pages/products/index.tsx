@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import Image from 'next/image';
 
 type AttributeValue = {
   id: string;
@@ -505,11 +506,11 @@ async function fetchProducts() {
                       <TableCell className="text-center px-6 py-4 align-middle border-x border-gray-300">
                         {/* تصویر */}
                         {product.imageUrl ? (
-                          <img
+                          <Image
                             src={normalizeImageUrl(product.imageUrl ?? undefined)}
                             alt={product.title}
-                            width={40}
-                            height={40}
+                            width={260}
+                            height={280}
                             className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
                             onError={(e) => {
                               e.currentTarget.src = '/noimage.jpg';

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { NodeViewWrapper } from '@tiptap/react'
+import Image from 'next/image'
 
 export default function ResizableImageComponent({ node, updateAttributes, selected }: any) {
   const initialWidth = node.attrs.width ? parseInt(node.attrs.width) : ''
@@ -108,9 +109,11 @@ export default function ResizableImageComponent({ node, updateAttributes, select
         </div>
       )}
 
-      <img
+      <Image
         src={node.attrs.src}
         alt={alt}
+        width={360}
+        height={380}
         onDoubleClick={(e) => {
           e.stopPropagation()
           setEditingMode(true)

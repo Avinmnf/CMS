@@ -294,8 +294,8 @@ const fetchPosts = () => {
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 overflow-hidden rounded-full bg-gray-100">
                               <Image
-                                width={40}
-                                height={40}
+                                width={320}
+                                height={340}
                                 src={post.imageUrl || ''}
                                 alt={post.imageAlt || 'Post image'}
                                 className="object-cover w-full h-full"

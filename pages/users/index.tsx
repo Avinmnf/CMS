@@ -12,6 +12,7 @@ import {
     TableRow,
 } from "../../components/ui/table";
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import Image from 'next/image';
 
 type User = {
     id: string
@@ -255,7 +256,7 @@ export default function UsersTable() {
                                         <TableCell className="px-5 py-4 text-center border">
                                             <div className="flex items-center justify-center gap-3">
                                                 {user.imageUrl ? (
-                                                    <img src={user.imageUrl} alt={user.name} className="w-10 h-10 rounded-full object-cover" />
+                                                    <Image src={user.imageUrl} alt={user.name} width={260} height={270} className="w-10 h-10 rounded-full object-cover" />
                                                 ) : (
                                                     <div className="w-10 h-10 rounded-full bg-gray-200"></div>
                                                 )}

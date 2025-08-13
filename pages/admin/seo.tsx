@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import AdminLayout from '@/layout/AdminLayout';
 import ImageSelector from '@/components/uppy/imageselector';
+import Image from 'next/image';
 
 export default function SeoSettingsPage() {
   const [metaTitle, setMetaTitle] = useState('');
@@ -191,7 +192,7 @@ export default function SeoSettingsPage() {
             <div className="w-32 h-32 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
               {faviconUrl ? (
                 <>
-                  <img src={faviconUrl} alt="Favicon" className="h-10" />
+                  <Image src={faviconUrl} alt="Favicon" className="h-10" />
                   <button
                     type="button"
                     onClick={() => handleRemoveImage('favicon')}
@@ -219,7 +220,7 @@ export default function SeoSettingsPage() {
             <div className="w-32 h-32 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
               {iconUrl ? (
                 <>
-                  <img src={iconUrl} alt="Icon" className="h-10" />
+                  <Image src={iconUrl} alt="Icon" className="h-10" />
                   <button
                     type="button"
                     onClick={() => handleRemoveImage('icon')}

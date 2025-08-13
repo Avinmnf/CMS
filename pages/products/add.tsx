@@ -10,6 +10,7 @@ import { Calendar } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
+import Image from 'next/image';
 type AttributeValue = { id: string; value: string };
 type Attribute = { id: string; name: string; values: AttributeValue[] };
 type Category = {
@@ -489,9 +490,11 @@ const productData = {
                     `}
                       aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
                     >
-                      <img
+                      <Image
                         src={url}
                         alt="gallery"
+                        width={280}
+                        height={300}
                         className="w-full h-full object-cover"
                         draggable={false}
                       />

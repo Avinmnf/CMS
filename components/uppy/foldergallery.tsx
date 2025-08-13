@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 type FolderGalleryProps = {
   folders: string[];
   selectedFolder: string;
@@ -66,8 +68,10 @@ export default function FolderGallery({
                 className="group cursor-pointer relative bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:shadow-md hover:border-blue-400 transition-all duration-200"
               >
                 <div className="aspect-square bg-gray-100 overflow-hidden">
-                  <img
+                  <Image
                     src={url}
+                    width={320}
+                    height={340}
                     alt={fileName}
                     className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                   />

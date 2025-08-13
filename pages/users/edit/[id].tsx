@@ -8,6 +8,7 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import ImageSelector from "@/components/uppy/imageselector";
 import { Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
 
 interface Role {
   id: string;
@@ -328,7 +329,7 @@ export default function EditUserForm() {
           <p className="font-semibold text-gray-700">تصویر شاخص</p>
           {imageUrl && (
             <div className="relative mt-3">
-              <img src={imageUrl} className="rounded-md w-full" alt="تصویر شاخص" />
+              <Image src={imageUrl} width={260} height={280} className="rounded-md w-full" alt="تصویر شاخص" />
               <button
                 type="button"
                 onClick={() => setImageUrl("")}

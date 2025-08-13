@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "../../components/ui/table";
 import ConfirmModal from "@/components/ui/ConfirmModal";
+import Image from "next/image";
 
 type Role = {
   id: string;
@@ -293,7 +294,7 @@ export default function RolesTable() {
                         </TableCell>
                         <TableCell className="px-5 py-4 border text-center">
                           {role.imageUrl ? (
-                            <img
+                            <Image
                               src={role.imageUrl}
                               alt={`تصویر نقش ${role.name}`}
                               className="mx-auto w-12 h-12 rounded object-cover"

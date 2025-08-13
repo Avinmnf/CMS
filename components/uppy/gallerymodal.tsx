@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image';
 import React, { useEffect, useRef } from 'react'
 
 type GalleryModalProps = {
@@ -57,11 +58,13 @@ export default function GalleryModal({ image, onClose, onDelete, onCopy }: Galle
         {/* Image Preview Section */}
         <div className="flex-1 bg-gray-50 flex items-center justify-center p-6 lg:p-8 min-h-[300px] lg:min-h-[500px] relative">
           <div className="relative max-w-full max-h-full">
-            <img
+            <Image
               src={image.url}
               alt={image.fileName}
               className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
               loading="lazy"
+              width={320}
+              height={340}
             />
             
             {/* Image overlay info */}

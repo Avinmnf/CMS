@@ -10,6 +10,7 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import ImageSelector from '@/components/uppy/imageselector'
+import Image from 'next/image'
 export default function EditPost() {
   const router = useRouter()
   const postId = router.query.id as string
@@ -423,7 +424,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 
               {imageUrl && (
                 <div className="relative mt-3">
-                  <img src={imageUrl} alt={imageAlt || "پیش‌ نمایش"} className="rounded-md w-full" />
+                  <Image src={imageUrl} alt={imageAlt || "پیش‌ نمایش"} width={320} height={340} className="rounded-md w-full" />
                   <button
                     type="button"
                     onClick={() => setImageUrl('')}

@@ -6,6 +6,7 @@ import Input from '@/components/form/input/InputField';
 import Label from '@/components/form/Label';
 import ComponentCard from '@/components/common/ComponentCard';
 import TiptapEditor from '../../components/form/editor';
+import Image from 'next/image';
 
 // Simplified Attribute type for local state management
 type AttributeState = {
@@ -267,7 +268,7 @@ export default function AddProductCategory() {
             <h3 className="text-lg font-semibold text-gray-800 mb-4">تصویر شاخص</h3>
             {imageUrl ? (
               <div className="relative mt-3">
-                <img src={imageUrl} alt="Preview" className="rounded-md w-full" />
+                <Image src={imageUrl} width={320} height={340} alt="Preview" className="rounded-md w-full" />
                 <button
                   type="button"
                   onClick={() => setImageUrl('')}

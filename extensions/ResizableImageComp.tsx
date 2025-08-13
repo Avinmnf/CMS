@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { NodeViewWrapper } from '@tiptap/react'
+import Image from 'next/image'
 
 export default function ResizableImageComponent({ node, updateAttributes, selected }: any) {
   const initialWidth = (() => {
@@ -76,7 +77,7 @@ export default function ResizableImageComponent({ node, updateAttributes, select
       }}
       ref={containerRef}
     >
-      <img
+      <Image
         src={node.attrs.src}
         alt={alt}
         width={displayWidth}

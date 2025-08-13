@@ -5,6 +5,7 @@ import Label from '@/components/form/Label';
 import ComponentCard from '@/components/common/ComponentCard';
 import TiptapEditor from '@/components/form/editor';
 import ImageSelector from '@/components/uppy/imageselector';
+import Image from 'next/image';
 
 type AttributeState = {
   name: string;
@@ -443,8 +444,10 @@ export default function EditProductCategory() {
                 <h2 className="text-xl font-semibold text-gray-700">تصویر شاخص</h2>
 
                 {imageUrl ? (
-                  <img
+                  <Image
                     src={imageUrl}
+                    width={320}
+                    height={340}
                     alt="تصویر شاخص"
                     className="w-full h-auto rounded-xl border object-contain"
                   />
