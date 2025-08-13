@@ -10,19 +10,47 @@ export default function AverageRating({ productId }: AverageRatingProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true; // to prevent state updates on unmounted component
+
     async function fetchAverage() {
       try {
-        const res = await fetch(`http://localhost:3003/ratings-average?productId=${productId}`);
+        const res = await fetch(
+          `http://localhost:3003/ratings-average?productId=${productId}`
+        );
+
+        // If API returns a non-OK status, treat it like "no ratings"
+        if (!res.ok) {
+          console.warn("Average rating API returned:", res.status);
+          return;
+        }
+
         const data = await res.json();
-        setAverage(data.average);
-        setCount(data.count);
+
+        if (isMounted) {
+          if (data?.average != null && !isNaN(data.average)) {
+            setAverage(data.average);
+            setCount(data.count || 0);
+          } else {
+            // No ratings case
+            setAverage(null);
+            setCount(0);
+          }
+        }
       } catch (err) {
         console.error("Failed to load average rating:", err);
+        if (isMounted) {
+          setAverage(null); // Fail silently
+          setCount(0);
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     }
+
     fetchAverage();
+    return () => {
+      isMounted = false;
+    };
   }, [productId]);
 
   if (loading) {
