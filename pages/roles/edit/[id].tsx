@@ -62,6 +62,12 @@ export default function EditRole() {
       order: 'سفارش',
       orderitem: 'آیتم سفارش',
       comment: 'دیدگاه',
+      siteseo: 'سئو صفحه',
+      organizational: 'سازمانی',
+      personalprofile: 'شخصی',
+      sociallink: 'شبکه‌اجتماعی',
+      chatroom: 'چت',
+      message: 'پیام',
     };
 
     const [action, subject] = key.split(':');

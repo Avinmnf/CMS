@@ -60,6 +60,12 @@ export default function AddRolePage() {
       order: 'سفارش',
       orderitem: 'آیتم سفارش',
       comment: 'دیدگاه',
+      siteseo: 'سئو صفحه',
+      organizational: 'سازمانی',
+      personalprofile: 'شخصی',
+      sociallink: 'شبکه‌اجتماعی',
+      chatroom: 'چت‌روم',
+      message: 'پیام',
     };
 
     const [action, subject] = key.split(':');
