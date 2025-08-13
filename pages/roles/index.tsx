@@ -297,6 +297,8 @@ export default function RolesTable() {
                             <Image
                               src={role.imageUrl}
                               alt={`تصویر نقش ${role.name}`}
+                              width={320}
+                              height={340}
                               className="mx-auto w-12 h-12 rounded object-cover"
                             />
                           ) : (

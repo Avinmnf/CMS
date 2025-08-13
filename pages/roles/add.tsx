@@ -200,7 +200,7 @@ export default function AddRolePage() {
 
               {imageUrl && (
                 <div className="relative mt-3">
-                  <Image src={imageUrl} className="rounded-md w-full" alt="تصویر شاخص" />
+                  <Image src={imageUrl} width={320} height={340} className="rounded-md w-full" alt="تصویر شاخص" />
                   <button
                     type="button"
                     onClick={() => setImageUrl('')}
