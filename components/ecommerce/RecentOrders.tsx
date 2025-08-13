@@ -125,8 +125,8 @@ export default function RecentOrders() {
               <div className="flex items-center gap-3">
                 <div className="h-[50px] w-[50px] overflow-hidden rounded-md">
                   <Image
-                    width={50}
-                    height={50}
+                    width={320}
+                    height={340}
                     src={product.imageUrl || ""}
                     alt={product.title}
                     className="object-cover h-[50px] w-[50px]"
