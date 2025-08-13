@@ -158,9 +158,7 @@ const AppSidebar: React.FC = () => {
             />
           </g>
         </svg>),
-         children: [
-        { href: "/admincomments", label: "لیست نظرات " },
-      ]
+
     },
     {
       href: "/products", label: "محصولات", icon: (
