@@ -10,7 +10,7 @@ export default function AverageRating({ productId }: AverageRatingProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let isMounted = true; // to prevent state updates on unmounted component
+    let isMounted = true;
 
     async function fetchAverage() {
       try {
@@ -18,28 +18,31 @@ export default function AverageRating({ productId }: AverageRatingProps) {
           `http://localhost:3003/ratings-average?productId=${productId}`
         );
 
-        // If API returns a non-OK status, treat it like "no ratings"
         if (!res.ok) {
-          console.warn("Average rating API returned:", res.status);
+          // Treat non-OK as no ratings
+          if (isMounted) {
+            setAverage(null);
+            setCount(0);
+          }
           return;
         }
 
         const data = await res.json();
 
         if (isMounted) {
-          if (data?.average != null && !isNaN(data.average)) {
+          // If API returns invalid data, treat as no ratings
+          if (typeof data.average === "number" && !isNaN(data.average)) {
             setAverage(data.average);
             setCount(data.count || 0);
           } else {
-            // No ratings case
             setAverage(null);
             setCount(0);
           }
         }
       } catch (err) {
-        console.error("Failed to load average rating:", err);
+        // Silently bypass any network or parse errors
         if (isMounted) {
-          setAverage(null); // Fail silently
+          setAverage(null);
           setCount(0);
         }
       } finally {
@@ -48,6 +51,7 @@ export default function AverageRating({ productId }: AverageRatingProps) {
     }
 
     fetchAverage();
+
     return () => {
       isMounted = false;
     };
@@ -63,7 +67,6 @@ export default function AverageRating({ productId }: AverageRatingProps) {
 
   return (
     <div className="flex items-center space-x-2">
-      {/* Star icons */}
       <div className="flex">
         {Array.from({ length: 5 }).map((_, i) => (
           <svg
@@ -80,12 +83,10 @@ export default function AverageRating({ productId }: AverageRatingProps) {
         ))}
       </div>
 
-      {/* Average number */}
       <span className="text-sm font-medium text-gray-700">
         {average.toFixed(1)}
       </span>
 
-      {/* Count */}
       <span className="text-sm text-gray-500">({count})</span>
     </div>
   );
