@@ -29,6 +29,8 @@ type ProductCategory = {
 };
 
 export default function ProductsTable() {
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
+
   const [products, setProducts] = useState<ProductCategory[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<ProductCategory[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export default function ProductsTable() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -120,7 +122,7 @@ export default function ProductsTable() {
   const deleteProduct = async () => {
     if (!deleteId) return;
     try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -150,7 +152,7 @@ export default function ProductsTable() {
   const deleteSelectedProducts = async () => {
     try {
       for (const id of selectedIds) {
-        await fetch('http://localhost:3000/api/graphql', {
+        await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

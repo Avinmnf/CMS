@@ -18,7 +18,7 @@ interface Role {
 export default function EditUserForm() {
   const router = useRouter();
   const { id: userId } = router.query;
-
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
   const [roles, setRoles] = useState<Role[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [formData, setFormData] = useState({
@@ -42,7 +42,7 @@ export default function EditUserForm() {
   useEffect(() => {
     const fetchRoles = async () => {
       try {
-        const res = await fetch("http://localhost:3000/api/graphql", {
+        const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: `query { roles { id name } }` }),

@@ -13,6 +13,7 @@ export default function ProfileForm() {
   const [countryCode, setCountryCode] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [country, setCountry] = useState('');
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
   // فیلدهای سازمانی
   const [organizationName, setOrganizationName] = useState('');
@@ -69,7 +70,7 @@ export default function ProfileForm() {
       }
 
       try {
-        const res = await fetch('http://localhost:3000/api/graphql', {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query }),
@@ -330,7 +331,7 @@ export default function ProfileForm() {
     }
 
     try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: mutation, variables }),

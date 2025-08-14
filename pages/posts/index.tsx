@@ -31,6 +31,7 @@ export default function PostsTable() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
   const [successMessage, setSuccessMessage] = useState('')
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
   // چک‌باکس‌های انتخابی
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -39,7 +40,7 @@ export default function PostsTable() {
 
   const router = useRouter()
 const fetchPosts = () => {
-  fetch('http://localhost:3000/api/graphql', {
+  fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -87,7 +88,7 @@ const fetchPosts = () => {
     if (!deleteId) return
 
     try {
-      const res = await fetch('http://localhost:3000/api/graphql', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -124,7 +125,7 @@ const fetchPosts = () => {
 
     try {
       for (const id of selectedIds) {
-        const res = await fetch('http://localhost:3000/api/graphql', {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

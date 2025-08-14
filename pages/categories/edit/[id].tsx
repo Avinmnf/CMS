@@ -9,6 +9,7 @@ import Image from 'next/image'
 export default function EditPost() {
   const router = useRouter()
   const postId = router.query.id as string
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<string | null>(null)
@@ -51,7 +52,7 @@ export default function EditPost() {
           }
         }
       `
-      const res = await fetch('http://localhost:3000/api/graphql', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
@@ -135,7 +136,7 @@ export default function EditPost() {
         }
       }
     `
-    const res = await fetch('http://localhost:3000/api/graphql', {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: mutation }),

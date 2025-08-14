@@ -14,7 +14,7 @@ import {
 } from "@hello-pangea/dnd";
 import ConfirmModal from '@/components/ui/ConfirmModal';
 
-const endpoint = "http://localhost:3000/api/graphql";
+const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
 // GraphQL Queries & Mutations (بدون تغییر)
 const GET_MENUS_QUERY = gql`

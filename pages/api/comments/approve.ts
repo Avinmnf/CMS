@@ -1,7 +1,8 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { GraphQLClient, gql } from 'graphql-request';
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
-const graphql = new GraphQLClient(process.env.NEXT_PUBLIC_GRAPHQL_URL!, {
+const graphql = new GraphQLClient(GRAPHQL_URL, {
   headers: {},
 });
 

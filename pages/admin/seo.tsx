@@ -11,6 +11,7 @@ export default function SeoSettingsPage() {
   const [faviconUrl, setFaviconUrl] = useState('');
   const [iconUrl, setIconUrl] = useState('');
   const [seoId, setSeoId] = useState<string | null>(null);
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectingFor, setSelectingFor] = useState<'favicon' | 'icon' | null>(null);
@@ -48,7 +49,7 @@ export default function SeoSettingsPage() {
       `;
 
       try {
-        const res = await fetch('http://localhost:3000/api/graphql', {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query }),
@@ -139,7 +140,7 @@ export default function SeoSettingsPage() {
     };
 
     try {
-      const response = await fetch('http://localhost:3000/api/graphql', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: mutation, variables }),

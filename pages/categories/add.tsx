@@ -32,6 +32,7 @@ export default function AddPost() {
   const [folders, setFolders] = useState<string[]>([])
   type SelectedImage = { id: string; url: string };
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
   const [categories, setCategory] = useState<Category[]>([]);
 
@@ -67,7 +68,7 @@ export default function AddPost() {
         }
     `;
 
-    const res = await fetch('http://localhost:3000/api/graphql', {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: mutation }),

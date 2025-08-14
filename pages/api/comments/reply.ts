@@ -3,7 +3,7 @@ import { GraphQLClient, gql } from "graphql-request";
 import jwt from "jsonwebtoken";
 import { parse } from "cookie";
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL as string;
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 const AUTH_SECRET = process.env.AUTH_SECRET || "this-is-a-secure-secret";
 
 const graphql = new GraphQLClient(GRAPHQL_URL);

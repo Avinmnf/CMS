@@ -9,6 +9,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (typeof id !== 'string') {
         return res.status(400).json({ message: 'Invalid category ID' });
     }
+    const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
     const query = `
     query($id: ID!) {
@@ -26,7 +27,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   `;
 
     try {
-        const response = await fetch('http://localhost:3000/api/graphql', {
+        const response = await fetch(GRAPHQL_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ query, variables: { id } }),

@@ -46,6 +46,7 @@ export default function AddPost() {
     const [folders, setFolders] = useState<string[]>([])
     type SelectedImage = { id: string; url: string };
     const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+    const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
 
 
@@ -55,7 +56,7 @@ export default function AddPost() {
     }
 
     const fetchCats = () => {
-        fetch('http://localhost:3000/api/graphql', {
+        fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -109,7 +110,7 @@ export default function AddPost() {
                 }
               }
             `;
-            const allTagsRes = await fetch('http://localhost:3000/api/graphql', {
+            const allTagsRes = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ query: allTagsQuery }),
@@ -140,7 +141,7 @@ export default function AddPost() {
                   `).join('\n')}
                 }
               `;
-                const createTagsRes = await fetch('http://localhost:3000/api/graphql', {
+                const createTagsRes = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ query: createTagsMutation }),
@@ -192,7 +193,7 @@ export default function AddPost() {
                 }
             `;
 
-            const postRes = await fetch('http://localhost:3000/api/graphql', {
+            const postRes = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ query: createPostMutation }),

@@ -3,7 +3,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 export default async function menuHandler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 if (!GRAPHQL_URL) {
   throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
 }

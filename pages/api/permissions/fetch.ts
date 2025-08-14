@@ -1,4 +1,4 @@
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL as string;
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 export async function fetchPermissions(): Promise<{ id: string; name: string }[]> {
     const res = await fetch(GRAPHQL_URL, {
       method: 'POST',

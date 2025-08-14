@@ -1,7 +1,8 @@
 // pages/api/track-page-view.ts
 import { NextApiRequest, NextApiResponse } from 'next';
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
+process.env.NEXT_PUBLIC_GRAPHQL_URL;
 if (!GRAPHQL_URL) {
   throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
 }
