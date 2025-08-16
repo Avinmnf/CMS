@@ -9,6 +9,7 @@ WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY . .
 RUN npm ci --include=optional
+RUN npm rebuild lightningcss
 RUN npm run build
 
 FROM node:20-alpine AS runner
