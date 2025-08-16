@@ -31,6 +31,7 @@ const genderMap: Record<string, string> = {
 }
 
 export default function UsersTable() {
+    const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
     const [users, setUsers] = useState<User[]>([]);
     const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
     const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export default function UsersTable() {
 
     const fetchUsers = () => {
         setLoading(true);
-        fetch('http://localhost:3000/api/graphql', {
+        fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

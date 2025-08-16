@@ -1,6 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
+
   if (req.method !== 'POST')
     return res.status(405).json({ message: 'Method not allowed' });
 
@@ -43,7 +45,7 @@ const variables = {
 
 
   try {
-    const response = await fetch('http://localhost:3000/api/graphql', {
+    const response = await fetch(GRAPHQL_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: mutation, variables }),

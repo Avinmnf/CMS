@@ -9,7 +9,7 @@ import {
   FaLinkedin,
 } from 'react-icons/fa6';
 
-const endpoint = 'http://localhost:3000/api/graphql';
+const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
 const FETCH_SOCIAL_LINK = gql`
   query {

@@ -32,6 +32,7 @@ export default function AddPost() {
   const [folders, setFolders] = useState<string[]>([])
   type SelectedImage = { id: string; url: string };
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
   const [categories, setCategory] = useState<Category[]>([]);
 
@@ -46,8 +47,27 @@ export default function AddPost() {
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
 
-  try {
-    const res = await fetch('/api/categories', {
+    const mutation = `
+        mutation CreateCategory {
+          createCategory(data: {  
+            title: "${title}",
+            slug: "${slug}",
+            seoTitle: "${seoTitle}",
+            description:"${description}",
+            seoDescription: "${seoDescription}",
+            imageUrl: "${imageUrl}",
+            imageAlt: "${imageAlt}",
+            canonical: "${canonical}",
+            content: ${JSON.stringify(content)},
+            isDeleted: ${isDeleted}
+          }) {
+            id
+            title
+          }
+        }
+    `;
+
+    const res = await fetch('http://localhost:3000/api/graphql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

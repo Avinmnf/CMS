@@ -1,7 +1,7 @@
 // pages/api/product-test/update-variant.ts
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL!;
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 const graphqlUrl: string = GRAPHQL_URL;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

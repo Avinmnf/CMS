@@ -37,6 +37,7 @@ export default function EditPost() {
   const [categoryId, setCategoryId] = useState('');
     const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
     const [tagInput, setTagInput] = useState('');
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
 
   // Post status and scheduling
@@ -92,7 +93,7 @@ export default function EditPost() {
         }
       `;
 
-      const res = await fetch('http://localhost:3000/api/graphql', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
@@ -127,7 +128,7 @@ setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })));
     }
 
     const fetchCats = () => {
-      fetch('http://localhost:3000/api/graphql', {
+      fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -229,7 +230,7 @@ const handleSubmit = async (e: React.FormEvent) => {
       }
     `;
 
-    const response = await fetch('http://localhost:3000/api/graphql', {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

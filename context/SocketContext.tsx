@@ -21,7 +21,7 @@ export const SocketProvider = ({ children, token, currentUserId }: Props) => {
   useEffect(() => {
     if (!token) return;
 
-    const s = io("http://localhost:3004", {
+    const s = io(process.env.ChatRoom_URL || "http://localhost:3004", {
       auth: { token },
       transports: ["websocket"],
     });

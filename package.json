@@ -4,13 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --no-lint",
     "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
-    "@ckeditor/ckeditor5-build-classic": "^44.3.0",
-    "@ckeditor/ckeditor5-react": "^9.5.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
@@ -21,11 +19,6 @@
     "@fullcalendar/react": "^6.1.15",
     "@fullcalendar/timegrid": "^6.1.15",
     "@hello-pangea/dnd": "^18.0.1",
-    "@milkdown/core": "^7.10.4",
-    "@milkdown/preset-gfm": "^7.10.4",
-    "@milkdown/react": "^7.10.4",
-    "@milkdown/theme-nord": "^7.10.4",
-    "@minoru/react-dnd-treeview": "^3.5.2",
     "@react-jvectormap/core": "^1.0.4",
     "@react-jvectormap/world": "^1.1.2",
     "@tailwindcss/forms": "^0.5.9",
@@ -88,7 +81,6 @@
     "socket.io-client": "^4.8.1",
     "swiper": "^11.2.0",
     "tailwind-merge": "^2.6.0",
-    "tinymce": "^7.8.0",
     "tiptap-extension-resizable-image": "^1.0.7",
     "tiptap-extension-resize-image": "^1.2.2",
     "tiptap-resize-image": "^2.0.1"
@@ -126,5 +118,8 @@
       "react": "^16.8.0 || ^17 || ^18 || ^19",
       "react-dom": "^16.8.0 || ^17 || ^18 || ^19"
     }
+  },
+  "optionalDependencies": {
+    "lightningcss-linux-x64-gnu": "^1.30.1"
   }
 }

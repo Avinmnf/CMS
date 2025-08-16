@@ -19,6 +19,7 @@ type Role = {
 };
 
 export default function RolesTable() {
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
   const [roles, setRoles] = useState<Role[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -32,7 +33,7 @@ export default function RolesTable() {
   const [loading, setLoading] = useState(false);
 
   const fetchRoles = () => {
-    fetch("http://localhost:3000/api/graphql", {
+    fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

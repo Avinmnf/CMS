@@ -12,7 +12,7 @@ export default async function handler(
   if (req.method !== "POST") return res.status(405).end();
 
   const { email, password } = req.body;
-
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
   const query = `
     mutation Authenticate($email: String!, $password: String!) {
       authenticateUserWithJWT(email: $email, password: $password) {
@@ -31,7 +31,7 @@ export default async function handler(
   `;
 
   try {
-    const cmsRes = await fetch("http://localhost:3000/api/graphql", {
+    const cmsRes = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query, variables: { email, password } }),

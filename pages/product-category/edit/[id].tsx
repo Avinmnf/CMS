@@ -38,7 +38,7 @@ const LoadingSpinner = () => (
 export default function EditProductCategory() {
   const router = useRouter();
   const { id } = router.query;
-
+  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
@@ -101,7 +101,7 @@ export default function EditProductCategory() {
           }
         `;
 
-        const res = await fetch('http://localhost:3000/api/graphql', {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
