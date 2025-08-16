@@ -2,7 +2,7 @@
     FROM node:20-bullseye-slim AS deps
     WORKDIR /app
     
-    # اگر .npmrc اختلال داره، override کن
+    # مطمئن شو optional dependencies و postinstall اجرا می‌شن
     RUN echo "optional=true\nignore-scripts=false" > .npmrc
     
     COPY package.json package-lock.json ./
@@ -12,23 +12,31 @@
     FROM node:20-bullseye-slim AS build
     WORKDIR /app
     
-    # override اختلالی احتمالی .npmrc مجدد
+    # دوباره npm config
     RUN echo "optional=true\nignore-scripts=false" > .npmrc
     
+    # اول فقط فایل‌های پکیج‌ها رو از مرحله قبل بیار
+    COPY --from=deps /app/node_modules ./node_modules
+    COPY --from=deps /app/package.json ./package.json
+    COPY --from=deps /app/package-lock.json ./package-lock.json
+    
+    # بعد کل سورس پروژه رو کپی کن
     COPY . .
     
-    # مهم: دوباره نصب کامل تا swc و lightningcss پلتفرم فعلی نصب بشن
+    # چون Next ممکنه lockfile رو patch کنه (swc)، دوباره npm ci بزن
     RUN npm ci --include=optional
     
-    # تضمینی: اگر lightningcss مشکل داشت، باینری rebuild میشه
+    # fix lightningcss
     RUN npm rebuild lightningcss --verbose
     
+    # build
     RUN npx next telemetry disable
     RUN npm run build
     
     # ---------- runner ----------
     FROM node:20-bullseye-slim AS runner
     WORKDIR /app
+    
     ENV NODE_ENV=production
     ENV PORT=3000
     
