@@ -1,26 +1,39 @@
-# ---------- build ----------
-    FROM node:20-bullseye-slim AS build
+# ---------- deps ----------
+    FROM node:20-bullseye-slim AS deps
     WORKDIR /app
     
-    # اگر .npmrc داری که optional=false یا ignore-scripts=true ست می‌کند، قبل از نصب override کن:
-    # RUN printf "optional=true\nignore-scripts=false\n" > .npmrc
+    # اگر .npmrc اختلال داره، override کن
+    RUN echo "optional=true\nignore-scripts=false" > .npmrc
     
     COPY package.json package-lock.json ./
     RUN npm ci --include=optional
     
-    # بعد از COPY سورس، دوباره نصب تا هر patch لاک‌فایل توسط Next برطرف شود
+    # ---------- build ----------
+    FROM node:20-bullseye-slim AS build
+    WORKDIR /app
+    
+    # override اختلالی احتمالی .npmrc مجدد
+    RUN echo "optional=true\nignore-scripts=false" > .npmrc
+    
     COPY . .
+    
+    # مهم: دوباره نصب کامل تا swc و lightningcss پلتفرم فعلی نصب بشن
     RUN npm ci --include=optional
+    
+    # تضمینی: اگر lightningcss مشکل داشت، باینری rebuild میشه
     RUN npm rebuild lightningcss --verbose
+    
     RUN npx next telemetry disable
     RUN npm run build
     
     # ---------- runner ----------
     FROM node:20-bullseye-slim AS runner
     WORKDIR /app
-    ENV NODE_ENV=production PORT=3000
+    ENV NODE_ENV=production
+    ENV PORT=3000
     
-    # اگر خروجی standalone داری بهتره از اون کپی کنی؛ در غیر این صورت کل پروژه‌ی build‌شده:
     COPY --from=build /app ./
-    CMD ["npx","next","start","-p","3000"]
+    
+    EXPOSE 3000
+    CMD ["npx", "next", "start", "-p", "3000"]
     
