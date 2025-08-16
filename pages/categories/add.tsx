@@ -43,51 +43,52 @@ export default function AddPost() {
     isActive: boolean;
   }
 
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
-
-    const mutation = `
-        mutation CreateCategory {
-          createCategory(data: {  
-            title: "${title}",
-            slug: "${slug}",
-            seoTitle: "${seoTitle}",
-            description:"${description}",
-            seoDescription: "${seoDescription}",
-            imageUrl: "${imageUrl}",
-            imageAlt: "${imageAlt}",
-            canonical: "${canonical}",
-            content: ${JSON.stringify(content)},
-            isDeleted: ${isDeleted}
-          }) {
-            id
-            title
-          }
-        }
-    `;
-
-    const res = await fetch('http://localhost:3000/api/graphql', {
+  try {
+    const res = await fetch('/api/categories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: mutation }),
+      body: JSON.stringify({
+        title,
+        slug,
+        seoTitle,
+        description,
+        seoDescription,
+        imageUrl,
+        imageAlt,
+        canonical,
+        content,
+        isDeleted,
+      }),
     });
 
-    if (res.status === 204) {
-      setStatus('⚠️ درخواست انجام شد ولی هیچ داده‌ای برنگشت.');
+    const data = await res.json();
+
+    if (!res.ok) {
+      setStatus('خطا: ' + (data.message || 'خطای ناشناخته'));
       return;
     }
 
-    const json = await res.json();
+    setStatus('دسته بندی با موفقیت ثبت شد!');
+    setTitle('');
+    setSlug('');
+    setSeoTitle('');
+    setSeoDescription('');
+    setImageUrl('');
+    setImageAlt('');
+    setDescription('');
+    setCanonical('');
+    setContent('');
+    setIsDeleted(false);
 
-    if (json.data?.createCategory) {
-      setStatus('✅ دسته بندی با موفقیت ایجاد شد!');
-    } else {
-      setStatus('❌ خطا در ایجاد دسته بندی');
-      console.error(json.errors);
-    }
+  } catch (err) {
+    console.error(err);
+    setStatus('خطای سرور رخ داد');
+  }
+};
 
-  };
 
   useEffect(() => {
     // fetch folders on mount once

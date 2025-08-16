@@ -1,53 +1,26 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-
 const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
-if (!GRAPHQL_URL) {
-  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
-}
-
-// Now TS knows graphqlUrl is a string (not undefined)
-const graphqlUrl: string = GRAPHQL_URL;function escapeGQL(str: string) {
-  return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
-}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method Not Allowed' });
   }
 
-  const {
-    title,
-    slug,
-    seoTitle,
-    seoDescription,
-    imageUrl,
-    imageAlt,
-    canonical,
-    content,
-    isSlider,
-    isFeature,
-    isImportant,
-    isDeleted,
-    categoryId,
-  } = req.body;
+  const { title, slug, seoTitle, seoDescription, imageUrl, imageAlt, canonical, content, isDeleted } = req.body;
 
   const mutation = `
-    mutation {
+    mutation CreateCategory {
       createCategory(data: {
-        title: "${escapeGQL(title)}",
-        slug: "${escapeGQL(slug)}",
-        seoTitle: "${escapeGQL(seoTitle)}",
-        seoDescription: "${escapeGQL(seoDescription)}",
-        imageUrl: "${escapeGQL(imageUrl)}",
-        imageAlt: "${escapeGQL(imageAlt)}",
-        canonical: "${escapeGQL(canonical)}",
+        title: "${title}",
+        slug: "${slug}",
+        seoTitle: "${seoTitle}",
+        seoDescription: "${seoDescription}",
+        imageUrl: "${imageUrl}",
+        imageAlt: "${imageAlt}",
+        canonical: "${canonical}",
         content: ${JSON.stringify(content)},
-        isSlider: ${isSlider},
-        isFeature: ${isFeature},
-        isImportant: ${isImportant},
-        isDeleted: ${isDeleted},
-        category: { connect: { id: "${escapeGQL(categoryId)}" } }
+        isDeleted: ${isDeleted}
       }) {
         id
         title
@@ -56,11 +29,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   `;
 
   try {
-    const response = await fetch(graphqlUrl, {
+    const response = await fetch("http://localhost:3000/api/graphql", {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: mutation }),
     });
 
@@ -70,7 +41,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(500).json({ message: 'GraphQL Error', errors: data.errors });
     }
 
-    return res.status(200).json({ message: 'Post created', post: data.data.createPost });
+    return res.status(200).json({ message: 'دسته بندی ایجاد شد', category: data.data.createCategory });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server Error' });

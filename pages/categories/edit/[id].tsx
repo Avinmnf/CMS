@@ -112,43 +112,42 @@ export default function EditPost() {
   }, [isModalOpen, selectedFolder])
 
   // Handle form submit to update category
-  const handleSubmit = async (e: any) => {
-    e.preventDefault()
-    const mutation = `
-      mutation {
-        updateCategory(
-          where: { id: "${postId}" },
-          data: {
-            title: "${title}",
-            slug: "${slug}",
-            seoTitle: "${seoTitle}",
-            description: "${description}",
-            seoDescription: "${seoDescription}",
-            imageUrl: "${imageUrl}",
-            imageAlt: "${imageAlt}",
-            canonical: "${canonical}",
-            content: ${JSON.stringify(content)},
-          }
-        ) {
-          id
-          title
-        }
-      }
-    `
-    const res = await fetch('http://localhost:3000/api/graphql', {
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  try {
+    const res = await fetch('/api/update-category', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: mutation }),
-    })
+      body: JSON.stringify({
+        id: postId,
+        title,
+        slug,
+        seoTitle,
+        seoDescription,
+        description,
+        imageUrl,
+        imageAlt,
+        canonical,
+        content,
+      }),
+    });
 
-    const json = await res.json()
-    if (json.data?.updateCategory) {
-      setStatus('✅ کتگوری با موفقیت بروزرسانی شد!')
-    } else {
-      setStatus('❌ خطا در بروزرسانی پست')
-      console.error(json.errors)
+    const json = await res.json();
+
+    if (!res.ok) {
+      setStatus('❌ خطا در بروزرسانی: ' + (json.message || 'خطای ناشناخته'));
+      console.error(json.errors);
+      return;
     }
+
+    setStatus('✅ دسته‌بندی با موفقیت بروزرسانی شد!');
+  } catch (err) {
+    console.error(err);
+    setStatus('❌ خطای سرور رخ داد');
   }
+};
+
 
   if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
 

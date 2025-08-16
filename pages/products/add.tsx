@@ -238,21 +238,21 @@ useEffect(() => {
 
     const initialStocks = variants.map(v => Number(v.stock));
 
-const productData = {
-  title,
-  slug: productSlug || title.toLowerCase().replace(/\s+/g, '-'),
-  description,
-  content,
-  seoTitle,
-  seoDescription,
-  status,
-  publishDate: status === 'scheduled' && publishDate ? publishDate.toISOString() : null,
-  categoryId: selectedCategoryId,
-  variants,
-  initialStocks,
-  imageUrl,
-  galleryUrls,
-};
+    const productData = {
+      title,
+      slug: productSlug || title.toLowerCase().replace(/\s+/g, '-'),
+      description,
+      content,
+      seoTitle,
+      seoDescription,
+      status,
+      publishDate: status === 'scheduled' && publishDate ? publishDate.toISOString() : null,
+      categoryId: selectedCategoryId,
+      variants,
+      initialStocks,
+      imageUrl,
+      galleryUrls,
+    };
 
 
     try {
@@ -570,7 +570,7 @@ const productData = {
                     >
                       حذف زمان‌ بندی
                     </button>
-
+                       
                     <button
                       type="button"
                       onClick={handleConfirmDate}

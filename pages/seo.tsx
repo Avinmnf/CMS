@@ -18,6 +18,7 @@ export default function SeoSettingsPage() {
   const [selectedFolder, setSelectedFolder] = useState<string>('');
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
+  // دریافت فولدرها
   useEffect(() => {
     async function fetchFolders() {
       try {
@@ -33,29 +34,14 @@ export default function SeoSettingsPage() {
     fetchFolders();
   }, []);
 
+  // دریافت اطلاعات سئو از سرور
   useEffect(() => {
     async function fetchSeoData() {
-      const query = `
-        query {
-          siteSEOs {
-            id
-            metaTitle
-            metaDescription
-            faviconUrl
-            iconUrl
-          }
-        }
-      `;
-
       try {
-        const res = await fetch('http://localhost:3000/api/graphql', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query }),
-        });
-        const result = await res.json();
-        if (result.data?.siteSEOs?.length > 0) {
-          const seo = result.data.siteSEOs[0];
+        const res = await fetch('/api/seo');
+        const data = await res.json();
+        if (data.seo) {
+          const seo = data.seo;
           setSeoId(seo.id);
           setMetaTitle(seo.metaTitle || '');
           setMetaDescription(seo.metaDescription || '');
@@ -66,18 +52,14 @@ export default function SeoSettingsPage() {
         console.error('خطا در دریافت اطلاعات سئو', err);
       }
     }
-
     fetchSeoData();
   }, []);
 
   const handleConfirm = (images: { id: string; url: string }[]) => {
     if (images.length === 0) return;
     const url = images[0].url;
-    if (selectingFor === 'favicon') {
-      setFaviconUrl(url);
-    } else if (selectingFor === 'icon') {
-      setIconUrl(url);
-    }
+    if (selectingFor === 'favicon') setFaviconUrl(url);
+    else if (selectingFor === 'icon') setIconUrl(url);
     setIsModalOpen(false);
     setSelectingFor(null);
   };
@@ -87,77 +69,26 @@ export default function SeoSettingsPage() {
     else if (type === 'icon') setIconUrl('');
   };
 
+  // ذخیره‌سازی اطلاعات سئو
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const mutation = seoId
-      ? `
-        mutation UpdateSiteSEO(
-          $id: ID!,
-          $metaTitle: String!,
-          $metaDescription: String,
-          $faviconUrl: String,
-          $iconUrl: String
-        ) {
-          updateSiteSEO(
-            where: { id: $id }
-            data: {
-              metaTitle: $metaTitle,
-              metaDescription: $metaDescription,
-              faviconUrl: $faviconUrl,
-              iconUrl: $iconUrl
-            }
-          ) {
-            id
-          }
-        }
-      `
-      : `
-        mutation CreateSiteSEO(
-          $metaTitle: String!,
-          $metaDescription: String,
-          $faviconUrl: String,
-          $iconUrl: String
-        ) {
-          createSiteSEO(data: {
-            metaTitle: $metaTitle,
-            metaDescription: $metaDescription,
-            faviconUrl: $faviconUrl,
-            iconUrl: $iconUrl
-          }) {
-            id
-          }
-        }
-      `;
-
-    const variables = {
-      id: seoId,
-      metaTitle,
-      metaDescription,
-      faviconUrl,
-      iconUrl,
-    };
-
     try {
-      const response = await fetch('http://localhost:3000/api/graphql', {
+      const res = await fetch('/api/seo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: mutation, variables }),
+        body: JSON.stringify({ id: seoId, metaTitle, metaDescription, faviconUrl, iconUrl }),
       });
-      const result = await response.json();
-      if (result.errors) {
-        console.error(result.errors);
-        alert('خطا در ذخیره ‌سازی اطلاعات');
+      const result = await res.json();
+      if (res.ok) {
+        alert('✅ تنظیمات با موفقیت ذخیره شد!');
+        if (!seoId) setSeoId(result.seo.id);
       } else {
-        alert('✅تنظیمات با موفقیت ذخیره شد!');
-        if (!seoId) {
-          const newId = result.data.createSiteSEO?.id;
-          setSeoId(newId);
-        }
+        console.error(result.errors);
+        alert('❌ خطا در ذخیره‌سازی اطلاعات');
       }
     } catch (error) {
       console.error(error);
-      alert('خطا در ارتباط با سرور');
+      alert('❌ خطا در ارتباط با سرور');
     }
   };
 
@@ -188,62 +119,47 @@ export default function SeoSettingsPage() {
             </div>
           </div>
 
+          {/* Favicon */}
           <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
-          {faviconUrl ? (
-            <>
-              <Image src={faviconUrl} width={320} height={340} alt="Favicon" className="h-20" />
-              <button
-                type="button"
-                onClick={() => handleRemoveImage('favicon')}
-                className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
-              >
-                ×
-              </button>
-            </>
-          ) : (
-            <span>FAV ICON</span>
-          )}
-          <button
-            type="button"
-            className="text-blue-600 text-sm underline mt-2"
-            onClick={() => {
-              setSelectingFor('favicon');
-              setIsModalOpen(true);
-              setSelectedImages(faviconUrl ? [{ id: faviconUrl, url: faviconUrl }] : []);
-            }}
-          >
-            انتخاب Favicon
-          </button>
-        </div>
+            {faviconUrl ? (
+              <>
+                <Image src={faviconUrl} width={320} height={340} alt="Favicon" className="h-20" />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveImage('favicon')}
+                  className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
+                >×</button>
+              </>
+            ) : <span>FAV ICON</span>}
+            <button
+              type="button"
+              className="text-blue-600 text-sm underline mt-2"
+              onClick={() => { setSelectingFor('favicon'); setIsModalOpen(true); setSelectedImages(faviconUrl ? [{ id: faviconUrl, url: faviconUrl }] : []); }}
+            >
+              انتخاب Favicon
+            </button>
+          </div>
 
-        <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
-          {iconUrl ? (
-            <>
-              <Image width={320} height={340} src={iconUrl} alt="Icon" className="h-20" />
-              <button
-                type="button"
-                onClick={() => handleRemoveImage('icon')}
-                className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
-              >
-                ×
-              </button>
-            </>
-          ) : (
-            <span>ICON</span>
-          )}
-          <button
-            type="button"
-            className="text-blue-600 text-sm underline mt-2"
-            onClick={() => {
-              setSelectingFor('icon');
-              setIsModalOpen(true);
-              setSelectedImages(iconUrl ? [{ id: iconUrl, url: iconUrl }] : []);
-            }}
-          >
-            انتخاب Icon
-          </button>
-        </div>
-
+          {/* Icon */}
+          <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
+            {iconUrl ? (
+              <>
+                <Image width={320} height={340} src={iconUrl} alt="Icon" className="h-20" />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveImage('icon')}
+                  className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
+                >×</button>
+              </>
+            ) : <span>ICON</span>}
+            <button
+              type="button"
+              className="text-blue-600 text-sm underline mt-2"
+              onClick={() => { setSelectingFor('icon'); setIsModalOpen(true); setSelectedImages(iconUrl ? [{ id: iconUrl, url: iconUrl }] : []); }}
+            >
+              انتخاب Icon
+            </button>
+          </div>
         </div>
 
         <div className="mt-8">
@@ -260,14 +176,9 @@ export default function SeoSettingsPage() {
         <div className="fixed inset-0 z-50 bg-black/60 flex justify-center items-center p-4">
           <div className="bg-white rounded-xl shadow-xl max-w-5xl w-full h-[80vh] flex flex-col">
             <div className="flex justify-between items-center p-4 ">
-              <h3 className="text-lg font-semibold">
-                {selectingFor === 'favicon' ? 'انتخاب Favicon' : 'انتخاب Icon'}
-              </h3>
+              <h3 className="text-lg font-semibold">{selectingFor === 'favicon' ? 'انتخاب Favicon' : 'انتخاب Icon'}</h3>
               <button
-                onClick={() => {
-                  setIsModalOpen(false);
-                  setSelectingFor(null);
-                }}
+                onClick={() => { setIsModalOpen(false); setSelectingFor(null); }}
                 className="text-red-600 hover:bg-red-100 p-2 rounded-full"
                 aria-label="بستن مودال"
               >
