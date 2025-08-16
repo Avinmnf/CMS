@@ -453,7 +453,7 @@ const productData = {
             {/* Submit Button */}
             <button
               onClick={submitProduct}
-              className="mt-10 w-full center max-w-xs bg-blue-800 text-white py-3 rounded-md hover:bg-blue-700"
+              className="mt-10 w-full mx-auto block center max-w-xs bg-blue-800 text-white py-3 rounded-md hover:bg-blue-700"
             >
               ذخیره محصول
             </button>
@@ -568,7 +568,7 @@ const productData = {
                       }}
                       className="w-1/2 p-2 bg-stone-50 text-red-600 text-sm font-semibold rounded-b-md hover:bg-gray-100"
                     >
-                      حذف زمان‌بندی
+                      حذف زمان‌ بندی
                     </button>
 
                     <button
