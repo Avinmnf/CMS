@@ -64,7 +64,7 @@ export default function AverageRating({ productId }: AverageRatingProps) {
   if (average === null) {
     return <p className="text-gray-500 text-sm">No ratings yet</p>;
   }
-
+// this code bypasses any errors for making sure everyone could see the posts list even when they dont have access to the website
   return (
     <div className="flex items-center space-x-2">
       <div className="flex">
