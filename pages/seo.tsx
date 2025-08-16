@@ -38,21 +38,10 @@ export default function SeoSettingsPage() {
   useEffect(() => {
     async function fetchSeoData() {
       try {
-<<<<<<< HEAD
         const res = await fetch('/api/seo');
         const data = await res.json();
         if (data.seo) {
           const seo = data.seo;
-=======
-        const res = await fetch(process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query }),
-        });
-        const result = await res.json();
-        if (result.data?.siteSEOs?.length > 0) {
-          const seo = result.data.siteSEOs[0];
->>>>>>> 89c955fce0c7f1efc3e4c81cce06e80b2f93bf15
           setSeoId(seo.id);
           setMetaTitle(seo.metaTitle || '');
           setMetaDescription(seo.metaDescription || '');

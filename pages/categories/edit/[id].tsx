@@ -9,7 +9,6 @@ import Image from 'next/image'
 export default function EditPost() {
   const router = useRouter()
   const postId = router.query.id as string
-  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<string | null>(null)
@@ -52,7 +51,7 @@ export default function EditPost() {
           }
         }
       `
-      const res = await fetch(endpoint, {
+      const res = await fetch('http://localhost:3000/api/graphql', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
@@ -113,38 +112,11 @@ export default function EditPost() {
   }, [isModalOpen, selectedFolder])
 
   // Handle form submit to update category
-<<<<<<< HEAD
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
 
   try {
     const res = await fetch('/api/update-category', {
-=======
-  const handleSubmit = async (e: any) => {
-    e.preventDefault()
-    const mutation = `
-      mutation {
-        updateCategory(
-          where: { id: "${postId}" },
-          data: {
-            title: "${title}",
-            slug: "${slug}",
-            seoTitle: "${seoTitle}",
-            description: "${description}",
-            seoDescription: "${seoDescription}",
-            imageUrl: "${imageUrl}",
-            imageAlt: "${imageAlt}",
-            canonical: "${canonical}",
-            content: ${JSON.stringify(content)},
-          }
-        ) {
-          id
-          title
-        }
-      }
-    `
-    const res = await fetch(endpoint, {
->>>>>>> 89c955fce0c7f1efc3e4c81cce06e80b2f93bf15
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

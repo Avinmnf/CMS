@@ -11,67 +11,7 @@ import {
   Droppable,
   DropResult,
 } from "@hello-pangea/dnd";
-<<<<<<< HEAD
 import ConfirmModal from "@/components/ui/ConfirmModal";
-=======
-import ConfirmModal from '@/components/ui/ConfirmModal';
-
-const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
-
-// GraphQL Queries & Mutations (بدون تغییر)
-const GET_MENUS_QUERY = gql`
-  query {
-    menus(orderBy: { priority: asc }) {
-      id
-      title
-      link
-      priority
-      parent {
-        id
-        title
-      }
-    }
-  }
-`;
-
-const ADD_MENU_MUTATION = gql`
-  mutation AddMenu($data: MenuCreateInput!) {
-    createMenu(data: $data) {
-      id
-      title
-      link
-      priority
-      parent {
-        id
-        title
-      }
-    }
-  }
-`;
-
-const DELETE_MENU_MUTATION = gql`
-  mutation DeleteMenu($id: ID!) {
-    deleteMenu(where: { id: $id }) {
-      id
-    }
-  }
-`;
-
-const UPDATE_MENU_MUTATION = gql`
-  mutation UpdateMenu($id: ID!, $data: MenuUpdateInput!) {
-    updateMenu(where: { id: $id }, data: $data) {
-      id
-      title
-      link
-      priority
-      parent {
-        id
-        title
-      }
-    }
-  }
-`;
->>>>>>> 89c955fce0c7f1efc3e4c81cce06e80b2f93bf15
 
 type MenuItem = {
   id: string;
