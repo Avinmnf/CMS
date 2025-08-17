@@ -1,25 +1,38 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+type User = {
+  id: string;
+  name: string;
+  email: string;
+  role?: {
+    id: string;
+    name: string;
+  };
+};
+
+type Participant = {
+  id: string;
+  name: string;
+  email?: string;
+  imageUrl?: string;
+  isActive?: boolean;
+};
 
 type ChatManagementModalProps = {
-  currentRoom: {
-    id: string;
-    name: string | null;
-    participants: {
-      id: string;
-      name: string;
-      imageUrl?: string;
-    }[];
-  } | undefined;
+  currentRoom:
+    | {
+        id: string;
+        name: string | null;
+        participants: Participant[];
+      }
+    | undefined;
   currentUserId: string;
   token: string;
   onClose: () => void;
   onChatRenamed: (newName: string) => void;
   onChatDeleted: () => void;
-  onParticipantsUpdated: (updatedParticipants: {
-    id: string;
-    name: string;
-    imageUrl?: string;
-  }[]) => void;
+  onParticipantsUpdated: (updatedParticipants: Participant[]) => void;
+  socket: any;
 };
 
 export default function ChatManagementModal({
@@ -30,6 +43,7 @@ export default function ChatManagementModal({
   onChatRenamed,
   onChatDeleted,
   onParticipantsUpdated,
+  socket,
 }: ChatManagementModalProps) {
   const [renamingChat, setRenamingChat] = useState(false);
   const [newChatName, setNewChatName] = useState(currentRoom?.name || "");
@@ -39,6 +53,112 @@ export default function ChatManagementModal({
   const [participantsToRemove, setParticipantsToRemove] = useState<Set<string>>(
     new Set()
   );
+  const [participants, setParticipants] = useState<Participant[]>(
+    currentRoom?.participants || []
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<User[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+
+// --- Add this near the top level of your component ---
+useEffect(() => {
+  if (!searchQuery.trim()) {
+    setSearchResults([]);
+    return;
+  }
+
+  const timeoutId = setTimeout(async () => {
+    setSearchLoading(true);
+    try {
+      const res = await fetch(
+        `http://localhost:3004/users?search=${encodeURIComponent(searchQuery)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!res.ok) throw new Error("Failed to fetch users");
+
+      const data = await res.json();
+      setSearchResults(
+        data.users.filter((user: User) => !participants.some((p) => p.id === user.id))
+      );
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSearchLoading(false);
+    }
+  }, 300); // debounce
+
+  return () => clearTimeout(timeoutId);
+}, [searchQuery, participants, token]);
+
+
+  // Fetch participants and available users when modal opens
+  useEffect(() => {
+    if (!currentRoom?.id) return;
+
+    const fetchParticipants = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await fetch(
+          `http://localhost:3004/chatroom-participants/${currentRoom.id}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!res.ok) throw new Error("Failed to fetch participants");
+
+        const data: Participant[] = await res.json();
+        setParticipants(data);
+
+        const activeIds = new Set(
+          data.filter((p) => p.isActive).map((p) => p.id)
+        );
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error("[Participants] Failed to load data", message);
+        setError(message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchParticipants();
+  }, [currentRoom?.id, token]);
+
+  // Socket.IO listeners for participant updates
+  useEffect(() => {
+    if (!socket || !currentRoom?.id) return;
+
+    const handleAdded = (data: {
+      participant: Participant;
+      chatRoomId: string;
+    }) => {
+      if (data.chatRoomId !== currentRoom.id) return;
+      setParticipants((prev) =>
+        prev.some((p) => p.id === data.participant.id)
+          ? prev
+          : [...prev, data.participant]
+      );
+      onParticipantsUpdated([...participants, data.participant]);
+    };
+
+    const handleRemoved = (data: { userId: string; chatRoomId: string }) => {
+      if (data.chatRoomId !== currentRoom.id) return;
+      const updated = participants.filter((p) => p.id !== data.userId);
+      setParticipants(updated);
+
+      onParticipantsUpdated(updated);
+    };
+
+
+
+    socket.on("participant-added", handleAdded);
+    socket.on("participant-removed", handleRemoved);
+    return () => {
+      socket.off("participant-added", handleAdded);
+      socket.off("participant-removed", handleRemoved);
+    };
+  }, [socket, currentRoom?.id, participants, onParticipantsUpdated]);
 
   const renameChat = async () => {
     if (!currentRoom?.id || !newChatName.trim()) return;
@@ -57,16 +177,17 @@ export default function ChatManagementModal({
       );
 
       if (!res.ok) {
-        console.error("Failed to rename chat");
-        return;
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to rename chat");
       }
 
       onChatRenamed(newChatName.trim());
       setRenamingChat(false);
-      setNewChatName("");
       onClose();
-    } catch (err) {
-      console.error("Error renaming chat:", err);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Failed to load data", message);
+      setError(message);
     }
   };
 
@@ -83,15 +204,17 @@ export default function ChatManagementModal({
       );
 
       if (!res.ok) {
-        console.error("Failed to delete chat");
-        return;
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to delete chat");
       }
 
       onChatDeleted();
       setConfirmDeleteChat(false);
       onClose();
-    } catch (err) {
-      console.error("Error deleting chat:", err);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Failed to load data", message);
+      setError(message);
     }
   };
 
@@ -100,33 +223,29 @@ export default function ChatManagementModal({
 
     try {
       const res = await fetch(
-        `http://localhost:3004/getchatroom/${currentRoom.id}`,
+        `http://localhost:3004/chatroom-participants/${currentRoom.id}`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ participantId: newParticipantId.trim() }),
+          body: JSON.stringify({ userId: newParticipantId.trim() }),
         }
       );
 
       if (!res.ok) {
-        console.error("Failed to add participant");
-        return;
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to add participant");
       }
 
-      const newParticipant = { id: newParticipantId, name: "New User" };
-      const updatedParticipants = [
-        ...(currentRoom?.participants || []),
-        newParticipant,
-      ];
-      onParticipantsUpdated(updatedParticipants);
+      const updatedRoom = await res.json();
+      onParticipantsUpdated(updatedRoom.participants);
       setNewParticipantId("");
-      setManagingParticipants(false);
-      onClose();
-    } catch (err) {
-      console.error("Error adding participant:", err);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Failed to load data", message);
+      setError(message);
     }
   };
 
@@ -134,34 +253,38 @@ export default function ChatManagementModal({
     if (!currentRoom?.id || participantsToRemove.size === 0) return;
 
     try {
-      const res = await fetch(
-        `http://localhost:3004/getchatroom/${currentRoom.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            participantIds: Array.from(participantsToRemove),
-          }),
-        }
+      // Convert to array and remove each participant
+      const removePromises = Array.from(participantsToRemove).map((userId) =>
+        fetch(
+          `http://localhost:3004/chatroom-participants/${currentRoom.id}/${userId}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        )
       );
 
-      if (!res.ok) {
-        console.error("Failed to remove participants");
-        return;
+      const results = await Promise.all(removePromises);
+
+      // Check if any deletions failed
+      const failed = results.some((res) => !res.ok);
+      if (failed) {
+        throw new Error("Some participants could not be removed");
       }
 
-      const updatedParticipants = currentRoom.participants.filter(
+
+
+      // Update local state
+      const updatedParticipants = participants.filter(
         (p) => !participantsToRemove.has(p.id)
       );
+      setParticipants(updatedParticipants);
       onParticipantsUpdated(updatedParticipants);
       setParticipantsToRemove(new Set());
-      setManagingParticipants(false);
-      onClose();
-    } catch (err) {
-      console.error("Error removing participants:", err);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Failed to load data", message);
+      setError(message);
     }
   };
 
@@ -177,6 +300,18 @@ export default function ChatManagementModal({
     <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-[100]">
       <div className="bg-white p-6 rounded-lg shadow max-w-sm w-full">
         <h3 className="text-lg font-semibold mb-4 text-right">مدیریت چت</h3>
+
+        {error && (
+          <div className="mb-4 p-2 bg-red-100 text-red-700 rounded text-right">
+            {error}
+          </div>
+        )}
+
+        {loading && (
+          <div className="mb-4 text-center text-gray-500">
+            در حال بارگذاری...
+          </div>
+        )}
 
         {renamingChat ? (
           <div className="mb-4">
@@ -208,18 +343,40 @@ export default function ChatManagementModal({
           <div className="mb-4">
             <div className="mb-4">
               <h4 className="font-medium mb-2 text-right">افزودن عضو جدید</h4>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2">
                 <input
                   type="text"
-                  value={newParticipantId}
-                  onChange={(e) => setNewParticipantId(e.target.value)}
-                  className="flex-1 border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="شناسه کاربر جدید"
+                  placeholder="نام یا ایمیل کاربر"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="border rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading}
                 />
+                {searchLoading && (
+                  <p className="text-gray-500 text-sm">در حال جستجو...</p>
+                )}
+                {searchResults.length > 0 && (
+                  <div className="border rounded max-h-40 overflow-y-auto">
+                    {searchResults.map((user) => (
+                      <div
+                        key={user.id}
+                        className="p-2 hover:bg-gray-100 flex justify-between items-center cursor-pointer"
+                        onClick={() => {
+                          setNewParticipantId(user.id);
+                          setSearchQuery(user.name || user.email || "");
+                        }}
+                      >
+                        <span>
+                          {user.name} ({user.email})
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <button
                   onClick={addParticipant}
-                  disabled={!newParticipantId.trim()}
-                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+                  disabled={!newParticipantId || loading}
+                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50 mt-2"
                 >
                   افزودن
                 </button>
@@ -228,22 +385,27 @@ export default function ChatManagementModal({
 
             <div className="mb-4">
               <h4 className="font-medium mb-2 text-right">حذف اعضا</h4>
-              {currentRoom?.participants.filter((p) => p.id !== currentUserId)
-                .length === 0 ? (
+              {participants.filter((p) => p.id !== currentUserId).length ===
+              0 ? (
                 <p className="text-gray-500 text-right">
                   هیچ عضو دیگری وجود ندارد
                 </p>
               ) : (
                 <>
                   <div className="max-h-40 overflow-y-auto border rounded p-2">
-                    {currentRoom?.participants
+                    {participants
                       .filter((p) => p.id !== currentUserId)
                       .map((participant) => (
                         <div
                           key={participant.id}
                           className="flex items-center justify-between p-2 hover:bg-gray-100 rounded"
                         >
-                          <span>{participant.name}</span>
+                          <div className="flex items-center gap-2">
+                            <span>{participant.name}</span>
+                            <span
+                              className="inline-block w-2 h-2 rounded-ful"
+                            />
+                          </div>
                           <input
                             type="checkbox"
                             checked={participantsToRemove.has(participant.id)}
@@ -251,6 +413,7 @@ export default function ChatManagementModal({
                               toggleParticipantSelection(participant.id)
                             }
                             className="ml-2"
+                            disabled={loading}
                           />
                         </div>
                       ))}
@@ -259,7 +422,8 @@ export default function ChatManagementModal({
                     <div className="flex justify-end mt-2">
                       <button
                         onClick={removeParticipants}
-                        className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                        disabled={loading}
+                        className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
                       >
                         حذف انتخاب‌ها ({participantsToRemove.size})
                       </button>
@@ -275,8 +439,10 @@ export default function ChatManagementModal({
                   setManagingParticipants(false);
                   setNewParticipantId("");
                   setParticipantsToRemove(new Set());
+                  setError("");
                 }}
                 className="px-4 py-2 border rounded hover:bg-gray-100"
+                disabled={loading}
               >
                 بستن
               </button>
@@ -308,6 +474,7 @@ export default function ChatManagementModal({
               onClick={() => {
                 setRenamingChat(true);
                 setNewChatName(currentRoom?.name || "");
+                setError("");
               }}
               className="w-full px-4 py-2 border-b hover:bg-gray-100 text-right"
             >
@@ -316,7 +483,7 @@ export default function ChatManagementModal({
             <button
               onClick={() => {
                 setManagingParticipants(true);
-                setParticipantsToRemove(new Set());
+                setError("");
               }}
               className="w-full px-4 py-2 border-b hover:bg-gray-100 text-right"
             >
