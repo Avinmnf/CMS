@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-
 import AdminLayout from "../../layout/AdminLayout";
 import TiptapEditor from '../../components/form/editor';
 import ComponentCard from '../../components/common/ComponentCard';
@@ -11,12 +10,6 @@ import Image from 'next/image';
 export default function AddPost() {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      console.log("Selected file:", file.name);
-    }
-  };
   const [seoTitle, setSeoTitle] = useState('');
   const [description, setDescription] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
@@ -26,72 +19,65 @@ export default function AddPost() {
   const [content, setContent] = useState('');
   const [isDeleted, setIsDeleted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-  const [selectedFolder, setSelectedFolder] = useState('') // default
-  const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [folders, setFolders] = useState<string[]>([])
-  type SelectedImage = { id: string; url: string };
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
-
-  const [categories, setCategory] = useState<Category[]>([]);
-
+  const [selectedFolder, setSelectedFolder] = useState('');
+  const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
   interface Category {
     id: string;
-    name: string;
-    description?: string;
+    title: string;
     isActive: boolean;
   }
 
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+  const handleSubmit = async () => {
+    try {
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          title,
+          slug,
+          seoTitle,
+          description,
+          seoDescription,
+          imageUrl,
+          imageAlt,
+          canonical,
+          content,
+          isDeleted,
+        }),
+      });
 
-  try {
-    const res = await fetch('/api/categories', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title,
-        slug,
-        seoTitle,
-        description,
-        seoDescription,
-        imageUrl,
-        imageAlt,
-        canonical,
-        content,
-        isDeleted,
-      }),
-    });
+      const data = await res.json();
 
-    const data = await res.json();
+      if (!res.ok || data.message.includes('Error')) {
+        setStatus('خطا: ' + (data.message || 'خطای ناشناخته'));
+        return;
+      }
 
-    if (!res.ok) {
-      setStatus('خطا: ' + (data.message || 'خطای ناشناخته'));
-      return;
+      setStatus('دسته بندی با موفقیت ثبت شد!');
+      // ریست فرم
+      setTitle('');
+      setSlug('');
+      setSeoTitle('');
+      setSeoDescription('');
+      setImageUrl('');
+      setImageAlt('');
+      setDescription('');
+      setCanonical('');
+      setContent('');
+      setIsDeleted(false);
+      setSelectedImages([]);
+    } catch (err) {
+      console.error(err);
+      setStatus('خطای سرور رخ داد');
     }
-
-    setStatus('دسته بندی با موفقیت ثبت شد!');
-    setTitle('');
-    setSlug('');
-    setSeoTitle('');
-    setSeoDescription('');
-    setImageUrl('');
-    setImageAlt('');
-    setDescription('');
-    setCanonical('');
-    setContent('');
-    setIsDeleted(false);
-
-  } catch (err) {
-    console.error(err);
-    setStatus('خطای سرور رخ داد');
-  }
-};
-
+  };
 
   useEffect(() => {
-    // fetch folders on mount once
     async function fetchFolders() {
       const res = await fetch('/api/folders');
       if (res.ok) {
@@ -105,7 +91,6 @@ const handleSubmit = async (e: React.FormEvent) => {
     fetchFolders();
   }, []);
 
-
   useEffect(() => {
     if (!isModalOpen || !selectedFolder) return;
 
@@ -113,59 +98,56 @@ const handleSubmit = async (e: React.FormEvent) => {
       const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
       const data = await res.json();
       setUploadedImages(data.images || []);
-      // remove setFolders here, folders come from separate call above
     }
 
     fetchGalleryData();
   }, [isModalOpen, selectedFolder]);
-
-
 
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6">
         <div className="w-full md:w-3/4">
           <ComponentCard title="">
-            <label className='block  text-xl  font-shabnam mb-6 text-black'>افزودن دسته بندی جدید</label>
+            <label className='block text-xl font-shabnam mb-6 text-black'>افزودن دسته بندی جدید</label>
             <div className="space-y-6">
               <div>
                 <Label className='text-xl text-black font-shabnam'>عنوان</Label>
-                <Input name="title" onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان" />
+                <Input name="title" value={title} onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان" />
               </div>
               <div>
                 <Label className='text-xl text-black font-shabnam'>آدرس صفحه</Label>
-                <Input name="slug" onChange={(e) => setSlug(e.target.value)} type="text" placeholder="آدرس صفحه" />
+                <Input name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} type="text" placeholder="آدرس صفحه" />
               </div>
               <div>
                 <Label className='text-xl text-black font-shabnam'>عنوان سئو</Label>
-                <Input type="text" onChange={(e) => setSeoTitle(e.target.value)} placeholder="عنوان سئو" />
+                <Input type="text" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="عنوان سئو" />
               </div>
               <div>
                 <Label className='text-xl text-black font-shabnam'>کنونیکال آدرس</Label>
-                <Input type="text" onChange={(e) => setCanonical(e.target.value)} placeholder="کنونیکال آدرس" />
+                <Input type="text" value={canonical} onChange={(e) => setCanonical(e.target.value)} placeholder="کنونیکال آدرس" />
               </div>
               <div>
-                <Label className='text-xl text-black font-shabnam'> توضیحات پست</Label>
+                <Label className='text-xl text-black font-shabnam'>توضیحات پست</Label>
                 <textarea
                   placeholder="توضیحات پست"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full mt-1 p-3 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                ></textarea>
+                />
               </div>
               <div>
-                <Label className='text-xl text-black  font-shabnam'>توضیحات سئو</Label>
+                <Label className='text-xl text-black font-shabnam'>توضیحات سئو</Label>
                 <textarea
                   placeholder="توضیحات سئو"
                   value={seoDescription}
                   onChange={(e) => setSeoDescription(e.target.value)}
                   className="w-full mt-1 p-3 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                ></textarea>
+                />
               </div>
               <div>
                 <Label>
                   <div className="mt-4">
-                    <label className="block  mb-1 text-xl text-black font-shabnam">محتوا</label>
+                    <label className="block mb-1 text-xl text-black font-shabnam">محتوا</label>
                     <TiptapEditor value={content} onChange={setContent} />
                   </div>
                 </Label>
@@ -173,13 +155,18 @@ const handleSubmit = async (e: React.FormEvent) => {
               <Label className='flex flex-col items-center mt-6'>
                 <div className="flex justify-center items-center">
                   <button type="button"
-                    onClick={handleSubmit} className="px-5 py-3 text-base font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">ذخیره دسته بندی</button>
+                    onClick={handleSubmit}
+                    className="px-5 py-3 text-base font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300"
+                  >
+                    ذخیره دسته بندی
+                  </button>
                 </div>
                 {status && <p className="mt-4 text-sm text-green-600">{status}</p>}
               </Label>
             </div>
           </ComponentCard>
         </div>
+
         <div className="w-full md:w-1/4">
           <ComponentCard title="" >
             <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
@@ -224,16 +211,12 @@ const handleSubmit = async (e: React.FormEvent) => {
                       selectedImages={selectedImages}
                       setSelectedImages={setSelectedImages}
                       setIsModalOpen={setIsModalOpen}
-                      multiple={false} // or true
+                      multiple={false}
                       onConfirm={(selected) => {
-                        if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
+                        if (selected.length > 0) setImageUrl(selected[0].url);
                         setIsModalOpen(false);
                       }}
                     />
-
-
-
-
                   </div>
                 </div>
               )}

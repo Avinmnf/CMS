@@ -1,245 +1,191 @@
-// ⬅️ This part is unchanged
-import React, { useEffect, useState } from 'react'
+"use client";
+
+import React, { useEffect, useState } from "react";
 import AdminLayout from "../../layout/AdminLayout";
-import TiptapEditor from '../../components/form/editor';
-import ComponentCard from '../../components/common/ComponentCard';
-import Label from '../../components/form/Label';
-import Input from '../../components/form/input/InputField';
+import TiptapEditor from "../../components/form/editor";
+import ComponentCard from "../../components/common/ComponentCard";
+import Label from "../../components/form/Label";
+import Input from "../../components/form/input/InputField";
 import { Calendar } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
-import ImageSelector from '@/components/uppy/imageselector';
-import Image from 'next/image';
+import ImageSelector from "@/components/uppy/imageselector";
+import Image from "next/image";
+
+// تعریف نوع‌ها قبل از استفاده
+
+interface Category {
+  id: string;
+  title: string;
+}
+
+
+interface SelectedImage {
+  id: string;
+  url: string;
+}
+
 export default function AddPost() {
-    const [title, setTitle] = useState('');
-    const [slug, setSlug] = useState('');
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            console.log("Selected file:", file.name);
-        }
+  // State‌ها
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageAlt, setImageAlt] = useState("");
+  const [canonical, setCanonical] = useState("");
+  const [content, setContent] = useState("");
+  const [isSlider, setIsSlider] = useState(false);
+  const [isFeature, setIsFeature] = useState(false);
+  const [isImportant, setIsImportant] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+const [categoryId, setCategoryId] = useState<string>("");
+const [categories, setCategories] = useState<Category[]>([]);
+  const [postStatus, setPostStatus] = useState("draft");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const [publishDate, setPublishDate] = useState<Date | null>(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [tempDate, setTempDate] = useState<Date | null>(null);
+  const [selectedFolder, setSelectedFolder] = useState(""); 
+  const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+
+const fetchCats = async () => {
+  try {
+    const res = await fetch("/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "list" }),
+    });
+
+    const data = await res.json();
+    console.log("GraphQL response:", data);
+
+    if (data.categories && Array.isArray(data.categories)) {
+      setCategories(data.categories);
+    } else {
+      console.error("Categories not found or invalid format:", data);
+    }
+  } catch (err) {
+    console.error("Error loading categories:", err);
+  }
+};
+
+useEffect(() => {
+  fetchCats();
+}, []);
+
+  // افزودن تگ
+  const handleAddTag = () => {
+    const newTag = tagInput.trim();
+    if (newTag && !tags.includes(newTag)) {
+      setTags([...tags, newTag]);
+    }
+    setTagInput("");
+  };
+
+  const isPastDate = (date: Date) => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return date < now;
+  };
+
+  const handleConfirm = () => {
+    if (tempDate && !isPastDate(tempDate)) {
+      setPublishDate(tempDate);
+      setPostStatus("scheduled");
+    }
+    setShowCalendar(false);
+  };
+
+  // ارسال پست
+const handleSubmit = async () => {
+  try {
+    setStatus("در حال ارسال... ⏳");
+
+    // آماده‌سازی داده‌ها
+    const payload = {
+      title,
+      slug,
+      seoTitle,
+      seoDescription,
+      description,
+      canonical,
+      imageUrl,
+      imageAlt,
+      content,
+      isSlider,
+      isFeature,
+      isImportant,
+      isDeleted,
+      postStatus,
+      publishDate,
+      categoryId,
+      tags, // فقط آرایه‌ای از رشته‌ها یا {id, name}
     };
-    const [seoTitle, setSeoTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const [seoDescription, setSeoDescription] = useState('');
-    const [imageUrl, setImageUrl] = useState('');
-    const [imageAlt, setImageAlt] = useState('');
-    const [canonical, setCanonical] = useState('');
-    const [content, setContent] = useState('');
-    const [isSlider, setIsSlider] = useState(false);
-    const [isFeature, setIsFeature] = useState(false);
-    const [isImportant, setIsImportant] = useState(false);
-    const [isDeleted, setIsDeleted] = useState(false);
-    const [status, setStatus] = useState<string | null>(null);
-    const [categoryId, setCategoryId] = useState('');
-    const [categories, setCategory] = useState<Category[]>([]);
-    const [postStatus, setPostStatus] = useState('draft');
-    const [tags, setTags] = useState<string[]>([]);
-    const [tagInput, setTagInput] = useState('');
-    const [publishDate, setPublishDate] = useState<Date | null>(null);
-    const [showCalendar, setShowCalendar] = useState(false);
-    const [tempDate, setTempDate] = useState<Date | null>(publishDate);
-    const [selectedFolder, setSelectedFolder] = useState('') // default
-    const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
-    const [isModalOpen, setIsModalOpen] = useState(false)
-    const [folders, setFolders] = useState<string[]>([])
-    type SelectedImage = { id: string; url: string };
-    const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
-    const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
+    const res = await fetch("/api/posts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
 
+    const data = await res.json();
+    console.log("CreatePost Response:", data);
 
-    interface Category {
-        id: string;
-        title: string;
+    if (!res.ok) {
+      setStatus(`❌ خطا در ایجاد پست: ${JSON.stringify(data.error || data)}`);
+      return;
     }
 
-    const fetchCats = () => {
-        fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                query: `
-          query GetCategories {
-            categories {
-              id
-              title
-            }
-          }
-        `,
-            }),
-        })
-            .then((res) => res.json())
-            .then((data) => setCategory(data.data.categories))
-            .catch((err) => console.error('Error loading posts:', err))
+    if (!data.post?.id) {
+      setStatus("❌ پست ایجاد نشد");
+      return;
     }
 
+    setStatus("✅ پست با موفقیت ایجاد شد!");
+  } catch (error) {
+    console.error("Network Error:", error);
+    setStatus("❌ خطا در ارتباط با سرور");
+  }
+};
 
-    const handleAddTag = () => {
-        const newTag = tagInput.trim();
-        if (newTag && !tags.includes(newTag)) {
-            setTags([...tags, newTag]);
+
+
+  useEffect(() => {
+    async function fetchFolders() {
+      const res = await fetch("/api/folders");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.folders?.length) {
+          setFolders(data.folders);
+          setSelectedFolder(data.folders[0]);
         }
-        setTagInput('');
-    };
+      }
+    }
+    fetchFolders();
+  }, []);
 
-    useEffect(() => {
-        fetchCats()
-    }, [])
-    const handleConfirm = () => {
-        if (tempDate && !isPastDate(tempDate)) {
-            setPublishDate(tempDate);
-            setPostStatus('scheduled');
-        }
-        setShowCalendar(false);
-    };
-    const isPastDate = (date: Date) => {
-        const now = new Date();
-        now.setHours(0, 0, 0, 0); // Remove time part for comparison
-        return date < now;
-    };
-    const handleSubmit = async () => {
-        try {
-            // 1. گرفتن همه‌ی تگ‌های موجود
-            const allTagsQuery = `
-              query {
-                tags {
-                  id
-                  name
-                }
-              }
-            `;
-            const allTagsRes = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: allTagsQuery }),
-            });
-            const allTagsJson = await allTagsRes.json();
-            const existingTags = allTagsJson.data.tags;
+  useEffect(() => {
+    if (!isModalOpen || !selectedFolder) return;
 
-            // 2. جدا کردن تگ‌های جدید و قدیمی
-            const tagIdsToConnect: string[] = [];
-            const newTags: string[] = [];
+    async function fetchGalleryData() {
+      const res = await fetch(
+        `/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`
+      );
+      const data = await res.json();
+      setUploadedImages(data.images || []);
+    }
 
-            tags.forEach((tagName) => {
-                const existing = existingTags.find((t: any) => t.name === tagName);
-                if (existing) {
-                    tagIdsToConnect.push(existing.id);
-                } else {
-                    newTags.push(tagName);
-                }
-            });
-            let newTagIds: string[] = [];
-            if (newTags.length > 0) {
-                const createTagsMutation = `
-                mutation {
-                  ${newTags.map((tag, index) => `
-                    createTag${index}: createTag(data: { name: "${tag}" }) {
-                      id
-                    }
-                  `).join('\n')}
-                }
-              `;
-                const createTagsRes = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: createTagsMutation }),
-                });
+    fetchGalleryData();
+  }, [isModalOpen, selectedFolder]);
 
-                const createTagsJson = await createTagsRes.json();
-                if (createTagsJson.errors) {
-                    console.error('Error creating tags:', createTagsJson.errors);
-                    setStatus('❌ خطا در ایجاد تگ‌های جدید');
-                    return;
-                }
-
-                newTagIds = Object.values(createTagsJson.data).map((tag: any) => tag.id);
-            }
-
-            const allTagIds = [...tagIdsToConnect, ...newTagIds];
-
-
-            // 3. ایجاد پست با اتصال به تگ‌ها
-            const escapedContent = content.replace(/"/g, '\\"');
-            const escapedDescription = description.replace(/"/g, '\\"');
-            const escapedSeoDescription = seoDescription.replace(/"/g, '\\"');
-
-            const createPostMutation = `
-                mutation {
-                    createPost(
-                        data: {
-                            title: "${title}"
-                            slug: "${slug}"
-                            seoTitle: "${seoTitle}"
-                            seoDescription: "${escapedSeoDescription}"
-                            description: "${escapedDescription}"
-                            canonical: "${canonical}"
-                            imageUrl: "${imageUrl}"
-                            imageAlt: "${imageAlt}"
-                            content: "${escapedContent}"
-                            isSlider: ${isSlider}
-                            isFeature: ${isFeature}
-                            isImportant: ${isImportant}
-                            isDeleted: ${isDeleted}
-                            status: "${publishDate ? 'scheduled' : postStatus}"
-                            ${publishDate ? `publishDate: "${publishDate.toISOString()}"` : ''}
-                            ${categoryId ? `category: { connect: { id: "${categoryId}" } }` : ''}
-                            ${allTagIds.length > 0 ? `tags: { connect: [${allTagIds.map(id => `{ id: "${id}" }`).join(', ')}] }` : ''}
-                        }
-                    ) {
-                        id
-                    }
-                }
-            `;
-
-            const postRes = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: createPostMutation }),
-            });
-
-            const postJson = await postRes.json();
-            if (postJson.data?.createPost) {
-                setStatus('✅ پست با موفقیت ایجاد شد!');
-            } else {
-                setStatus('❌ خطا در ایجاد پست');
-                console.error('GraphQL Errors:', postJson.errors);
-            }
-        } catch (error) {
-            setStatus('❌ خطا در ارتباط با سرور');
-            console.error('Network Error:', error);
-        }
-
-    };
-    useEffect(() => {
-        // fetch folders on mount once
-        async function fetchFolders() {
-            const res = await fetch('/api/folders');
-            if (res.ok) {
-                const data = await res.json();
-                if (data.folders?.length) {
-                    setFolders(data.folders);
-                    setSelectedFolder(data.folders[0]);
-                }
-            }
-        }
-        fetchFolders();
-    }, []);
-
-
-    useEffect(() => {
-        if (!isModalOpen || !selectedFolder) return;
-
-        async function fetchGalleryData() {
-            const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
-            const data = await res.json();
-            setUploadedImages(data.images || []);
-            // remove setFolders here, folders come from separate call above
-        }
-
-        fetchGalleryData();
-    }, [isModalOpen, selectedFolder]);
     return (
         <AdminLayout>
             <div className="flex flex-col md:flex-row gap-6">

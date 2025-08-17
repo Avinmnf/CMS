@@ -175,19 +175,19 @@ const handleAddTag = () => {
     if (tempDate && !isPastDate(tempDate)) {
       setPublishDate(tempDate);
       setPostStatus('scheduled');
+      
     }
     setShowCalendar(false);
   };
-
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
 
   let statusValue = postStatus;
-  if (postStatus !== 'published' && publishDate && !isPastDate(publishDate)) {
-    statusValue = 'scheduled';
+  if (postStatus !== "published" && publishDate && !isPastDate(publishDate)) {
+    statusValue = "scheduled";
   }
 
-  const dataToUpdate: any = {
+  const dataToUpdate = {
     title,
     slug,
     seoTitle,
@@ -202,84 +202,44 @@ const handleSubmit = async (e: React.FormEvent) => {
     isFeature,
     isImportant,
     isDeleted,
-    category: {
-      connect: {
-        id: categoryId,
-      },
-    },
-    tags: {
-      set: tags
-        .filter(tag => tag.id)
-        .map(tag => ({ id: tag.id })),
-    },
+    categoryId, // فقط id دسته
+    tags,       // [{id?: string, name: string}] → API خودش هندل میکنه
     publishDate: publishDate ? publishDate.toISOString() : null,
   };
 
-  Object.keys(dataToUpdate).forEach(
-    key => dataToUpdate[key] === undefined && delete dataToUpdate[key]
-  );
-
   try {
-    const updatePostMutation = `
-      mutation UpdatePost($id: ID!, $data: PostUpdateInput!) {
-        updatePost(where: { id: $id }, data: $data) {
-          id
-          title
-          status
-        }
-      }
-    `;
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: updatePostMutation,
-        variables: {
-          id: postId,
-          data: dataToUpdate,
-        },
-      }),
+    const res = await fetch(`/api/edit-post?id=${postId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dataToUpdate),
     });
 
-    if (response.status === 204) {
-      setStatus('✅ پست با موفقیت بروزرسانی شد (بدون پاسخ)');
+    if (!res.ok) {
+      setStatus(`❌ خطای سرور: ${res.status}`);
       setShowMessage(true);
       return;
     }
 
-    if (!response.ok) {
-      setStatus(`❌ خطای سرور: ${response.status}`);
-      setShowMessage(true);
-      return;
-    }
+    const result = await res.json();
 
-    const result = await response.json();
-
-    if (result.errors) {
-      console.error('❌ GraphQL Errors:');
-      result.errors.forEach((err: any, index: number) => {
-        console.error(`Error ${index + 1}:`, err.message);
-        if (err.extensions) console.error('Extensions:', err.extensions);
-        if (err.path) console.error('Path:', err.path);
-      });
-
-      setStatus('❌ خطا در بروزرسانی پست');
+    if (result.error) {
+      console.error("❌ API Error:", result.error);
+      setStatus("❌ خطا در بروزرسانی پست");
       setShowMessage(true);
     } else {
-      setStatus('✅ پست بروزرسانی شد!');
+      setStatus("✅ پست بروزرسانی شد!");
       setShowMessage(true);
       setPostStatus(statusValue);
-      if (statusValue === 'published') {
-        setAllowScheduling(false);
-      }
+      if (statusValue === "published") setAllowScheduling(false);
     }
   } catch (error) {
-    console.error('Unexpected error:', error);
-    setStatus('❌ خطای غیرمنتظره‌ای رخ داد');
+    console.error("Unexpected error:", error);
+    setStatus("❌ خطای غیرمنتظره‌ای رخ داد");
     setShowMessage(true);
   }
 };
+
+
 
 
   const handleOpenImageSelector = () => setIsImageSelectorOpen(true);
