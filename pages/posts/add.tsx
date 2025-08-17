@@ -13,21 +13,26 @@ import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import ImageSelector from "@/components/uppy/imageselector";
 import Image from "next/image";
 
-// تعریف نوع‌ها قبل از استفاده
-
 interface Category {
   id: string;
   title: string;
 }
-
 
 interface SelectedImage {
   id: string;
   url: string;
 }
 
+interface Post {
+  id: string;
+  title: string;
+  createdAt: string;
+  status: string;
+  imageUrl?: string;
+}
+
 export default function AddPost() {
-  // State‌ها
+  // ===== State ها =====
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [seoTitle, setSeoTitle] = useState("");
@@ -42,51 +47,61 @@ export default function AddPost() {
   const [isImportant, setIsImportant] = useState(false);
   const [isDeleted, setIsDeleted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-const [categoryId, setCategoryId] = useState<string>("");
-const [categories, setCategories] = useState<Category[]>([]);
+
+  const [categoryId, setCategoryId] = useState<string>("");
+  const [categories, setCategories] = useState<Category[]>([]);
   const [postStatus, setPostStatus] = useState("draft");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [publishDate, setPublishDate] = useState<Date | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
+
+  const [posts, setPosts] = useState<Post[]>([]); // جدول پست‌ها
+
   const [selectedFolder, setSelectedFolder] = useState(""); 
   const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
-const fetchCats = async () => {
-  try {
-    const res = await fetch("/api/categories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "list" }),
-    });
-
-    const data = await res.json();
-    console.log("GraphQL response:", data);
-
-    if (data.categories && Array.isArray(data.categories)) {
-      setCategories(data.categories);
-    } else {
-      console.error("Categories not found or invalid format:", data);
+  // ===== Fetch Categories =====
+  const fetchCats = async () => {
+    try {
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "list" }),
+      });
+      const data = await res.json();
+      if (data.categories && Array.isArray(data.categories)) {
+        setCategories(data.categories);
+      }
+    } catch (err) {
+      console.error("Error loading categories:", err);
     }
-  } catch (err) {
-    console.error("Error loading categories:", err);
-  }
-};
+  };
 
-useEffect(() => {
-  fetchCats();
-}, []);
+  useEffect(() => {
+    fetchCats();
+    fetchPosts(); // لیست پست‌ها هنگام لود
+  }, []);
 
-  // افزودن تگ
+  // ===== Fetch Posts =====
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch("/api/posts");
+      const data = await res.json();
+      if (Array.isArray(data)) setPosts(data);
+    } catch (err) {
+      console.error("Error fetching posts:", err);
+    }
+  };
+
+  // ===== افزودن تگ =====
   const handleAddTag = () => {
     const newTag = tagInput.trim();
-    if (newTag && !tags.includes(newTag)) {
-      setTags([...tags, newTag]);
-    }
+    if (newTag && !tags.includes(newTag)) setTags([...tags, newTag]);
     setTagInput("");
   };
 
@@ -104,15 +119,16 @@ useEffect(() => {
     setShowCalendar(false);
   };
 
-  // ارسال پست
-const handleSubmit = async () => {
+  // ===== Submit Post =====
+ const handleSubmit = async () => {
   try {
     setStatus("در حال ارسال... ⏳");
 
-    // آماده‌سازی داده‌ها
-    const payload = {
+    const finalSlug = slug || title.trim().replace(/\s+/g, "-").toLowerCase();
+
+    const payload: any = {
       title,
-      slug,
+      slug: finalSlug,
       seoTitle,
       seoDescription,
       description,
@@ -125,9 +141,9 @@ const handleSubmit = async () => {
       isImportant,
       isDeleted,
       postStatus,
-      publishDate,
-      categoryId,
-      tags, // فقط آرایه‌ای از رشته‌ها یا {id, name}
+      categoryId: categoryId || undefined,
+      tags: tags.length ? tags.map((t) => ({ name: t })) : undefined,
+      publishDate: publishDate ? publishDate.toISOString() : undefined,
     };
 
     const res = await fetch("/api/posts", {
@@ -139,17 +155,15 @@ const handleSubmit = async () => {
     const data = await res.json();
     console.log("CreatePost Response:", data);
 
-    if (!res.ok) {
+    if (!res.ok || !data.post?.id) {
       setStatus(`❌ خطا در ایجاد پست: ${JSON.stringify(data.error || data)}`);
       return;
     }
 
-    if (!data.post?.id) {
-      setStatus("❌ پست ایجاد نشد");
-      return;
-    }
-
     setStatus("✅ پست با موفقیت ایجاد شد!");
+
+    // ===== دریافت دوباره پست‌ها و آپدیت جدول =====
+    if (typeof fetchPosts === "function") fetchPosts();
   } catch (error) {
     console.error("Network Error:", error);
     setStatus("❌ خطا در ارتباط با سرور");
@@ -157,7 +171,7 @@ const handleSubmit = async () => {
 };
 
 
-
+  // ===== Fetch Folders =====
   useEffect(() => {
     async function fetchFolders() {
       const res = await fetch("/api/folders");
@@ -174,15 +188,11 @@ const handleSubmit = async () => {
 
   useEffect(() => {
     if (!isModalOpen || !selectedFolder) return;
-
     async function fetchGalleryData() {
-      const res = await fetch(
-        `/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`
-      );
+      const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
       const data = await res.json();
       setUploadedImages(data.images || []);
     }
-
     fetchGalleryData();
   }, [isModalOpen, selectedFolder]);
 

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from "../../layout/AdminLayout"
-import { FaPlus, FaEdit, FaTrash, FaEye, FaStar } from 'react-icons/fa'
+import { FaPlus, FaEdit, FaTrash, FaEye } from 'react-icons/fa'
 import {
   Table,
   TableBody,
@@ -25,28 +25,28 @@ type Post = {
 }
 
 export default function PostsTable() {
-  const [posts, setPosts] = useState<Post[]>([])
+const [posts, setPosts] = useState<Post[]>([])
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
+const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
   const [successMessage, setSuccessMessage] = useState('')
-  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
-  // چک‌باکس‌های انتخابی
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  // دیالوگ تایید حذف گروهی
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false)
 
   const router = useRouter()
+
+  // گرفتن لیست پست‌ها
+// گرفتن لیست پست‌ها
 const fetchPosts = async () => {
   try {
-    const res = await fetch('/api/posts'); // REST endpoint
-    if (!res.ok) throw new Error('خطا در بارگذاری پست‌ها');
-    const data: Post[] = await res.json();
-    setPosts(data);
+    const res = await fetch('/api/posts')
+    const data = await res.json()
+    // اگر API برمی‌گردونه { posts: [...] }
+    setPosts(Array.isArray(data) ? data : data.posts || [])
   } catch (err) {
-    console.error('Error loading posts:', err);
+    console.error('Error loading posts:', err)
   }
 }
 
@@ -60,58 +60,47 @@ const fetchPosts = async () => {
       setFilteredPosts([])
       return
     }
-
     const matches = posts.filter((post) =>
       post.title.toLowerCase().includes(searchTerm.toLowerCase())
     )
     setFilteredPosts(matches)
   }, [searchTerm, posts])
 
-// حذف یک پست
-const deletePost = async () => {
-  if (!deleteId) return;
-
-  try {
-    const res = await fetch(`/api/posts/${deleteId}`, {
-      method: 'DELETE',
-    });
-
-    if (!res.ok) throw new Error('حذف انجام نشد');
-
-    alert('✅ پست با موفقیت حذف شد');
-    fetchPosts();
-  } catch (error) {
-    console.error('Delete error:', error);
-    alert('❌ حذف پست انجام نشد');
-  } finally {
-    setIsModalOpen(false);
-    setDeleteId(null);
+  // حذف یک پست
+  const deletePost = async () => {
+    if (!deleteId) return
+    try {
+      const res = await fetch(`/api/posts/${deleteId}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('خطا در حذف پست')
+      alert('✅ پست با موفقیت حذف شد')
+      fetchPosts()
+    } catch (error) {
+      console.error('Delete error:', error)
+      alert('❌ حذف پست انجام نشد')
+    } finally {
+      setIsModalOpen(false)
+      setDeleteId(null)
+    }
   }
-}
 
-// حذف گروهی پست‌ها
-const bulkDeletePosts = async () => {
-  if (selectedIds.length === 0) return;
-
-  try {
-    await Promise.all(selectedIds.map(id =>
-      fetch(`/api/posts/${id}`, { method: 'DELETE' })
-    ));
-
-    alert('✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد');
-    setSelectedIds([]);
-    fetchPosts();
-  } catch (error) {
-    console.error('Bulk delete error:', error);
-    alert('❌ حذف گروهی با خطا مواجه شد');
-  } finally {
-    setIsBulkDeleteModalOpen(false);
+  // حذف گروهی
+  const bulkDeletePosts = async () => {
+    if (selectedIds.length === 0) return
+    try {
+      for (const id of selectedIds) {
+        const res = await fetch(`/api/posts/${id}`, { method: 'DELETE' })
+        if (!res.ok) throw new Error(`خطا در حذف پست ${id}`)
+      }
+      alert('✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد')
+      setSelectedIds([])
+      fetchPosts()
+    } catch (error) {
+      console.error('Bulk delete error:', error)
+      alert('❌ حذف گروهی با خطا مواجه شد')
+    } finally {
+      setIsBulkDeleteModalOpen(false)
+    }
   }
-}
-
-
-  // حذف گروهی (یک به یک)
-  
 
   // تغییر انتخاب تکی
   const toggleSelectId = (id: string) => {
@@ -120,7 +109,7 @@ const bulkDeletePosts = async () => {
     )
   }
 
-  // تغییر انتخاب همه
+  // انتخاب همه
   const toggleSelectAll = () => {
     const currentPosts = searchTerm.trim() ? filteredPosts : posts
     if (selectedIds.length === currentPosts.length) {
