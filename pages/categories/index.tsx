@@ -35,28 +35,18 @@ export default function PostsTable() {
     post.title.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  const fetchPosts = () => {
-    fetch('http://localhost:3000/api/graphql', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: `
-          query GetCategories {
-            categories {
-              id
-              title
-              seoDescription
-              seoTitle
-              imageUrl
-              createdAt
-            }
-          }
-        `,
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => setPosts(data.data.categories))
-      .catch((err) => console.error('Error loading posts:', err))
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'list' }),
+      })
+      const data = await res.json()
+      setPosts(data.categories || [])
+    } catch (err) {
+      console.error('Error loading posts:', err)
+    }
   }
 
   useEffect(() => {
@@ -82,13 +72,22 @@ export default function PostsTable() {
   const deletePost = async () => {
     if (!deleteId) return
 
-    const res = await fetch(`/api/delete?id=${deleteId}&type=category`, { method: 'DELETE', credentials: 'include' })
+    try {
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', id: deleteId }),
+      })
 
-    if (res.ok) {
-      alert('✅ حذف شد')
-      fetchPosts()
-    } else {
-      alert('❌ حذف ناموفق بود')
+      if (res.ok) {
+        alert('✅ حذف شد')
+        fetchPosts()
+      } else {
+        alert('❌ حذف ناموفق بود')
+      }
+    } catch (err) {
+      console.error(err)
+      alert('❌ خطا در سرور')
     }
 
     setIsModalOpen(false)
@@ -97,7 +96,11 @@ export default function PostsTable() {
 
   const deleteSelected = async () => {
     for (const id of selectedIds) {
-      await fetch(`/api/delete?id=${id}&type=category`, { method: 'DELETE', credentials: 'include' })
+      await fetch('/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', id }),
+      })
     }
     alert('✅ حذف دسته‌ جمعی انجام شد')
     setSelectedIds([])
@@ -190,7 +193,7 @@ export default function PostsTable() {
                               width={320}
                               height={340}
                               src={post.imageUrl || '/Image'}
-                              alt="Post"
+                              alt={post.imageAlt || 'Post'}
                               className="object-cover w-12 h-12"
                             />
                           </div>

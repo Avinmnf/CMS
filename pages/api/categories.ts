@@ -7,43 +7,98 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ message: 'Method Not Allowed' });
   }
 
-  const { action, title, slug, seoTitle, seoDescription, imageUrl, imageAlt, canonical, content, isDeleted } = req.body;
+  const {
+    action,
+    id,
+    title,
+    slug,
+    seoTitle,
+    seoDescription,
+    imageUrl,
+    imageAlt,
+    canonical,
+    content,
+    isDeleted
+  } = req.body;
 
   try {
     let query = '';
 
-    if (action === 'list') {
-      // گرفتن همه دسته‌بندی‌ها
-      query = `
-        query GetCategories {
-          categories {
-            id
-            title
+    switch (action) {
+      case 'list':
+        query = `
+          query GetCategories {
+            categories {
+              id
+              title
+              seoDescription
+              seoTitle
+              imageUrl
+              createdAt
+            }
           }
-        }
-      `;
-    } else if (action === 'create') {
-      // ایجاد دسته‌بندی جدید
-      query = `
-        mutation CreateCategory {
-          createCategory(data: {
-            title: "${title}",
-            slug: "${slug}",
-            seoTitle: "${seoTitle}",
-            seoDescription: "${seoDescription}",
-            imageUrl: "${imageUrl}",
-            imageAlt: "${imageAlt}",
-            canonical: "${canonical}",
-            content: ${JSON.stringify(content)},
-            isDeleted: ${isDeleted}
-          }) {
-            id
-            title
+        `;
+        break;
+
+      case 'create':
+        query = `
+          mutation CreateCategory {
+            createCategory(data: {
+              title: "${title}",
+              slug: "${slug}",
+              seoTitle: "${seoTitle}",
+              seoDescription: "${seoDescription}",
+              imageUrl: "${imageUrl}",
+              imageAlt: "${imageAlt}",
+              canonical: "${canonical}",
+              content: ${JSON.stringify(content)},
+              isDeleted: ${isDeleted}
+            }) {
+              id
+              title
+            }
           }
-        }
-      `;
-    } else {
-      return res.status(400).json({ message: 'Invalid action' });
+        `;
+        break;
+
+      case 'update':
+        if (!id) return res.status(400).json({ message: 'ID برای ویرایش ضروری است' });
+        query = `
+          mutation UpdateCategory {
+            updateCategory(
+              where: { id: "${id}" },
+              data: {
+                title: "${title}",
+                slug: "${slug}",
+                seoTitle: "${seoTitle}",
+                seoDescription: "${seoDescription}",
+                imageUrl: "${imageUrl}",
+                imageAlt: "${imageAlt}",
+                canonical: "${canonical}",
+                content: ${JSON.stringify(content)},
+                isDeleted: ${isDeleted}
+              }
+            ) {
+              id
+              title
+            }
+          }
+        `;
+        break;
+
+      case 'delete':
+        if (!id) return res.status(400).json({ message: 'ID برای حذف ضروری است' });
+        query = `
+          mutation DeleteCategory {
+            deleteCategory(where: { id: "${id}" }) {
+              id
+            }
+          }
+        `;
+        break;
+
+      default:
+        return res.status(400).json({ message: 'Action نامعتبر است' });
     }
 
     const response = await fetch(GRAPHQL_URL, {
@@ -59,9 +114,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     return res.status(200).json({
-      message: action === 'create' ? 'دسته بندی ایجاد شد' : 'لیست دسته‌بندی‌ها',
+      message:
+        action === 'create'
+          ? 'دسته‌بندی ایجاد شد'
+          : action === 'update'
+          ? 'دسته‌بندی ویرایش شد'
+          : action === 'delete'
+          ? 'دسته‌بندی حذف شد'
+          : 'لیست دسته‌بندی‌ها',
       categories: action === 'list' ? data.data.categories : undefined,
-      category: action === 'create' ? data.data.createCategory : undefined,
+      category:
+        action === 'create'
+          ? data.data.createCategory
+          : action === 'update'
+          ? data.data.updateCategory
+          : undefined,
+      deletedId: action === 'delete' ? id : undefined,
     });
   } catch (error) {
     console.error(error);

@@ -4,12 +4,13 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'POST') {
+  if (!['POST', 'PUT'].includes(req.method || '')) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
     const {
+      id, // اگر id باشد، یعنی ویرایش
       title,
       slug,
       seoTitle,
@@ -26,7 +27,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       postStatus = 'draft',
       publishDate,
       categoryId,
-      tags = [], // [{id?: string, name: string}]
+      tags = [], // [{id?: string; name: string}]
     } = req.body;
 
     // دریافت همه تگ‌ها
@@ -42,7 +43,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const tagIdsToConnect: string[] = [];
     const newTags: string[] = [];
 
-    // دسته‌بندی تگ‌های موجود و جدید
     tags.forEach((tag: { id?: string; name: string }) => {
       if (tag.id) tagIdsToConnect.push(tag.id);
       else {
@@ -71,57 +71,64 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const allTagIds = [...tagIdsToConnect, ...newTagIds];
 
-    // آماده‌سازی variables برای mutation
-    const variables: any = {
-      data: {
-        title,
-        slug,
-        seoTitle,
-        seoDescription,
-        description,
-        canonical,
-        imageUrl,
-        imageAlt,
-        content,
-        isSlider,
-        isFeature,
-        isImportant,
-        isDeleted,
-        status: publishDate ? 'scheduled' : postStatus,
-      },
+    // آماده‌سازی data برای create یا update
+    const dataInput: any = {
+      title,
+      slug,
+      seoTitle,
+      seoDescription,
+      description,
+      canonical,
+      imageUrl,
+      imageAlt,
+      content,
+      isSlider,
+      isFeature,
+      isImportant,
+      isDeleted,
+      status: publishDate ? 'scheduled' : postStatus,
     };
 
-    if (publishDate) {
-      variables.data.publishDate = new Date(publishDate).toISOString();
-    }
-    if (categoryId) {
-      variables.data.category = { connect: { id: categoryId } };
-    }
-    if (allTagIds.length) {
-      variables.data.tags = { connect: allTagIds.map(id => ({ id })) };
-    }
+    if (publishDate) dataInput.publishDate = new Date(publishDate).toISOString();
+    if (categoryId) dataInput.category = { connect: { id: categoryId } };
+    if (allTagIds.length) dataInput.tags = { connect: allTagIds.map(id => ({ id })) };
 
-    // ایجاد پست
-    const mutation = `
-      mutation CreatePost($data: PostCreateInput!) {
-        createPost(data: $data) { id }
-      }
-    `;
+    let gqlQuery = '';
+    let variables = {};
+
+    if (id) {
+      // ============ UPDATE ============
+      gqlQuery = `
+        mutation UpdatePost($id: ID!, $data: PostUpdateInput!) {
+          updatePost(where: { id: $id }, data: $data) {
+            id title slug status tags { id name } category { id title }
+          }
+        }
+      `;
+      variables = { id, data: dataInput };
+    } else {
+      // ============ CREATE ============
+      gqlQuery = `
+        mutation CreatePost($data: PostCreateInput!) {
+          createPost(data: $data) { id title slug status tags { id name } category { id title } }
+        }
+      `;
+      variables = { data: dataInput };
+    }
 
     const gqlRes = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: mutation, variables }),
+      body: JSON.stringify({ query: gqlQuery, variables }),
     });
 
     const data = await gqlRes.json();
-
     if (data.errors) {
       console.error('GraphQL Errors:', data.errors);
       return res.status(400).json({ error: data.errors });
     }
 
-    return res.status(200).json({ success: true, post: data.data.createPost });
+    return res.status(200).json({ success: true, post: id ? data.data.updatePost : data.data.createPost });
   } catch (err) {
     console.error('API Error:', err);
     return res.status(500).json({ error: 'Server error', details: err });
