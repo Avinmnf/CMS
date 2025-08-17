@@ -122,82 +122,97 @@ export default function ChatWindow({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  useEffect(() => {
-    if (!socket || !chatRoomId) return;
+useEffect(() => {
+  if (!socket || !chatRoomId) return;
 
-    const handleNewMessage = (message: Message) => {
-      if (!message || !message.id || !message.sender) return;
-      if (message.chatRoomId && message.chatRoomId !== chatRoomId) return;
+  const handleNewMessage = (message: Message) => {
+    if (!message || !message.id || !message.sender) return;
+    if (message.chatRoomId && message.chatRoomId !== chatRoomId) return;
 
-      setMessages((msgs) => {
-        const exists = msgs.find((m) => m.id === message.id);
-        return exists ? msgs : [...msgs, message];
-      });
-    };
-
-    socket.on("new-message", handleNewMessage);
-    socket.emit("join-room", chatRoomId);
-
-    return () => {
-      socket.off("new-message", handleNewMessage);
-    };
-  }, [socket, chatRoomId]);
-
-  const sendMessage = async () => {
-    if (!input.trim() || !chatRoomId) return;
-
-    const messageToSend = input.trim();
-    setInput("");
-
-    const tempId = "temp-" + Math.random().toString(36).slice(2);
-    const tempMessage: Message = {
-      id: tempId,
-      content: messageToSend,
-      createdAt: new Date().toISOString(),
-      sender: { id: currentUserId, name: "شما" },
-      chatRoomId,
-      tempId,
-      replyTo: replyingTo
-        ? {
-            id: replyingTo.id,
-            content: replyingTo.content,
-            sender: replyingTo.sender,
-          }
-        : undefined,
-    };
-
-    setMessages((prev) => [...prev, tempMessage]);
-    setReplyingTo(null);
-
-    try {
-      const res = await fetch("http://localhost:3004/sendmessage", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          chatRoomId,
-          content: messageToSend,
-          senderId: currentUserId,
-          replyToId: replyingTo?.id,
-        }),
-      });
-
-      const text = await res.text();
-      try {
-        const createdMessage: Message = JSON.parse(text);
-        setMessages((prev) =>
-          prev.map((msg) => (msg.tempId === tempId ? createdMessage : msg))
-        );
-      } catch (err) {
-        console.error("Invalid JSON from server:", text);
+    setMessages((msgs) => {
+      // 1. First check if this is a server confirmation of our temp message
+      if (message.tempId) {
+        const existingTempIndex = msgs.findIndex(m => m.tempId === message.tempId);
+        if (existingTempIndex >= 0) {
+          // Replace the temp message with the confirmed one
+          const updated = [...msgs];
+          updated[existingTempIndex] = message;
+          return updated;
+        }
       }
-    } catch (err) {
-      console.error("Failed to send message:", err);
-    }
+      
+      // 2. Check for duplicate real IDs (shouldn't happen but just in case)
+      const existingRealIndex = msgs.findIndex(m => m.id === message.id);
+      if (existingRealIndex >= 0) {
+        return msgs; // Already have this message
+      }
+
+      // 3. This is a new message from another user
+      return [...msgs, message];
+    });
   };
 
+  socket.on("new-message", handleNewMessage);
+  socket.emit("join-room", chatRoomId);
+
+  return () => {
+    socket.off("new-message", handleNewMessage);
+  };
+}, [socket, chatRoomId]);
+
+const sendMessage = async () => {
+  if (!input.trim() || !chatRoomId) return;
+
+  const messageToSend = input.trim();
+  setInput("");
+
+  const tempId = "temp-" + Math.random().toString(36).slice(2);
+  const tempMessage: Message = {
+    id: tempId,
+    content: messageToSend,
+    createdAt: new Date().toISOString(),
+    sender: { id: currentUserId, name: "شما" },
+    chatRoomId,
+    tempId,
+    replyTo: replyingTo
+      ? {
+          id: replyingTo.id,
+          content: replyingTo.content,
+          sender: replyingTo.sender,
+        }
+      : undefined,
+  };
+
+  setMessages((prev) => [...prev, tempMessage]);
+  setReplyingTo(null);
+
+  try {
+    const res = await fetch("http://localhost:3004/sendmessage", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        chatRoomId,
+        content: messageToSend,
+        senderId: currentUserId,
+        replyToId: replyingTo?.id,
+        tempId,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to send message");
+    }
+
+    // The server will handle broadcasting via socket.io
+  } catch (err) {
+    console.error("Failed to send message:", err);
+    // Remove the temp message if sending failed
+    setMessages((prev) => prev.filter((m) => m.tempId !== tempId));
+  }
+};
   const deleteMessage = async (messageId: string) => {
     try {
       const res = await fetch(`http://localhost:3004/messages/${messageId}`, {
@@ -270,7 +285,7 @@ export default function ChatWindow({
     if (!chatRoomId || !newChatName.trim()) return;
     
     try {
-      const res = await fetch(`http://localhost:3004/getchatroom/${chatRoomId}`, {
+    const res = await fetch(`http://localhost:3004/getchatroom/${chatRoomId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import UserAvatar from "./UserAvatar";
 import { Socket } from "socket.io-client";
+
 type ChatRoom = {
   id: string;
   name: string | null;
@@ -60,28 +61,25 @@ export default function ChatList({
     return other?.name || "چت بدون نام";
   };
 
-useEffect(() => {
-  if (!socket) return;
+  useEffect(() => {
+    if (!socket) return;
 
-  const handleIncomingMessage = (message: {
-    chatRoomId: string;
-    sender: { id: string };
-  }) => {
-    if (!message.chatRoomId || message.sender.id === currentUserId) return;
-    if (message.chatRoomId !== selectedChatId) {
-      setUnreadMap((prev) => ({ ...prev, [message.chatRoomId]: true }));
-    }
-  };
+    const handleIncomingMessage = (message: {
+      chatRoomId: string;
+      sender: { id: string };
+    }) => {
+      if (!message.chatRoomId || message.sender.id === currentUserId) return;
+      if (message.chatRoomId !== selectedChatId) {
+        setUnreadMap((prev) => ({ ...prev, [message.chatRoomId]: true }));
+      }
+    };
 
-  socket.on("new-message", handleIncomingMessage);
+    socket.on("new-message", handleIncomingMessage);
+    return () => {
+      socket.off("new-message", handleIncomingMessage);
+    };
+  }, [socket, selectedChatId, currentUserId]);
 
-  return () => {
-    socket.off("new-message", handleIncomingMessage); // ✅ returns void
-  };
-}, [socket, selectedChatId, currentUserId]);
-
-
-  // Right-click handler - store clicked element for positioning context menu
   const onContextMenu = (
     e: React.MouseEvent<HTMLButtonElement>,
     chatId: string
@@ -91,7 +89,6 @@ useEffect(() => {
     setContextMenuAnchor(e.currentTarget);
   };
 
-  // Close context menu on clicking outside both menu and anchor element
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -115,51 +112,6 @@ useEffect(() => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [contextMenuChatId, contextMenuAnchor]);
-
-  // Rename chatroom state
-  const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
-  const [renameInput, setRenameInput] = useState("");
-
-  const startRename = (chatId: string) => {
-    const room = chatRooms.find((r) => r.id === chatId);
-    setRenameInput(room?.name || "");
-    setRenamingChatId(chatId);
-    setContextMenuChatId(null);
-    setContextMenuAnchor(null);
-  };
-
-  const submitRename = async () => {
-    if (!renamingChatId || !renameInput.trim()) return;
-
-    try {
-      const res = await fetch(
-        `http://localhost:3004/getchatroom/${renamingChatId}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ name: renameInput.trim() }),
-        }
-      );
-
-      if (!res.ok) {
-        const text = await res.text();
-        console.error("Failed to rename chat room:", res.status, text);
-        return;
-      }
-
-      setChatRooms((prev) =>
-        prev.map((r) =>
-          r.id === renamingChatId ? { ...r, name: renameInput.trim() } : r
-        )
-      );
-      setRenamingChatId(null);
-    } catch (err) {
-      console.error("Error renaming chat room:", err);
-    }
-  };
 
   // Delete chatroom state
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
@@ -196,6 +148,7 @@ useEffect(() => {
       console.error("Error deleting chat room:", err);
     }
   };
+
   const handleSelectChat = (id: string) => {
     setUnreadMap((prev) => {
       const newMap = { ...prev };
@@ -205,7 +158,6 @@ useEffect(() => {
     onSelectChat(id);
   };
 
-  // Context menu style calculated from anchor element's position
   const contextMenuStyle = contextMenuAnchor
     ? (() => {
         const rect = contextMenuAnchor.getBoundingClientRect();
@@ -219,28 +171,33 @@ useEffect(() => {
       })()
     : { display: "none" };
 
-  return (
-    <div className="w-full sm:w-1/3 border-r overflow-y-auto max-h-full relative flex flex-col  bg-white">
-      <h2 className="font-bold p-4 border-b text-lg sticky top-0 bg-white z-10">
-        چت‌ها
-      </h2>
+return (
+  <div className="w-full sm:w-1/3 border-r overflow-y-auto max-h-full relative flex flex-col bg-white">
+    <h2 className="font-bold p-4 border-b text-lg sticky top-0 bg-white z-10">
+      چت‌ها
+    </h2>
 
-      {loading && (
-        <p className="p-4 text-center text-gray-500">در حال بارگذاری...</p>
+    {loading && (
+      <p className="p-4 text-center text-gray-500">در حال بارگذاری...</p>
+    )}
+
+    <div className="flex-col-2 overflow-y-auto">
+      {chatRooms.length === 0 && !loading && (
+        <p className="text-center text-gray-400 mt-10">هیچ چتی وجود ندارد.</p>
       )}
 
-      <div className="flex-col-2 overflow-y-auto">
-        {chatRooms.length === 0 && !loading && (
-          <p className="text-center text-gray-400 mt-10">هیچ چتی وجود ندارد.</p>
-        )}
-        {chatRooms.map((room) => {
-          const lastMessage = room.messages[0];
-          const isSelected = selectedChatId === room.id;
-          return (
+      {chatRooms.map((room) => {
+        const lastMessage = room.messages[0];
+        const isSelected = selectedChatId === room.id;
+
+        return (
+          <div key={room.id} className="relative"> {/* wrapper relative */}
             <button
-              key={room.id}
               onClick={() => handleSelectChat(room.id)}
-              onContextMenu={(e) => onContextMenu(e, room.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setContextMenuChatId(room.id); // only store chat id
+              }}
               className={`w-full justify-between text-left p-4 flex items-center gap-3 border-b hover:bg-gray-100 focus:outline-none focus:bg-gray-200 transition
                 ${isSelected ? "bg-gray-200" : "bg-white"}
               `}
@@ -257,6 +214,7 @@ useEffect(() => {
                   </div>
                 </div>
               </div>
+
               {lastMessage && (
                 <time
                   className="text-xs text-gray-400 whitespace-nowrap ml-2"
@@ -269,98 +227,56 @@ useEffect(() => {
                 </time>
               )}
             </button>
-          );
-        })}
-      </div>
 
-      {/* Context menu */}
-      {contextMenuChatId && (
-        <div
-          ref={contextMenuRef}
-          style={contextMenuStyle}
-          className="bg-white border rounded shadow-md z-50 w-40 text-right"
-        >
-          <button
-            className="block w-full text-right px-4 py-2 hover:bg-gray-100 border-b"
-            onClick={() => startRename(contextMenuChatId)}
-          >
-            تغییر نام چت
-          </button>
-          <button
-            className="block w-full text-right px-4 py-2 hover:bg-red-100 text-red-600 border-b"
-            onClick={() => confirmDelete(contextMenuChatId)}
-          >
-            حذف چت
-          </button>
-          <button
-            className="block w-full text-right px-4 py-2 hover:bg-gray-100"
-            onClick={() => {
-              setContextMenuChatId(null);
-              setContextMenuAnchor(null);
-            }}
-          >
-            انصراف
-          </button>
-        </div>
-      )}
-
-      {/* Rename Modal */}
-      {renamingChatId && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
-          <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full">
-            <h3 className="text-lg mb-4">تغییر نام چت</h3>
-            <input
-              type="text"
-              value={renameInput}
-              onChange={(e) => setRenameInput(e.target.value)}
-              className="w-full border rounded p-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="نام جدید چت"
-              autoFocus
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setRenamingChatId(null)}
-                className="px-4 py-2 border rounded hover:bg-gray-100"
+            {/* Context menu positioned below the button */}
+            {contextMenuChatId === room.id && (
+              <div
+                ref={contextMenuRef}
+                className="absolute left-0 top-full w-40 bg-white border border-violet-200 rounded shadow-md z-50 text-right"
               >
-                انصراف
-              </button>
-              <button
-                onClick={submitRename}
-                disabled={!renameInput.trim()}
-                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
-              >
-                ذخیره
-              </button>
-            </div>
+                <button
+                  className="block w-full text-right px-4 py-2 hover:bg-red-100 text-red-600 border-b"
+                  onClick={() => confirmDelete(room.id)}
+                >
+                  حذف چت
+                </button>
+                <button
+                  className="block w-full text-right px-4 py-2 hover:bg-gray-100"
+                  onClick={() => setContextMenuChatId(null)}
+                >
+                  انصراف
+                </button>
+              </div>
+            )}
           </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {deletingChatId && (
-        <div className="fixed inset-0 bg-blue-200/60 flex justify-center items-center z-50">
-          <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full text-right">
-            <h3 className="text-lg mb-4">حذف چت</h3>
-            <p className="mb-4">
-              آیا مطمئن هستید که می‌خواهید این چت را حذف کنید؟
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setDeletingChatId(null)}
-                className="px-4 py-2 border rounded hover:bg-gray-100"
-              >
-                انصراف
-              </button>
-              <button
-                onClick={submitDelete}
-                className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
-              >
-                حذف
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        );
+      })}
     </div>
-  );
+
+    {/* Delete Confirmation Modal */}
+    {deletingChatId && (
+      <div className="fixed inset-0 bg-blue-200/60 flex justify-center items-center z-50">
+        <div className="bg-white p-6 rounded shadow-lg max-w-sm w-full text-right">
+          <h3 className="text-lg mb-4">حذف چت</h3>
+          <p className="mb-4">آیا مطمئن هستید که می‌خواهید این چت را حذف کنید؟</p>
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setDeletingChatId(null)}
+              className="px-4 py-2 border rounded hover:bg-gray-100"
+            >
+              انصراف
+            </button>
+            <button
+              onClick={submitDelete}
+              className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+            >
+              حذف
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+);
+
 }
