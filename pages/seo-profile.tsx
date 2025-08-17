@@ -8,6 +8,8 @@ import Image from "next/image";
 export default function ProfileForm() {
   const [type, setType] = useState<"personal" | "organizational">("personal");
   const [loading, setLoading] = useState(false);
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
 
   // فیلدهای مشترک
   const [fullName, setFullName] = useState("");
@@ -35,9 +37,6 @@ export default function ProfileForm() {
   const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
-  const [message, setMessage] = useState("");
-  const [profileId, setProfileId] = useState<string | null>(null);
-
   // گرفتن لیست پوشه‌ها
   useEffect(() => {
     fetch("/api/folders")
@@ -55,30 +54,10 @@ export default function ProfileForm() {
   useEffect(() => {
     const fetchProfile = async () => {
       setLoading(true);
-      let query = type === "personal"
-        ? `query {
-            personalProfiles {
-              id fullName email phone address city countryCode postalCode country logoUrl logoWidth
-            }
-          }`
-        : `query {
-            organizationals {
-              id fullName organizationName websiteName websiteAlternateName websiteDescription
-              email phone url address city countryCode postalCode country businessType logoUrl logoWidth
-            }
-          }`;
-
       try {
-        const res = await fetch(process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query }),
-        });
+        const res = await fetch(`/api/seo-profile?type=${type}`);
         const result = await res.json();
-
-        let dataItem = type === "personal"
-          ? result.data?.personalProfiles?.[0]
-          : result.data?.organizationals?.[0];
+        const dataItem = type === "personal" ? result.personalProfiles?.[0] : result.organizationals?.[0];
 
         if (dataItem) {
           setProfileId(dataItem.id || null);
@@ -134,52 +113,46 @@ export default function ProfileForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    let mutation = "";
-    let variables: Record<string, any> = {};
-
-    if (type === "personal") {
-      mutation = profileId
-        ? `mutation($id: ID!, $fullName: String!, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $logoUrl: String, $logoWidth: Int) {
-            updatePersonalProfile(where: { id: $id }, data: { fullName: $fullName, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-          }`
-        : `mutation($fullName: String!, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $logoUrl: String, $logoWidth: Int) {
-            createPersonalProfile(data: { fullName: $fullName, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-          }`;
-      variables = { id: profileId, fullName, email, phone, address, city, countryCode, postalCode, country, logoUrl, logoWidth };
-    } else {
-      mutation = profileId
-        ? `mutation($id: ID!, $type: String!, $fullName: String!, $organizationName: String, $websiteName: String, $websiteAlternateName: String, $websiteDescription: String, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $businessType: String, $url: String!, $logoUrl: String, $logoWidth: Int) {
-            updateOrganizational(where: { id: $id }, data: { type: $type, fullName: $fullName, organizationName: $organizationName, websiteName: $websiteName, websiteAlternateName: $websiteAlternateName, websiteDescription: $websiteDescription, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, businessType: $businessType, url: $url, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-          }`
-        : `mutation($type: String!, $fullName: String!, $organizationName: String, $websiteName: String, $websiteAlternateName: String, $websiteDescription: String, $email: String!, $phone: String, $address: String, $city: String, $countryCode: String, $postalCode: String, $country: String, $businessType: String, $url: String!, $logoUrl: String, $logoWidth: Int) {
-            createOrganizational(data: { type: $type, fullName: $fullName, organizationName: $organizationName, websiteName: $websiteName, websiteAlternateName: $websiteAlternateName, websiteDescription: $websiteDescription, email: $email, phone: $phone, address: $address, city: $city, countryCode: $countryCode, postalCode: $postalCode, country: $country, businessType: $businessType, url: $url, logoUrl: $logoUrl, logoWidth: $logoWidth }) { id }
-          }`;
-      variables = { id: profileId, type, fullName, organizationName, websiteName, websiteAlternateName, websiteDescription, email, phone, address, city, countryCode, postalCode, country, businessType, url, logoUrl, logoWidth };
-    }
+    setMessage("");
+    const payload = {
+      type,
+      id: profileId,
+      fullName,
+      email,
+      phone,
+      address,
+      city,
+      countryCode,
+      postalCode,
+      country,
+      logoUrl,
+      logoWidth,
+      organizationName,
+      websiteName,
+      websiteAlternateName,
+      websiteDescription,
+      businessType,
+      url,
+    };
 
     try {
-      const res = await fetch("http://localhost:3000/api/graphql", {
-        method: "POST",
+      const method = profileId ? "PUT" : "POST";
+      const res = await fetch("/api/seo-profile", {
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: mutation, variables }),
+        body: JSON.stringify(payload),
       });
       const result = await res.json();
-      if (result.errors) {
-        setMessage("❌ خطا در ذخیره اطلاعات");
-      } else {
+      if (res.ok) {
         setMessage("✅ با موفقیت ذخیره شد!");
-        if (!profileId) {
-          const newId = type === "personal"
-            ? result.data?.createPersonalProfile?.id
-            : result.data?.createOrganizational?.id || null;
-          setProfileId(newId);
-        }
+        if (!profileId) setProfileId(result.data?.[type === "personal" ? "createPersonalProfile" : "createOrganizational"]?.id || null);
+      } else {
+        setMessage("❌ خطا در ذخیره اطلاعات");
       }
-    } catch {
+    } catch (err) {
       setMessage("❌ خطای شبکه یا سرور");
     }
   };
-
 
   return (
     <AdminLayout>
