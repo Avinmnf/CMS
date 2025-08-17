@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
-import { request } from "graphql-request";
 import {
   FaInstagram,
   FaXTwitter,
@@ -8,10 +7,6 @@ import {
   FaWhatsapp,
   FaLinkedin,
 } from "react-icons/fa6";
-
-const endpoint =
-  process.env.NEXT_PUBLIC_GRAPHQL_URL ||
-  "http://localhost:3000/api/graphql";
 
 type SocialLinkType = {
   id: string;
@@ -36,30 +31,14 @@ export default function SocialLinksPage() {
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState(false);
 
-  // گرفتن داده‌ها از API
+  // گرفتن داده‌ها از API داخلی
   useEffect(() => {
     async function fetchData() {
       try {
-        const res = await request<{
-          socialLinks: SocialLinkType[];
-        }>(
-          endpoint,
-          `
-          query {
-            socialLinks {
-              id
-              instagram
-              x
-              telegram
-              whatsapp
-              linkedin
-            }
-          }
-        `
-        );
-
-        if (res.socialLinks.length > 0) {
-          const link = res.socialLinks[0];
+        const res = await fetch("/api/social-links");
+        const data = await res.json();
+        const link = data.socialLinks?.[0];
+        if (link) {
           setFormData({
             id: link.id,
             instagram: Array.isArray(link.instagram)
@@ -67,11 +46,7 @@ export default function SocialLinksPage() {
               : link.instagram
               ? [link.instagram]
               : [""],
-            x: Array.isArray(link.x)
-              ? link.x
-              : link.x
-              ? [link.x]
-              : [""],
+            x: Array.isArray(link.x) ? link.x : link.x ? [link.x] : [""],
             telegram: Array.isArray(link.telegram)
               ? link.telegram
               : link.telegram
@@ -138,32 +113,19 @@ export default function SocialLinksPage() {
 
     try {
       if (formData.id) {
-        await request(
-          endpoint,
-          `
-          mutation UpdateSocialLink($id: ID!, $data: SocialLinkUpdateInput!) {
-            updateSocialLink(where: { id: $id }, data: $data) {
-              id
-            }
-          }
-        `,
-          { id: formData.id, data }
-        );
+        await fetch("/api/social-links", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: formData.id, ...data }),
+        });
       } else {
-        const res = await request<{
-          createSocialLink: { id: string };
-        }>(
-          endpoint,
-          `
-          mutation CreateSocialLink($data: SocialLinkCreateInput!) {
-            createSocialLink(data: $data) {
-              id
-            }
-          }
-        `,
-          { data }
-        );
-        setFormData((prev) => ({ ...prev, id: res.createSocialLink.id }));
+        const res = await fetch("/api/social-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const result = await res.json();
+        setFormData((prev) => ({ ...prev, id: result.createSocialLink.id }));
       }
 
       setSuccess(true);
@@ -180,11 +142,7 @@ export default function SocialLinksPage() {
     label: string;
     icon: React.ReactNode;
   }[] = [
-    {
-      key: "instagram",
-      label: "Instagram",
-      icon: <FaInstagram className="text-pink-500" />,
-    },
+    { key: "instagram", label: "Instagram", icon: <FaInstagram className="text-pink-500" /> },
     { key: "x", label: "X (Twitter)", icon: <FaXTwitter className="text-black" /> },
     { key: "telegram", label: "Telegram", icon: <FaTelegram className="text-blue-500" /> },
     { key: "whatsapp", label: "WhatsApp", icon: <FaWhatsapp className="text-green-500" /> },
@@ -215,9 +173,7 @@ export default function SocialLinksPage() {
                     className="flex-grow rounded px-3 py-2 border-none"
                     placeholder={`لینک ${label.toLowerCase()} را وارد کنید.`}
                     value={value}
-                    onChange={(e) =>
-                      handleArrayChange(key, idx, e.target.value)
-                    }
+                    onChange={(e) => handleArrayChange(key, idx, e.target.value)}
                   />
                   <button
                     type="button"
