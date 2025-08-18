@@ -16,7 +16,6 @@ interface Role {
 }
 
 export default function RegisterForm() {
-  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
   const router = useRouter();
   const [roles, setRoles] = useState<Role[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState("");
@@ -40,43 +39,26 @@ export default function RegisterForm() {
   useEffect(() => {
     const fetchRoles = async () => {
       try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            query: `
-              query {
-                roles {
-                  id
-                  name
-                }
-              }
-            `,
-          }),
-        });
-
-        const result = await res.json();
-        const hidden = JSON.parse(localStorage.getItem('hiddenRoles') || '[]');
-        const visibleRoles = (result.data?.roles || []).filter((role: Role) => !hidden.includes(role.id));
-
-        setRoles(visibleRoles);
+        const res = await fetch("/api/roles/index1");
+        if (!res.ok) throw new Error("Failed to fetch roles");
+        const data = await res.json();
+        setRoles(data); // مطابق با API roles
       } catch (err) {
         console.error("خطا در دریافت نقش‌ها:", err);
       }
     };
-
     fetchRoles();
   }, []);
 
   useEffect(() => {
-    async function fetchFolders() {
+    const fetchFolders = async () => {
       const res = await fetch("/api/folders");
       const data = await res.json();
       if (data.folders?.length) {
         setFolders(data.folders);
         setSelectedFolder(data.folders[0]);
       }
-    }
+    };
     fetchFolders();
   }, []);
 
@@ -87,67 +69,61 @@ export default function RegisterForm() {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
 
-    if (name === "email") {
-      setEmailError(validateEmail(value) ? "" : "ایمیل معتبر نیست");
-    }
+    if (name === "email") setEmailError(validateEmail(value) ? "" : "ایمیل معتبر نیست");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { name, email, password, gender, address } = formData;
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  const { name, email, password, gender, address } = formData;
 
-    if (!name || !email || !password || !gender || !selectedRoleId || !birthDate || !address) {
-      alert("لطفاً تمام فیلدها را پر کنید.");
-      return;
+  if (!name || !email || !password || !gender || !selectedRoleId || !birthDate || !address) {
+    alert("لطفاً تمام فیلدها را پر کنید.");
+    return;
+  }
+
+  if (!validateEmail(email)) {
+    setEmailError("ایمیل معتبر نیست");
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const payload = {
+      name,
+      email,
+      password, // <--- مطمئن می‌شویم مقدار دارد
+      gender,
+      address,
+      birthDate: birthDate?.toDate(),
+      imageUrl,
+      roleId: selectedRoleId,
+    };
+
+    console.log("Sending payload:", payload); // <--- برای اطمینان از داده‌ها
+
+    const res = await fetch("/api/users/add-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const result = await res.json();
+    console.log("Create user result:", result);
+
+    if (!res.ok) {
+      alert(`❌ ${result.error || result.errors?.[0]?.message || "خطا در ثبت کاربر"}`);
+    } else {
+      alert("✅ ثبت‌ نام موفق بود");
+      router.push("/users");
     }
+  } catch (err) {
+    console.error(err);
+    alert("❌ خطا در ارتباط با سرور");
+  } finally {
+    setLoading(false);
+  }
+};
 
-    if (!validateEmail(email)) {
-      setEmailError("ایمیل معتبر نیست");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const res = await fetch("http://localhost:3000/api/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: `
-            mutation CreateUser($data: UserCreateInput!) {
-              createUser(data: $data) {
-                id
-              }
-            }
-          `,
-          variables: {
-            data: {
-              name,
-              email,
-              password,
-              gender,
-              address,
-              birthDate: birthDate.toDate(),
-              imageUrl,
-              role: { connect: { id: selectedRoleId } },
-            },
-          },
-        }),
-      });
-
-      const result = await res.json();
-      if (result.errors) {
-        alert(`❌ ${result.errors[0]?.message}`);
-      } else {
-        alert("✅ ثبت‌ نام موفق بود");
-        router.push("/users");
-      }
-    } catch (err) {
-      alert("❌ خطا در ارتباط با سرور");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <AdminLayout>
@@ -179,7 +155,7 @@ export default function RegisterForm() {
 
             {/* password with toggle */}
             <div>
-              <label className="block text-sm  font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 رمز عبور <span className="text-red-600">*</span>
               </label>
               <div className="relative">
@@ -193,7 +169,7 @@ export default function RegisterForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-  flex items-center text-gray-600"
+                  className="absolute inset-y-0 right-0 flex items-center text-gray-600 px-2"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -201,114 +177,56 @@ export default function RegisterForm() {
               </div>
             </div>
 
-            {/* role */}
-          <div className="mb-4">
-          <label className="block text-sm font-semibold text-gray-800 mb-2">
-            نقش <span className="text-red-500">*</span>
-          </label>
-          <div className="relative">
-            <select
-              value={selectedRoleId}
-              onChange={(e) => setSelectedRoleId(e.target.value)}
-              className="w-full appearance-none bg-white border border-gray-300 rounded-xl px-4 py-2 pr-10 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-700"
-            >
-              <option value="" disabled>-- انتخاب نقش --</option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-              <svg
-                className="h-4 w-4"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
+            {/* role select */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-800 mb-2">
+                نقش <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={selectedRoleId}
+                onChange={(e) => setSelectedRoleId(e.target.value)}
+                className="w-full border border-gray-300 rounded-xl px-4 py-2 text-sm text-gray-700"
               >
-                <path
-                  fillRule="evenodd"
-                  d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.08 1.04l-4.25 4.25a.75.75 0 01-1.08 0L5.25 8.27a.75.75 0 01-.02-1.06z"
-                  clipRule="evenodd"
-                />
-              </svg>
+                <option value="" disabled>-- انتخاب نقش --</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>{role.name}</option>
+                ))}
+              </select>
             </div>
-          </div>
-        </div>
 
-
-        <div className="mb-4">
-        <label className="block text-sm font-semibold text-gray-800 mb-2">
-          جنسیت <span className="text-red-500">*</span>
-        </label>
-        <div className="relative">
-          <select
-            name="gender"
-            value={formData.gender}
-            onChange={handleChange}
-            className="w-full appearance-none bg-white border border-gray-300 rounded-xl px-4 py-2 pr-10 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-700"
-          >
-            <option value="" disabled>-- انتخاب جنسیت --</option>
-            <option value="FEMALE">زن</option>
-            <option value="MALE">مرد</option>
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-            <svg
-              className="h-4 w-4"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.08 1.04l-4.25 4.25a.75.75 0 01-1.08 0L5.25 8.27a.75.75 0 01-.02-1.06z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-        </div>
-      </div>
-
+            {/* gender */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-800 mb-2">
+                جنسیت <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="gender"
+                value={formData.gender}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-xl px-4 py-2 text-sm text-gray-700"
+              >
+                <option value="" disabled>-- انتخاب جنسیت --</option>
+                <option value="FEMALE">زن</option>
+                <option value="MALE">مرد</option>
+              </select>
+            </div>
 
             {/* birth date */}
-          <div className="mb-4">
-              <label className="block text-sm font-semibold text-gray-800 mb-2">
-                تاریخ تولد
-              </label>
-              <div className="relative">
-                <DatePicker
-                  calendar={persian}
-                  locale={persian_fa}
-                  value={birthDate}
-                  onChange={setBirthDate}
-                  format="YYYY/MM/DD"
-                  calendarPosition="bottom-right"
-                  placeholder="روز / ماه / سال"
-                  editable={false}
-                  inputClass="w-full bg-white border border-gray-300 rounded-xl px-4 py-2 pr-10 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-700"
-                />
-                <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                </div>
-              </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-800 mb-2">تاریخ تولد</label>
+              <DatePicker
+                calendar={persian}
+                locale={persian_fa}
+                value={birthDate}
+                onChange={setBirthDate}
+                format="YYYY/MM/DD"
+                inputClass="w-full border border-gray-300 rounded-xl px-4 py-2 text-sm text-gray-700"
+                placeholder="روز / ماه / سال"
+              />
             </div>
 
-
             {/* submit */}
-            <div className="col-span-1 text-center md:col-span-2 mt-4">
+            <div className="col-span-1 md:col-span-2 text-center mt-4">
               <button
                 type="submit"
                 disabled={loading}
@@ -323,22 +241,18 @@ export default function RegisterForm() {
         {/* image section */}
         <div className="w-full md:w-1/4 bg-white p-5 rounded-xl shadow h-fit">
           <p className="font-semibold text-gray-700">تصویر شاخص</p>
-
           {imageUrl && (
             <div className="relative mt-3">
               <Image src={imageUrl} alt="عکس شخص" width={260} height={280} className="rounded-md w-full" />
               <button
                 type="button"
                 onClick={() => setImageUrl("")}
-                
                 className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                title="حذف تصویر"
               >
                 &times;
               </button>
             </div>
           )}
-
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
@@ -358,7 +272,6 @@ export default function RegisterForm() {
               >
                 ✕
               </button>
-
               <ImageSelector
                 folders={folders}
                 selectedFolder={selectedFolder}

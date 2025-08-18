@@ -15,10 +15,21 @@ interface Role {
   name: string;
 }
 
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  address: string;
+  gender: string;
+  birthDate?: string;
+  imageUrl?: string;
+  role?: Role;
+}
+
 export default function EditUserForm() {
   const router = useRouter();
   const { id: userId } = router.query;
-  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
+
   const [roles, setRoles] = useState<Role[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [formData, setFormData] = useState({
@@ -32,37 +43,32 @@ export default function EditUserForm() {
   const [emailError, setEmailError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
   const [imageUrl, setImageUrl] = useState("");
+
+  // مودال گالری
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
+  // دریافت نقش‌ها
   useEffect(() => {
     const fetchRoles = async () => {
       try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: `query { roles { id name } }` }),
-        });
-        const json = await res.json();
-        const hidden = JSON.parse(localStorage.getItem("hiddenRoles") || "[]");
-        const visibleRoles = (json.data?.roles || []).filter(
-          (role: Role) => !hidden.includes(role.id)
-        );
-        setRoles(visibleRoles);
-      } catch (error) {
-        console.error("خطا در دریافت نقش‌ها:", error);
+        const res = await fetch("/api/roles/index1");
+        if (!res.ok) throw new Error("خطا در دریافت نقش‌ها");
+        const data: Role[] = await res.json();
+        setRoles(data || []);
+      } catch (err) {
+        console.error("خطا در دریافت نقش‌ها:", err);
       }
     };
-
     fetchRoles();
   }, []);
 
+  // دریافت فولدرها برای گالری
   useEffect(() => {
-    async function fetchFolders() {
+    const fetchFolders = async () => {
       try {
         const res = await fetch("/api/folders");
         const data = await res.json();
@@ -70,89 +76,67 @@ export default function EditUserForm() {
           setFolders(data.folders);
           setSelectedFolder(data.folders[0]);
         }
-      } catch (error) {
-        console.error("خطا در دریافت پوشه‌ها:", error);
+      } catch (err) {
+        console.error("خطا در دریافت فولدرها:", err);
       }
-    }
+    };
     fetchFolders();
   }, []);
 
+  // دریافت اطلاعات کاربر
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !roles.length) return;
 
     const fetchUser = async () => {
       try {
-        const res = await fetch("http://localhost:3000/api/graphql", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            query: `
-              query GetUser($id: ID!) {
-                user(where: { id: $id }) {
-                  id
-                  name
-                  email
-                  address
-                  gender
-                  birthDate
-                  imageUrl
-                  role { id }
-                }
-              }
-            `,
-            variables: { id: userId },
-          }),
-        });
-
-        const result = await res.json();
-        const user = result.data?.user;
-        if (user) {
-          setFormData({
-            name: user.name,
-            email: user.email,
-            password: "", // رمز عبور را پر نکنید، خالی بگذارید
-            gender: user.gender,
-            address: user.address,
-          });
-          setSelectedRoleId(user.role?.id || "");
-          setBirthDate(user.birthDate ? new DateObject(user.birthDate) : null);
-          setImageUrl(user.imageUrl || "");
-        } else {
+        const res = await fetch(`/api/users/${userId}`);
+        if (res.status === 404) {
           alert("کاربری با این شناسه یافت نشد.");
           router.push("/users");
+          return;
         }
-      } catch (error) {
+        if (!res.ok) throw new Error("خطا در دریافت اطلاعات کاربر");
+
+        const user: User = await res.json();
+
+        setFormData({
+          name: user.name,
+          email: user.email,
+          password: "",
+          gender: user.gender,
+          address: user.address,
+        });
+        setBirthDate(user.birthDate ? new DateObject(user.birthDate) : null);
+        setImageUrl(user.imageUrl || "");
+
+        const role = roles.find((r) => r.id === user.role?.id || r.name === user.role?.name);
+        setSelectedRoleId(role?.id || "");
+      } catch (err) {
+        console.error(err);
         alert("خطا در دریافت اطلاعات کاربر");
-        console.error(error);
       }
     };
 
     fetchUser();
-  }, [userId, router]);
+  }, [userId, roles, router]);
 
   const validateEmail = (email: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    if (name === "email") {
-      setEmailError(validateEmail(value) ? "" : "ایمیل معتبر نیست");
-    }
+    if (name === "email") setEmailError(validateEmail(value) ? "" : "ایمیل معتبر نیست");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     const { name, email, password, gender, address } = formData;
 
     if (!name || !email || !gender || !selectedRoleId || !birthDate || !address) {
       alert("لطفاً تمام فیلدها را پر کنید.");
       return;
     }
-
     if (!validateEmail(email)) {
       setEmailError("ایمیل معتبر نیست");
       return;
@@ -161,43 +145,34 @@ export default function EditUserForm() {
     setLoading(true);
 
     try {
-      const res = await fetch("http://localhost:3000/api/graphql", {
-        method: "POST",
+      const payload: any = {
+        name,
+        email,
+        gender,
+        address,
+        birthDate: birthDate?.toDate(),
+        imageUrl,
+        roleId: selectedRoleId,
+      };
+      if (password) payload.password = password;
+
+      const res = await fetch(`/api/users/${userId}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: `
-            mutation UpdateUser($id: ID!, $data: UserUpdateInput!) {
-              updateUser(where: { id: $id }, data: $data) {
-                id
-              }
-            }
-          `,
-          variables: {
-            id: userId,
-            data: {
-              name,
-              email,
-              ...(password ? { password } : {}), // اگر رمز جدید وارد شد ارسال شود
-              gender,
-              address,
-              birthDate: birthDate.toDate(),
-              imageUrl,
-              role: { connect: { id: selectedRoleId } },
-            },
-          },
-        }),
+        body: JSON.stringify(payload),
       });
 
       const result = await res.json();
-      if (result.errors) {
-        alert(`❌ ${result.errors[0]?.message}`);
+
+      if (!res.ok) {
+        alert(`❌ ${result.error || result.errors?.[0]?.message || "خطا در ویرایش کاربر"}`);
       } else {
         alert("✅ کاربر با موفقیت ویرایش شد");
         router.push("/users");
       }
-    } catch (error) {
+    } catch (err) {
+      console.error(err);
       alert("❌ خطا در ارتباط با سرور");
-      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -209,7 +184,7 @@ export default function EditUserForm() {
         <div className="w-full md:w-3/4 bg-white p-6 rounded-xl shadow">
           <h2 className="text-2xl font-bold text-gray-800 mb-6">ویرایش کاربر</h2>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* فیلدهای متنی به جز رمز */}
+            {/* name, email, address */}
             {["name", "email", "address"].map((field) => (
               <div key={field}>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -231,7 +206,7 @@ export default function EditUserForm() {
               </div>
             ))}
 
-            {/* فیلد رمز عبور با آیکون */}
+            {/* password */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 رمز عبور جدید
@@ -254,12 +229,9 @@ export default function EditUserForm() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              <p className="text-gray-500 text-sm mt-1">
-                اگر نمی‌خواهید رمز عبور را تغییر دهید، این فیلد را خالی بگذارید.
-              </p>
             </div>
 
-            {/* نقش */}
+            {/* role */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 نقش <span className="text-red-600">*</span>
@@ -271,14 +243,12 @@ export default function EditUserForm() {
               >
                 <option value="">-- انتخاب نقش --</option>
                 {roles.map((role) => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
-                  </option>
+                  <option key={role.id} value={role.id}>{role.name}</option>
                 ))}
               </select>
             </div>
 
-            {/* جنسیت */}
+            {/* gender */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 جنسیت <span className="text-red-600">*</span>
@@ -295,7 +265,7 @@ export default function EditUserForm() {
               </select>
             </div>
 
-            {/* تاریخ تولد */}
+            {/* birth date */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ تولد</label>
               <DatePicker
@@ -305,14 +275,12 @@ export default function EditUserForm() {
                 onChange={setBirthDate}
                 inputClass="w-full border border-gray-300 rounded-lg px-4 py-2"
                 format="YYYY/MM/DD"
-                calendarPosition="bottom-right"
                 placeholder="روز/ماه/سال"
-                editable={false}
               />
             </div>
 
-            {/* دکمه */}
-            <div className="col-span-1 text-center md:col-span-2 mt-4">
+            {/* submit */}
+            <div className="col-span-1 md:col-span-2 text-center mt-4">
               <button
                 type="submit"
                 disabled={loading}
@@ -324,17 +292,16 @@ export default function EditUserForm() {
           </form>
         </div>
 
-        {/* تصویر */}
+        {/* image */}
         <div className="w-full md:w-1/4 bg-white p-5 rounded-xl shadow h-fit">
           <p className="font-semibold text-gray-700">تصویر شاخص</p>
           {imageUrl && (
             <div className="relative mt-3">
-              <Image src={imageUrl} width={260} height={280} className="rounded-md w-full" alt="تصویر شاخص" />
+              <Image src={imageUrl} alt="عکس کاربر" width={260} height={280} className="rounded-md w-full" />
               <button
                 type="button"
                 onClick={() => setImageUrl("")}
                 className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                title="حذف تصویر"
               >
                 &times;
               </button>
@@ -349,7 +316,7 @@ export default function EditUserForm() {
           </button>
         </div>
 
-        {/* مودال انتخاب عکس */}
+        {/* modal */}
         {isModalOpen && (
           <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center">
             <div className="bg-white p-4 rounded-2xl shadow w-8/12 h-8/12 overflow-hidden relative">
