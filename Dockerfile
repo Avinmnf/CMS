@@ -12,7 +12,7 @@
     
     # ✨ این خط را اضافه کن: مقادیر production در زمان build تزریق می‌شوند
     # اگر فایل .env.production نداری، این خط را حذف کن
-    COPY .env.production .env
+    COPY cms/.env.production .env
     
     # (اختیاری شما که گذاشته بودی)
     RUN npm ci --include=optional
