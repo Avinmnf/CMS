@@ -81,7 +81,7 @@ export default function ChatWindow({
     }
 
     setLoading(true);
-    fetch(`http://localhost:3004/messages/${chatRoomId}`, {
+    fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/messages/${chatRoomId}` || `http://localhost:3004/messages/${chatRoomId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -97,7 +97,7 @@ export default function ChatWindow({
       });
 
     // Fetch chat room details including participants
-    fetch(`http://localhost:3004/getchatroom/${chatRoomId}`, {
+    fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/getchatroom/${chatRoomId}` || `http://localhost:3004/getchatroom/${chatRoomId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -184,7 +184,7 @@ export default function ChatWindow({
     setReplyingTo(null);
 
     try {
-      const res = await fetch("http://localhost:3004/sendmessage", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/sendmessage/` || "http://localhost:3004/sendmessage", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -213,7 +213,7 @@ export default function ChatWindow({
 
   const deleteMessage = async (messageId: string) => {
     try {
-      const res = await fetch(`http://localhost:3004/messages/${messageId}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/messages/${messageId}` || `http://localhost:3004/messages/${messageId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -246,7 +246,7 @@ export default function ChatWindow({
     try {
       await Promise.all(
         Array.from(selectedIds).map((id) =>
-          fetch(`http://localhost:3004/messages/${id}`, {
+          fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/messages/${id}` || `http://localhost:3004/messages/${id}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
           })

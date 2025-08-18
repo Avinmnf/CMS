@@ -58,7 +58,7 @@ export default function CreateChatRoom({ onRoomCreated }: Props) {
         participantIds: selectedUserIds,
       };
 
-      const res = await fetch("http://localhost:3004/chatroom", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/chatroom` || "http://localhost:3004/chatroom", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

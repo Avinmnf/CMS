@@ -72,7 +72,7 @@ useEffect(() => {
   const timeoutId = setTimeout(async () => {
     setSearchLoading(true);
     try {
-      const res = await fetch(
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/users?search=${encodeURIComponent(searchQuery)}` ||
         `http://localhost:3004/users?search=${encodeURIComponent(searchQuery)}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -101,7 +101,7 @@ useEffect(() => {
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(
+        const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/chatroom-participants/${currentRoom.id}` ||
           `http://localhost:3004/chatroom-participants/${currentRoom.id}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
@@ -164,7 +164,7 @@ useEffect(() => {
     if (!currentRoom?.id || !newChatName.trim()) return;
 
     try {
-      const res = await fetch(
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/getchatroom/${currentRoom.id}` ||
         `http://localhost:3004/getchatroom/${currentRoom.id}`,
         {
           method: "PATCH",
@@ -195,7 +195,7 @@ useEffect(() => {
     if (!currentRoom?.id) return;
 
     try {
-      const res = await fetch(
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/getchatroom/${currentRoom.id}` ||
         `http://localhost:3004/getchatroom/${currentRoom.id}`,
         {
           method: "DELETE",
@@ -222,7 +222,7 @@ useEffect(() => {
     if (!currentRoom?.id || !newParticipantId.trim()) return;
 
     try {
-      const res = await fetch(
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/chatroom-participants/${currentRoom.id}` ||
         `http://localhost:3004/chatroom-participants/${currentRoom.id}`,
         {
           method: "POST",
@@ -255,7 +255,7 @@ useEffect(() => {
     try {
       // Convert to array and remove each participant
       const removePromises = Array.from(participantsToRemove).map((userId) =>
-        fetch(
+        fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/chatroom-participants/${currentRoom.id}/${userId}` ||
           `http://localhost:3004/chatroom-participants/${currentRoom.id}/${userId}`,
           {
             method: "DELETE",

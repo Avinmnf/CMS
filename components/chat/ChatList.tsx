@@ -41,7 +41,7 @@ export default function ChatList({
     const fetchChatRooms = async () => {
       setLoading(true);
       try {
-        const res = await fetch("http://localhost:3004/getchatroom", {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/getchatroom/` || "http://localhost:3004/getchatroom", {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
@@ -126,8 +126,7 @@ export default function ChatList({
     if (!deletingChatId) return;
 
     try {
-      const res = await fetch(
-        `http://localhost:3004/getchatroom/${deletingChatId}`,
+      const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/getchatroom/${deletingChatId}` || `http://localhost:3004/getchatroom/${deletingChatId}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
