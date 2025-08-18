@@ -53,6 +53,13 @@ export default function UsersTable() {
     }
   };
 
+  const updateUserInList = (updatedUser: User) => {
+  setUsers(prev =>
+    prev.map(u => (u.id === updatedUser.id ? updatedUser : u))
+  );
+};
+
+
   useEffect(() => {
     fetchUsers();
   }, []);

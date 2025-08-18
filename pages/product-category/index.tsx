@@ -29,8 +29,7 @@ type ProductCategory = {
 };
 
 export default function ProductsTable() {
-  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
-
+  const endpoint = '/api/product-categories'; // استفاده از API مستقل
   const [products, setProducts] = useState<ProductCategory[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<ProductCategory[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -46,44 +45,18 @@ export default function ProductsTable() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-            query {
-              productCategories {
-                id
-                title
-                slug
-                description
-                imageUrl
-                galleryUrls
-                createdAt
-              }
-            }
-          `,
-        }),
+      const res = await fetch(endpoint);
+      if (!res.ok) throw new Error('خطا در دریافت دسته‌بندی‌ها');
+      const data: ProductCategory[] = await res.json();
+      const sortedProducts = data.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
       });
-
-      const result = await res.json();
-      if (result.errors || !result.data?.productCategories) {
-        setError('خطا در دریافت دسته‌بندی‌ها');
-        setProducts([]);
-        setFilteredProducts([]);
-      } else {
-        const sortedProducts = result.data.productCategories.sort(
-          (a: ProductCategory, b: ProductCategory) => {
-            const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            return dateB - dateA;
-          }
-        );
-        setProducts(sortedProducts);
-        setFilteredProducts(sortedProducts);
-      }
-    } catch (err) {
-      setError('خطا در ارتباط با سرور');
+      setProducts(sortedProducts);
+      setFilteredProducts(sortedProducts);
+    } catch (err: any) {
+      setError(err.message || 'خطا در ارتباط با سرور');
       setProducts([]);
       setFilteredProducts([]);
     } finally {
@@ -100,13 +73,11 @@ export default function ProductsTable() {
     const filtered = products.filter((product) =>
       product.title.toLowerCase().includes(query.toLowerCase())
     );
-
     const sortedFiltered = filtered.sort((a, b) => {
       const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
       return dateB - dateA;
     });
-
     setFilteredProducts(sortedFiltered);
   };
 
@@ -123,22 +94,11 @@ export default function ProductsTable() {
     if (!deleteId) return;
     try {
       const res = await fetch(endpoint, {
-        method: 'POST',
+        method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-            mutation DeleteProductCategory($id: ID!) {
-              deleteProductCategory(where: { id: $id }) {
-                id
-              }
-            }
-          `,
-          variables: { id: deleteId },
-        }),
+        body: JSON.stringify({ id: deleteId }),
       });
-
-      const result = await res.json();
-      if (result.errors) throw new Error(result.errors[0].message);
+      if (!res.ok) throw new Error('حذف انجام نشد');
       fetchProducts();
     } catch (err) {
       alert('❌ حذف محصول انجام نشد');
@@ -153,18 +113,9 @@ export default function ProductsTable() {
     try {
       for (const id of selectedIds) {
         await fetch(endpoint, {
-          method: 'POST',
+          method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query: `
-              mutation DeleteProductCategory($id: ID!) {
-                deleteProductCategory(where: { id: $id }) {
-                  id
-                }
-              }
-            `,
-            variables: { id },
-          }),
+          body: JSON.stringify({ id }),
         });
       }
       fetchProducts();
