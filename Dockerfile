@@ -1,32 +1,24 @@
-# ---------- deps ----------
-    FROM node:20-bullseye-slim AS deps
+# ---------- build ----------
+    FROM node:20-bullseye-slim AS build
     WORKDIR /app
     
-    # به‌جای دو بار نصب، یک بار نصب کامل انجام بده
+    RUN echo "optional=true\nignore-scripts=false" > .npmrc
+    
     COPY package.json package-lock.json ./
-    # اسکریپت‌ها لازم‌اند، optional هم اگر نیاز داری فعال می‌ماند
     RUN npm ci --include=optional
     
-    # ---------- builder ----------
-    FROM node:20-bullseye-slim AS builder
-    WORKDIR /app
-    
-    # تنظیمات کم‌کردن مصرف حافظه در build
-    ENV NEXT_TELEMETRY_DISABLED=1 \
-        NEXT_SKIP_TYPECHECK=1 \ 
-        NODE_ENV=production \
-        NODE_OPTIONS="--max-old-space-size=1024" \
-        NEXT_DISABLE_SOURCEMAPS=1
-    
-    COPY --from=deps /app/node_modules ./node_modules
+    # کپی سورس
     COPY . .
     
-    # اگر واقعا env.production داری:
-    # COPY env.production .env
+    # ✨ این خط را اضافه کن: مقادیر production در زمان build تزریق می‌شوند
+    # اگر فایل .env.production نداری، این خط را حذف کن
+    COPY env.production .env
     
-    # اگر lightningcss واقعا لازم نیست، این خط را حذف کن
-    # RUN npm rebuild lightningcss --verbose
+    # (اختیاری شما که گذاشته بودی)
+    RUN npm ci --include=optional
+    RUN npm rebuild lightningcss --verbose
     
+    RUN npx next telemetry disable
     RUN npm run build
     
     # ---------- runner ----------
@@ -34,19 +26,8 @@
     WORKDIR /app
     ENV NODE_ENV=production
     ENV PORT=3000
-    ENV NEXT_TELEMETRY_DISABLED=1
     
-    # فقط آرتیفکت‌های لازم برای اجرای standalone را کپی کن
-    # ساختار توسط next.‌js تولید می‌شود
-
-    COPY --from=builder /app/.next/static ./.next/static
-    COPY --from=builder /app/public ./public
+    # همه خروجی build و سورس لازم را می‌آورد (الگوی خودت را نگه داشتم)
+    COPY --from=build /app ./
+    CMD ["npx", "next", "start", "-p", "3000"]
     
-    # اگر اپ تو با فایل‌های دیگری (مثلا locales) نیاز دارد، اضافه کن:
-    # COPY --from=builder /app/locales ./locales
-    
-    # در صورت نیاز به محدود کردن رمِ Node در زمان اجرا:
-    ENV NODE_OPTIONS="--max-old-space-size=256"
-    
-    EXPOSE 3000
-    CMD ["node", "server.js"]
