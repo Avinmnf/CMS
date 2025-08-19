@@ -38,7 +38,7 @@
     
     # فقط آرتیفکت‌های لازم برای اجرای standalone را کپی کن
     # ساختار توسط next.‌js تولید می‌شود
-    COPY --from=builder /app/.next/standalone ./
+
     COPY --from=builder /app/.next/static ./.next/static
     COPY --from=builder /app/public ./public
     
