@@ -49,6 +49,7 @@ export default function EditPost() {
             canonical
             content
           }
+            
         }
       `
       const res = await fetch('/api/update-category', {

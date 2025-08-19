@@ -1,70 +1,82 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
+// pages/api/update-category.ts
+import type { NextApiRequest, NextApiResponse } from "next";
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
-if (!GRAPHQL_URL) {
-  throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
-}
+const GRAPHQL_URL =
+  process.env.NEXT_PUBLIC_CMS_URL || "http://localhost:3000/api/graphql";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ message: 'Method Not Allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "POST") {
+    return res
+      .status(405)
+      .json({ message: "Method not allowed. Use POST method." });
   }
 
-  const {
-    id,
-    title,
-    slug,
-    seoTitle,
-    seoDescription,
-    description,
-    imageUrl,
-    imageAlt,
-    canonical,
-    content,
-  } = req.body;
-
-  if (!id) {
-    return res.status(400).json({ message: 'ID دسته‌بندی مشخص نشده' });
-  }
-
-  const mutation = `
-    mutation {
-      updateCategory(
-        where: { id: "${id}" },
-        data: {
-          title: "${title}",
-          slug: "${slug}",
-          seoTitle: "${seoTitle}",
-          seoDescription: "${seoDescription}",
-          description: "${description}",
-          imageUrl: "${imageUrl}",
-          imageAlt: "${imageAlt}",
-          canonical: "${canonical}",
-          content: ${JSON.stringify(content)}
-        }
-      ) {
-        id
-        title
-      }
-    }
-  `;
+  const body = req.body;
 
   try {
-    const response = await fetch("http://localhost:3000/api/graphql", {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: mutation }),
-    });
+    // اگر body.query وجود داشته باشه یعنی فقط داره داده رو میخونه
+    if (body.query) {
+      const fetchRes = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: body.query }),
+      });
 
-    const data = await response.json();
-
-    if (data.errors) {
-      return res.status(500).json({ message: 'GraphQL Error', errors: data.errors });
+      const data = await fetchRes.json();
+      return res.status(200).json(data);
     }
 
-    return res.status(200).json({ message: 'دسته‌بندی بروزرسانی شد', category: data.data.updateCategory });
+    // اگر داده‌ها برای آپدیت باشن
+    const mutation = `
+      mutation UpdateCategory($id: ID!, $data: CategoryUpdateInput!) {
+        updateCategory(where: { id: $id }, data: $data) {
+          id
+          title
+          slug
+          seoTitle
+          seoDescription
+          description
+          imageUrl
+          imageAlt
+          canonical
+          content
+        }
+      }
+    `;
+
+    const variables = {
+      id: body.id,
+      data: {
+        title: body.title,
+        slug: body.slug,
+        seoTitle: body.seoTitle,
+        seoDescription: body.seoDescription,
+        description: body.description,
+        imageUrl: body.imageUrl,
+        imageAlt: body.imageAlt,
+        canonical: body.canonical,
+        content: body.content,
+      },
+    };
+
+    const fetchRes = await fetch(GRAPHQL_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: mutation, variables }),
+    });
+
+    const data = await fetchRes.json();
+
+    if (data.errors) {
+      return res.status(400).json({ message: "GraphQL Error", errors: data.errors });
+    }
+
+    return res.status(200).json(data);
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'Server Error' });
+    console.error("API Error:", error);
+    return res.status(500).json({ message: "Internal server error" });
   }
 }
