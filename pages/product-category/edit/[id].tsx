@@ -1,16 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import AdminLayout from '@/layout/AdminLayout';
-import { useRouter } from 'next/router';
-import Label from '@/components/form/Label';
-import ComponentCard from '@/components/common/ComponentCard';
-import TiptapEditor from '@/components/form/editor';
-import ImageSelector from '@/components/uppy/imageselector';
-import Image from 'next/image';
+"use client";
+
+import React, { useState, useEffect } from "react";
+import AdminLayout from "@/layout/AdminLayout";
+import { useParams, useRouter } from "next/navigation"; // ✅ بجای next/router
+import Label from "@/components/form/Label";
+import ComponentCard from "@/components/common/ComponentCard";
+import TiptapEditor from "@/components/form/editor";
+import ImageSelector from "@/components/uppy/imageselector";
+import Image from "next/image";
 
 type AttributeState = {
   name: string;
   values: string[];
 };
+
+type SelectedImage = { id: string; url: string };
 
 const LoadingSpinner = () => (
   <svg
@@ -36,233 +40,135 @@ const LoadingSpinner = () => (
 );
 
 export default function EditProductCategory() {
+  const params = useParams();   // ✅ گرفتن پارامتر از URL
   const router = useRouter();
-  const { id } = router.query;
-  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [seoTitle, setSeoTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [content, setContent] = useState('');
-  const [seoDescription, setSeoDescription] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [attributes, setAttributes] = useState<AttributeState[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newAttributeName, setNewAttributeName] = useState('');
-  const [newAttributeValues, setNewAttributeValues] = useState<Record<number, string>>({});
-  const [folders, setFolders] = useState<string[]>([]);
-  const [selectedFolder, setSelectedFolder] = useState('');
-  type SelectedImage = { id: string; url: string };
-  
-  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const id = params?.id as string;
 
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [description, setDescription] = useState("");
+  const [content, setContent] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [attributes, setAttributes] = useState<AttributeState[]>([]);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState("");
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
   const [selectingGallery, setSelectingGallery] = useState(false);
-  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newAttributeName, setNewAttributeName] = useState("");
+  const [newAttributeValues, setNewAttributeValues] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-
-    useEffect(() => {
-      fetch('/api/folders')
-        .then(res => res.json())
-        .then(data => {
-          setFolders(data.folders ?? []);
-          setSelectedFolder(data.folders?.[0] ?? '');
-        });
-    }, []);
+  // fetch folders
   useEffect(() => {
-    if (!id || typeof id !== 'string') return;
+    fetch("/api/folders")
+      .then((res) => res.json())
+      .then((data) => {
+        setFolders(data.folders ?? []);
+        setSelectedFolder(data.folders?.[0] ?? "");
+      });
+  }, []);
 
-    async function fetchCategory() {
-      setLoading(true);
-      try {
-        const query = `
-          query GetCategory($id: ID!) {
-            productCategory(where: { id: $id }) {
-              id
-              title
-              slug
-              seoTitle
-              seoDescription
-              description
-              imageUrl
-              content
-              attributes {
-                id
-                name
-                values {
-                  id
-                  value
-                }
-              }
-            }
-          }
-        `;
+  // fetch category from API
+  useEffect(() => {
+    if (!id) return;
 
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query,
-            variables: { id },
-          }),
-        });
+    setLoading(true);
+    setError(null);
 
-        const json = await res.json();
-        if (json.errors) {
-          setError(json.errors[0].message);
-          setLoading(false);
-          return;
-        }
+    fetch(`/api/product-test/categories/${id}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Category not found");
+        return res.json();
+      })
+      .then((data) => {
+        console.log("API response:", data);
 
-        const cat = json.data.productCategory;
-        if (!cat) {
-          setError('Category not found.');
-          setLoading(false);
-          return;
-        }
+        const cat = data.category ?? data;
 
-        setTitle(cat.title || '');
-        setSlug(cat.slug || '');
-        setSeoTitle(cat.seoTitle || '');
-        setSeoDescription(cat.seoDescription || '');
-        setDescription(cat.description || '');
-        setImageUrl(cat.imageUrl || '');
-        setContent(cat.content || '');
-
-        if (cat.attributes && Array.isArray(cat.attributes)) {
-          const attrs: AttributeState[] = cat.attributes.map((attr: any) => ({
-            name: attr.name,
-            values: attr.values ? attr.values.map((v: any) => v.value) : [],
-          }));
-          setAttributes(attrs);
-        } else {
-          setAttributes([]);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchCategory();
+        setTitle(cat.title || "");
+        setSlug(cat.slug || "");
+        setSeoTitle(cat.seoTitle || "");
+        setSeoDescription(cat.seoDescription || "");
+        setDescription(cat.description || "");
+        setContent(cat.content || "");
+        setImageUrl(cat.imageUrl || "");
+        setGalleryUrls(cat.galleryUrls || []);
+        setAttributes(cat.attributes || []);
+      })
+      .catch((err) => {
+        console.error("Fetch error:", err);
+        setError("Category not found.");
+      })
+      .finally(() => setLoading(false));
   }, [id]);
-
-
-    function handleConfirm(selected: SelectedImage[]) {
+  const handleConfirm = (selected: SelectedImage[]) => {
     if (selectingGallery) {
-      // For gallery: update galleryUrls with selected urls
-      const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
-      setGalleryUrls(uniqueUrls);
+      setGalleryUrls(Array.from(new Set(selected.map((img) => img.url))));
     } else {
-      // For main image: just pick first
       if (selected.length > 0) setImageUrl(selected[0].url);
     }
     setIsModalOpen(false);
-  }
-  useEffect(() => {
-    if (message || error) {
-      const timer = setTimeout(() => {
-        setMessage(null);
-        
-        setError(null);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [message, error]);
-
-  const handleAddAttribute = () => {
-    if (!newAttributeName.trim()) {
-      setError("Attribute name cannot be empty.");
-      return;
-    }
-    if (attributes.some(attr => attr.name.toLowerCase() === newAttributeName.trim().toLowerCase())) {
-      setError("This attribute name already exists.");
-      return;
-    }
-    setAttributes([...attributes, { name: newAttributeName.trim(), values: [] }]);
-    setNewAttributeName('');
   };
 
-  const handleRemoveAttribute = (indexToRemove: number) => {
-    setAttributes(attributes.filter((_, index) => index !== indexToRemove));
+  const handleAddAttribute = () => {
+    if (!newAttributeName.trim()) return setError("Attribute name cannot be empty.");
+    if (attributes.some((a) => a.name.toLowerCase() === newAttributeName.trim().toLowerCase()))
+      return setError("This attribute name already exists.");
+    setAttributes([...attributes, { name: newAttributeName.trim(), values: [] }]);
+    setNewAttributeName("");
+  };
+
+  const handleRemoveAttribute = (index: number) => {
+    setAttributes(attributes.filter((_, i) => i !== index));
   };
 
   const handleAddValue = (attrIndex: number) => {
-    const valueToAdd = newAttributeValues[attrIndex]?.trim();
-    if (!valueToAdd) {
-      setError("Value cannot be empty.");
-      return;
-    }
+    const value = newAttributeValues[attrIndex]?.trim();
+    if (!value) return setError("Value cannot be empty.");
 
-    const updatedAttributes = [...attributes];
-    const targetAttribute = updatedAttributes[attrIndex];
-
-    if (targetAttribute.values.some(v => v.toLowerCase() === valueToAdd.toLowerCase())) {
-      setError("This value already exists for the attribute.");
-      return;
-    }
-
-    targetAttribute.values.push(valueToAdd);
-    setAttributes(updatedAttributes);
-
-    setNewAttributeValues({ ...newAttributeValues, [attrIndex]: '' });
+    const updated = [...attributes];
+    if (updated[attrIndex].values.includes(value)) return setError("This value already exists.");
+    updated[attrIndex].values.push(value);
+    setAttributes(updated);
+    setNewAttributeValues({ ...newAttributeValues, [attrIndex]: "" });
   };
 
-  const handleRemoveValue = (attrIndex: number, valueIndexToRemove: number) => {
-    const updatedAttributes = [...attributes];
-    updatedAttributes[attrIndex].values = updatedAttributes[attrIndex].values.filter((_, index) => index !== valueIndexToRemove);
-    setAttributes(updatedAttributes);
+  const handleRemoveValue = (attrIndex: number, valueIndex: number) => {
+    const updated = [...attributes];
+    updated[attrIndex].values = updated[attrIndex].values.filter((_, i) => i !== valueIndex);
+    setAttributes(updated);
   };
 
   const handleSubmit = async () => {
-    if (!title.trim()) {
-      setError("Category title is required.");
-      return;
-    }
+    if (!title.trim()) return setError("Category title is required.");
     setLoading(true);
     setError(null);
     setMessage(null);
 
     try {
-      const res = await fetch('/api/product-test/categories', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id,
-          title,
-          slug,
-          seoTitle,
-          seoDescription,
-          description,
-          imageUrl,
-          attributes,
-          content,
-        }),
+      const res = await fetch(`/api/product-test/categories/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, slug, seoTitle, seoDescription, description, content, imageUrl, galleryUrls, attributes }),
       });
-      
-      
 
       const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Failed to update the category.");
 
-      if (!res.ok) {
-        throw new Error(result.error || 'Failed to update the category.');
-      }
-
-      setMessage('Category updated successfully! Redirecting...');
-      setTimeout(() => {
-        router.push('/product-category');
-      }, 2000);
+      setMessage("Category updated successfully! Redirecting...");
+      setTimeout(() => router.push("/product-category"), 2000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'An unknown error occurred.');
+      setError(e instanceof Error ? e.message : "An unknown error occurred.");
     } finally {
       setLoading(false);
     }
   };
-  
 
   if (loading && !title) {
     return (
@@ -273,7 +179,6 @@ export default function EditProductCategory() {
       </AdminLayout>
     );
   }
-
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6 p-6">
@@ -469,10 +374,7 @@ export default function EditProductCategory() {
                   انتخاب تصویر شاخص
                 </button>
             </div>
-
-
-       
-
+            
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
             <button
               onClick={handleSubmit}
