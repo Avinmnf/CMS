@@ -21,7 +21,7 @@ export default function CreateChatRoom({ onRoomCreated }: Props) {
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const res = await fetch("http://localhost:3004/users", {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_CHAT_HTTP_BASE}/users` || "http://localhost:3004/users", {
           headers: { Authorization: `Bearer ${token}` },
         });
 
