@@ -51,7 +51,7 @@ export default function EditCouponPage() {
       setStartDate(tempStartDate);
       setCoupon((prev: any) => ({
         ...prev,
-        startDate: tempStartDate.toISOString()
+        startDate: tempStartDate.toISOString(),
       }));
     }
     setShowStartCalendar(false);
@@ -62,7 +62,7 @@ export default function EditCouponPage() {
       setEndDate(tempEndDate);
       setCoupon((prev: any) => ({
         ...prev,
-        endDate: tempEndDate.toISOString()
+        endDate: tempEndDate.toISOString(),
       }));
     }
     setShowEndCalendar(false);
@@ -96,7 +96,6 @@ export default function EditCouponPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
     } catch (err) {
       console.error(err);
       alert("❌ خطا در ذخیره تغییرات");
@@ -145,7 +144,10 @@ export default function EditCouponPage() {
               className="border rounded-lg p-2 w-full"
               value={coupon.discountPercentage || ""}
               onChange={(e) =>
-                setCoupon({ ...coupon, discountPercentage: Number(e.target.value) })
+                setCoupon({
+                  ...coupon,
+                  discountPercentage: Number(e.target.value),
+                })
               }
               required
             />
@@ -162,16 +164,18 @@ export default function EditCouponPage() {
                   onClick={() => setShowStartCalendar(!showStartCalendar)}
                   className="w-full p-2 border border-gray-300 rounded-md text-right"
                 >
-                  {startDate ? 
-                    new Date(startDate).toLocaleString('fa-IR') : 
-                    'انتخاب تاریخ شروع'}
+                  {startDate
+                    ? new Date(startDate).toLocaleString("fa-IR")
+                    : "انتخاب تاریخ شروع"}
                 </button>
                 {showStartCalendar && (
                   <div className="absolute top-20 z-10 mt-1 rounded-b-md">
                     <Calendar
-                      className='p-4'
+                      className="p-4"
                       value={tempStartDate}
-                      onChange={(date: any) => setTempStartDate(date ? new Date(date) : null)}
+                      onChange={(date: any) =>
+                        setTempStartDate(date ? new Date(date) : null)
+                      }
                       calendar={persian}
                       locale={persian_fa}
                       format="YYYY/MM/DD HH:mm"
@@ -201,7 +205,7 @@ export default function EditCouponPage() {
                 )}
               </div>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 تاریخ پایان
@@ -212,16 +216,18 @@ export default function EditCouponPage() {
                   onClick={() => setShowEndCalendar(!showEndCalendar)}
                   className="w-full p-2 border border-gray-300 rounded-md text-right"
                 >
-                  {endDate ? 
-                    new Date(endDate).toLocaleString('fa-IR') : 
-                    'انتخاب تاریخ پایان'}
+                  {endDate
+                    ? new Date(endDate).toLocaleString("fa-IR")
+                    : "انتخاب تاریخ پایان"}
                 </button>
                 {showEndCalendar && (
                   <div className="absolute top-20 z-10 mt-1 rounded-b-md">
                     <Calendar
-                      className='p-4'
+                      className="p-4"
                       value={tempEndDate}
-                      onChange={(date: any) => setTempEndDate(date ? new Date(date) : null)}
+                      onChange={(date: any) =>
+                        setTempEndDate(date ? new Date(date) : null)
+                      }
                       calendar={persian}
                       locale={persian_fa}
                       format="YYYY/MM/DD HH:mm"
@@ -262,37 +268,58 @@ export default function EditCouponPage() {
               className="border rounded-lg p-2 w-full"
               value={coupon.maxUses ?? ""}
               onChange={(e) =>
-                setCoupon({ ...coupon, maxUses: Number(e.target.value) || null })
+                setCoupon({
+                  ...coupon,
+                  maxUses: Number(e.target.value) || null,
+                })
               }
             />
           </div>
 
-                    <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              بیشترین میزان اعمال
+          <div>
+            <label className="block font-medium">
+              {" "}
+              کمترین مبلغ سبد برای اعمال تخفیف
             </label>
             <input
               type="number"
-              className="border rounded-lg p-2 w-full"
-              value={coupon.maxDiscount ?? ""}
+              value={coupon.minTotal || ""}
               onChange={(e) =>
-                setCoupon({ ...coupon, maxDiscount: Number(e.target.value) || null })
+                setCoupon({
+                  ...coupon,
+                  minTotal: e.target.value ? Number(e.target.value) : 0,
+                })
               }
+              className="border p-2 rounded w-full text-right"
+              placeholder="مثال: 50000"
             />
+            {coupon.minTotal !== undefined && coupon.minTotal !== null && (
+              <div className="text-sm text-gray-500 mt-1">
+                {new Intl.NumberFormat("fa-IR").format(coupon.minTotal)} تومان
+              </div>
+            )}
           </div>
-
-                    <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              حداقل مبلغ سبد خرید برای اعمال تخفیف
-            </label>
+          <div>
+            <label className="block font-medium">بیشترین میزان اعمال</label>
             <input
               type="number"
-              className="border rounded-lg p-2 w-full"
-              value={coupon.minTotal ?? ""}
+              value={coupon.maxDiscount || ""}
               onChange={(e) =>
-                setCoupon({ ...coupon, minTotal: Number(e.target.value) || null })
+                setCoupon({
+                  ...coupon,
+                  maxDiscount: e.target.value ? Number(e.target.value) : 0,
+                })
               }
+              className="border p-2 rounded w-full text-right"
+              placeholder="مثال: 10"
             />
+            {coupon.maxDiscount !== undefined &&
+              coupon.maxDiscount !== null && (
+                <div className="text-sm text-gray-500 mt-1">
+                  {new Intl.NumberFormat("fa-IR").format(coupon.maxDiscount)}{" "}
+                  بار
+                </div>
+              )}
           </div>
 
           <div>
@@ -302,7 +329,9 @@ export default function EditCouponPage() {
             <input
               className="border rounded-lg p-2 w-full"
               value={coupon.message || ""}
-              onChange={(e) => setCoupon({ ...coupon, message: e.target.value })}
+              onChange={(e) =>
+                setCoupon({ ...coupon, message: e.target.value })
+              }
             />
           </div>
 

@@ -17,8 +17,8 @@ type Coupon = {
   startDate: string;
   endDate: string;
   maxUses?: number;
-  maxDiscount?: string;
-  minTotal?: string;
+  maxDiscount?: number;
+  minTotal?: number;
   active?: boolean;
   productId?: string;
   categoryId?: string;
@@ -154,8 +154,6 @@ export default function CouponManager() {
             .slice(0, 16),
           active: true,
           message: "",
-          minTotal:"",
-          maxDiscount:"",
         });
       }
     } catch (err) {
@@ -163,6 +161,7 @@ export default function CouponManager() {
       console.error(err);
     }
   }
+
 
   async function assignCoupon() {
     if (!selectedPredefined || !selectedUser) {
@@ -425,12 +424,23 @@ export default function CouponManager() {
                     e.target.value ? Number(e.target.value) : 0
                   )
                 }
-                className="border p-2 rounded w-full"
+                className="border p-2 rounded w-full text-right"
+                placeholder="مثال: 50000"
               />
+              {couponForm.maxDiscount && (
+                <div className="text-sm text-gray-500 mt-1">
+                  {new Intl.NumberFormat("fa-IR").format(
+                    couponForm.maxDiscount
+                  )}{" "}
+                  تومان
+                </div>
+              )}
             </div>
 
             <div>
-              <label className="block font-medium">کمترین مبلغ سبد برای اعمال تخفیف</label>
+              <label className="block font-medium">
+                کمترین مبلغ سبد برای اعمال تخفیف
+              </label>
               <input
                 type="number"
                 value={couponForm.minTotal || ""}
@@ -440,8 +450,15 @@ export default function CouponManager() {
                     e.target.value ? Number(e.target.value) : 0
                   )
                 }
-                className="border p-2 rounded w-full"
+                className="border p-2 rounded w-full text-right"
+                placeholder="مثال: 200000"
               />
+              {couponForm.minTotal && (
+                <div className="text-sm text-gray-500 mt-1">
+                  {new Intl.NumberFormat("fa-IR").format(couponForm.minTotal)}{" "}
+                  تومان
+                </div>
+              )}
             </div>
 
             <div>
