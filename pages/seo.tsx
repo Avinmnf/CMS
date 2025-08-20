@@ -70,27 +70,29 @@ export default function SeoSettingsPage() {
   };
 
   // ذخیره‌سازی اطلاعات سئو
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await fetch('/api/seo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: seoId, metaTitle, metaDescription, faviconUrl, iconUrl }),
-      });
-      const result = await res.json();
-      if (res.ok) {
-        alert('✅ تنظیمات با موفقیت ذخیره شد!');
-        if (!seoId) setSeoId(result.seo.id);
-      } else {
-        console.error(result.errors);
-        alert('❌ خطا در ذخیره‌سازی اطلاعات');
-      }
-    } catch (error) {
-      console.error(error);
-      alert('❌ خطا در ارتباط با سرور');
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  try {
+    const res = await fetch('/api/seo', {
+      method: seoId ? 'PATCH' : 'POST', // اگر seoId موجود بود ویرایش کن
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: seoId, metaTitle, metaDescription, faviconUrl, iconUrl }),
+    });
+    const result = await res.json();
+
+    if (res.ok) {
+      alert('✅ تنظیمات با موفقیت ذخیره شد!');
+      if (!seoId) setSeoId(result.id); // به جای result.seo.id
+    } else {
+      console.error(result.errors);
+      alert('❌ خطا در ذخیره‌سازی اطلاعات');
     }
-  };
+  } catch (error) {
+    console.error(error);
+    alert('❌ خطا در ارتباط با سرور');
+  }
+};
+
 
   return (
     <AdminLayout>

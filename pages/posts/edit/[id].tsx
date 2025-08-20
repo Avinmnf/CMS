@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import AdminLayout from '../../../layout/AdminLayout'
@@ -11,6 +13,7 @@ import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import ImageSelector from '@/components/uppy/imageselector'
 import Image from 'next/image'
+
 export default function EditPost() {
   const router = useRouter()
   const postId = router.query.id as string
@@ -35,10 +38,8 @@ export default function EditPost() {
   const [isDeleted, setIsDeleted] = useState(false)
   const [categories, setCategory] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState('');
-    const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
-    const [tagInput, setTagInput] = useState('');
-  const endpoint = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
-
+  const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
+  const [tagInput, setTagInput] = useState('');
 
   // Post status and scheduling
   const [postStatus, setPostStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
@@ -46,62 +47,31 @@ export default function EditPost() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
   const [allowScheduling, setAllowScheduling] = useState(true);
-  // Modal state to open/close ImageSelector
+
+  // Modal and ImageSelector
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false)
-  const [selectedFolder, setSelectedFolder] = useState('') // default
+  const [selectedFolder, setSelectedFolder] = useState('') 
   const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [folders, setFolders] = useState<string[]>([])
   type SelectedImage = { id: string; url: string };
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
+  interface Category { id: string; title: string; }
 
-  interface Category {
-    id: string;
-    title: string;
-  }
+useEffect(() => {
+  if (!postId) return;
 
-  useEffect(() => {
-    if (!postId) return
-    const fetchPost = async () => {
-      const query = `
-        query {
-          post(where: { id: "${postId}" }) {
-            title
-            slug
-            seoTitle
-            description
-            seoDescription
-            imageUrl
-            imageAlt
-            canonical
-            content
-            status
-            publishDate
-            isSlider
-            isFeature
-            isImportant
-            isDeleted
-            category {
-              id
-            }
-            tags {
-              id
-              name
-            }
-          }
-        }
-      `;
+  const fetchPost = async () => {
+    try {
+      const res = await fetch(`/api/edit-post/${postId}`, {
+        method: 'GET',
+      });
+      const post = await res.json();
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
-      })
-
-      const json = await res.json()
-      const post = json.data?.post
-      if (post) {
+      if (post.error) {
+        setStatus(`❌ ${post.error}`);
+      } else {
         setTitle(post.title)
         setSlug(post.slug)
         setSeoTitle(post.seoTitle)
@@ -115,59 +85,37 @@ export default function EditPost() {
         setIsFeature(post.isFeature)
         setIsImportant(post.isImportant)
         setIsDeleted(post.isDeleted)
-        setPostStatus(post.status) // Set the status directly
+        setPostStatus(post.status)
         setCategoryId(post.category?.id)
-setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })));
+        setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })))
         setPublishDate(post.publishDate ? new Date(post.publishDate) : null)
         setAllowScheduling(post.status !== 'published')
-        setLoading(false)
-      } else {
-        setStatus('❌ پست پیدا نشد')
-        setLoading(false)
       }
+    } catch (error) {
+      console.error(error);
+      setStatus('❌ خطا در دریافت پست');
+    } finally {
+      setLoading(false);
     }
-
-    const fetchCats = () => {
-      fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-            query GetCategories {
-              categories {
-                id
-                title
-              }
-            }
-          `,
-        }),
-      })
-        .then((res) => res.json())
-        .then((data) => setCategory(data.data.categories))
-        .catch((err) => console.error('Error loading posts:', err))
-    }
-
-    fetchPost()
-    fetchCats()
-  }, [postId])
-
-const handleAddTag = () => {
-  const newTag = tagInput.trim();
-  if (newTag && !tags.some(tag => tag.name === newTag)) {
-    setTags([...tags, { name: newTag }]); // بدون id → یعنی تگ جدید
   }
-  setTagInput('');
-};
+
+  fetchPost();
+}, [postId]);
 
 
- const handleRemoveTag = (index: number) => {
-  setTags(tags.filter((_, i) => i !== index));
-};
+  // Tags
+  const handleAddTag = () => {
+    const newTag = tagInput.trim();
+    if (newTag && !tags.some(tag => tag.name === newTag)) {
+      setTags([...tags, { name: newTag }]);
+    }
+    setTagInput('');
+  };
 
+  const handleRemoveTag = (index: number) => setTags(tags.filter((_, i) => i !== index));
 
   const isPastDate = (date: Date) => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0); // Remove time part for comparison
+    const now = new Date(); now.setHours(0, 0, 0, 0);
     return date < now;
   };
 
@@ -175,112 +123,80 @@ const handleAddTag = () => {
     if (tempDate && !isPastDate(tempDate)) {
       setPublishDate(tempDate);
       setPostStatus('scheduled');
-      
     }
     setShowCalendar(false);
   };
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
 
-  let statusValue = postStatus;
-  if (postStatus !== "published" && publishDate && !isPastDate(publishDate)) {
-    statusValue = "scheduled";
-  }
-
-  const dataToUpdate = {
-    title,
-    slug,
-    seoTitle,
-    description,
-    seoDescription,
-    imageUrl,
-    imageAlt,
-    canonical,
-    content,
-    status: statusValue,
-    isSlider,
-    isFeature,
-    isImportant,
-    isDeleted,
-    categoryId, // فقط id دسته
-    tags,       // [{id?: string, name: string}] → API خودش هندل میکنه
-    publishDate: publishDate ? publishDate.toISOString() : null,
-  };
-
-  try {
-    const res = await fetch(`/api/edit-post?id=${postId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(dataToUpdate),
-    });
-
-    if (!res.ok) {
-      setStatus(`❌ خطای سرور: ${res.status}`);
-      setShowMessage(true);
-      return;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let statusValue = postStatus;
+    if (postStatus !== "published" && publishDate && !isPastDate(publishDate)) {
+      statusValue = "scheduled";
     }
 
-    const result = await res.json();
-
-    if (result.error) {
-      console.error("❌ API Error:", result.error);
-      setStatus("❌ خطا در بروزرسانی پست");
-      setShowMessage(true);
-    } else {
-      setStatus("✅ پست بروزرسانی شد!");
-      setShowMessage(true);
-      setPostStatus(statusValue);
-      if (statusValue === "published") setAllowScheduling(false);
+    const dataToUpdate = {
+      title, slug, seoTitle, description, seoDescription,
+      imageUrl, imageAlt, canonical, content, status: statusValue,
+      isSlider, isFeature, isImportant, isDeleted,
+      categoryId, tags,
+      publishDate: publishDate ? publishDate.toISOString() : null,
     }
-  } catch (error) {
-    console.error("Unexpected error:", error);
-    setStatus("❌ خطای غیرمنتظره‌ای رخ داد");
-    setShowMessage(true);
+
+    try {
+   const res = await fetch(`/api/edit-post/${postId}`, {
+  method: "PUT",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(dataToUpdate),
+})
+
+
+      if (!res.ok) {
+        setStatus(`❌ خطای سرور: ${res.status}`)
+        setShowMessage(true)
+        return
+      }
+
+      const result = await res.json()
+      if (result.error) {
+        setStatus("❌ خطا در بروزرسانی پست")
+      } else {
+        setStatus("✅ پست بروزرسانی شد!")
+        setPostStatus(statusValue)
+        if (statusValue === "published") setAllowScheduling(false)
+      }
+      setShowMessage(true)
+    } catch (error) {
+      console.error(error)
+      setStatus("❌ خطای غیرمنتظره‌ای رخ داد")
+      setShowMessage(true)
+    }
   }
-};
 
-
-
-
-  const handleOpenImageSelector = () => setIsImageSelectorOpen(true);
-  const handleCloseImageSelector = () => setIsImageSelectorOpen(false);
-
-
-  // ImageSelector will update imageUrl and imageAlt via props callbacks
-  const handleImageSelect = (url: string, alt: string) => {
-    setImageUrl(url);
-    setImageAlt(alt);
-    setIsImageSelectorOpen(false);
-  }
-
-    useEffect(() => {
-        // fetch folders on mount once
-        async function fetchFolders() {
-          const res = await fetch('/api/folders');
-          if (res.ok) {
-            const data = await res.json();
-            if (data.folders?.length) {
-              setFolders(data.folders);
-              setSelectedFolder(data.folders[0]);
-            }
-          }
+  useEffect(() => {
+    async function fetchFolders() {
+      try {
+        const res = await fetch('/api/folders')
+        const data = await res.json()
+        if (data.folders?.length) {
+          setFolders(data.folders)
+          setSelectedFolder(data.folders[0])
         }
-        fetchFolders();
-      }, []);
-      
-    
-      useEffect(() => {
-        if (!isModalOpen || !selectedFolder) return;
-      
-        async function fetchGalleryData() {
-          const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`);
-          const data = await res.json();
-          setUploadedImages(data.images || []);
-          // remove setFolders here, folders come from separate call above
-        }
-      
-        fetchGalleryData();
-      }, [isModalOpen, selectedFolder]);
+      } catch (error) { console.error(error) }
+    }
+    fetchFolders()
+  }, [])
+
+  useEffect(() => {
+    if (!isModalOpen || !selectedFolder) return
+    async function fetchGalleryData() {
+      try {
+        const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`)
+        const data = await res.json()
+        setUploadedImages(data.images || [])
+      } catch (error) { console.error(error) }
+    }
+    fetchGalleryData()
+  }, [isModalOpen, selectedFolder])
 
   if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
   return (

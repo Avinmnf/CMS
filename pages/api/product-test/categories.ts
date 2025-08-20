@@ -7,387 +7,192 @@ if (!GRAPHQL_URL) {
 
 const graphqlUrl: string = GRAPHQL_URL;
 
+// Types
+type AttributeValue = { id: string; value: string };
+type Attribute = { id: string; name: string; values: AttributeValue[] };
+type Category = {
+  id: string;
+  title: string;
+  slug: string;
+  description?: string;
+  seoDescription?: string;
+  seoTitle?: string;
+  imageUrl?: string;
+  content?: string;
+  attributes: Attribute[];
+};
+
+type ReqBody = {
+  id?: string;
+  title: string;
+  slug: string;
+  seoTitle?: string;
+  description?: string;
+  seoDescription?: string;
+  imageUrl?: string;
+  content?: string;
+  attributes: { name: string; values: string[] }[];
+};
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method === 'GET') {
-    // Fetch all categories with attributes and values
-    const query = `
-      query {
-        productCategories {
-          id
-          title
-          slug
-          description
-          seoDescription
-          imageUrl
-          content
-          attributes {
+  try {
+    if (req.method === 'GET') {
+      const query = `
+        query {
+          productCategories {
             id
-            name
-            values {
+            title
+            slug
+            description
+            seoDescription
+            imageUrl
+            content
+            attributes {
               id
-              value
+              name
+              values { id value }
             }
           }
         }
-      }
-    `;
-
-    try {
+      `;
       const response = await fetch(graphqlUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
       });
-
       const json = await response.json();
-
-      if (json.errors) {
-        return res.status(500).json({ success: false, error: json.errors[0].message });
-      }
-
-      return res.status(200).json({ categories: json.data.productCategories });
-    } catch (error) {
-      return res.status(500).json({ success: false, error: 'Failed to fetch categories' });
-    }
-  }
-
-  if (req.method === 'POST') {
-    const { id, title, slug, seoTitle, description, seoDescription, imageUrl, attributes, content } = req.body;
-
-    if (!title || !slug) {
-      return res.status(400).json({ success: false, error: 'Title and slug are required' });
+      if (json.errors) return res.status(500).json({ success: false, error: json.errors[0].message });
+      return res.status(200).json({ categories: json.data.productCategories as Category[] });
     }
 
-    try {
-      // اضافه شده برای دیباگ مقدار seoDescription و بقیه فیلدها
-      console.log('Received data:', { id, title, slug, description, seoDescription, imageUrl, content, attributes });
-
-      if (id) {
-        // UPDATE EXISTING CATEGORY
-
-        // 1. Update main category fields
-     const updateCategoryMutation = `
-  mutation UpdateCategory($id: ID!, $data: ProductCategoryUpdateInput!) {
-    updateProductCategory(where: { id: $id }, data: $data) {
-      id
-      title
-    }
-  }
-`;
-
-const updateRes = await fetch(graphqlUrl, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    query: updateCategoryMutation,
-    variables: {
-      id,
-      data: {
+    if (req.method === 'POST' || req.method === 'PUT') {
+      const {
+        id,
         title,
         slug,
-        seoTitle,          // <--- اضافه شد
+        seoTitle,
         description,
         seoDescription,
         imageUrl,
         content,
-      },
-    },
-  }),
-});
+        attributes = [],
+      } = req.body as ReqBody;
 
+      if (!title || !slug) return res.status(400).json({ success: false, error: 'Title and slug are required' });
 
-        const updateJson = await updateRes.json();
-        if (updateJson.errors) {
-          return res.status(400).json({ success: false, error: updateJson.errors[0].message });
-        }
+      if (req.method === 'PUT' && !id) return res.status(400).json({ success: false, error: 'Category ID is required for update' });
 
-        // 2. For attributes and values:
-        // - First fetch existing attributes of the category to get their ids
-        const fetchAttrsQuery = `
-          query GetCategoryAttributes($id: ID!) {
-            productCategory(where: { id: $id }) {
-              attributes {
-                id
-                name
-                values {
-                  id
-                  value
-                }
-              }
-            }
+      if (req.method === 'PUT') {
+        // ======== UPDATE CATEGORY ========
+        const updateCategoryMutation = `
+          mutation UpdateCategory($id: ID!, $data: ProductCategoryUpdateInput!) {
+            updateProductCategory(where: { id: $id }, data: $data) { id title }
           }
         `;
-
-        const attrsRes = await fetch(graphqlUrl, {
+        await fetch(graphqlUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            query: fetchAttrsQuery,
-            variables: { id },
+            query: updateCategoryMutation,
+            variables: { id, data: { title, slug, seoTitle, description, seoDescription, imageUrl, content } },
           }),
         });
 
+        // ======== HANDLE ATTRIBUTES ========
+        const fetchAttrsQuery = `
+          query GetCategoryAttributes($id: ID!) {
+            productCategory(where: { id: $id }) {
+              attributes { id name values { id value } }
+            }
+          }
+        `;
+        const attrsRes = await fetch(graphqlUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: fetchAttrsQuery, variables: { id } }),
+        });
         const attrsJson = await attrsRes.json();
-        if (attrsJson.errors) {
-          return res.status(400).json({ success: false, error: attrsJson.errors[0].message });
-        }
+        const existingAttrs: Attribute[] = attrsJson.data.productCategory.attributes;
 
-        const existingAttrs = attrsJson.data.productCategory.attributes;
+        const findAttrByName = (name: string) => existingAttrs.find(a => a.name.toLowerCase() === name.toLowerCase());
 
-        // Helper to find attribute by name
-        function findAttrByName(name: string) {
-          return existingAttrs.find((a: any) => a.name.toLowerCase() === name.toLowerCase());
-        }
-
-        // 3. Update/Create/Delete attributes & values accordingly
-
-        // Delete attributes that are removed in frontend
+        // DELETE REMOVED ATTRIBUTES
         for (const existingAttr of existingAttrs) {
-          if (!attributes.some((a: any) => a.name.toLowerCase() === existingAttr.name.toLowerCase())) {
-            // delete attribute
-            const deleteAttrMutation = `
-              mutation DeleteAttribute($id: ID!) {
-                deleteAttribute(where: { id: $id }) {
-                  id
-                }
-              }
-            `;
-            await fetch(graphqlUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                query: deleteAttrMutation,
-                variables: { id: existingAttr.id },
-              }),
-            });
+          if (!attributes.some(a => a.name.toLowerCase() === existingAttr.name.toLowerCase())) {
+            const deleteAttrMutation = `mutation DeleteAttribute($id: ID!) { deleteAttribute(where: { id: $id }) { id } }`;
+            await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: deleteAttrMutation, variables: { id: existingAttr.id } }) });
           }
         }
 
-        // For each attribute from frontend:
+        // UPDATE / CREATE ATTRIBUTES & VALUES
         for (const attr of attributes) {
           const existingAttr = findAttrByName(attr.name);
-
           if (existingAttr) {
-            // Update attribute name if changed (optional, here we keep same name)
-            // Update values:
-
             // Delete removed values
             for (const existingValue of existingAttr.values) {
               if (!attr.values.includes(existingValue.value)) {
-                const deleteValueMutation = `
-                  mutation DeleteAttributeValue($id: ID!) {
-                    deleteAttributeValue(where: { id: $id }) {
-                      id
-                    }
-                  }
-                `;
-                await fetch(graphqlUrl, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    query: deleteValueMutation,
-                    variables: { id: existingValue.id },
-                  }),
-                });
+                const deleteValueMutation = `mutation DeleteAttributeValue($id: ID!) { deleteAttributeValue(where: { id: $id }) { id } }`;
+                await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: deleteValueMutation, variables: { id: existingValue.id } }) });
               }
             }
-
             // Add new values
             for (const val of attr.values) {
-              if (!existingAttr.values.some((v: any) => v.value.toLowerCase() === val.toLowerCase())) {
+              if (!existingAttr.values.some(v => v.value.toLowerCase() === val.toLowerCase())) {
                 const createValueMutation = `
                   mutation CreateAttributeValue($value: String!, $attributeId: ID!, $categoryId: ID!) {
-                    createAttributeValue(data: {
-                      value: $value,
-                      attribute: { connect: { id: $attributeId } },
-                      categories: { connect: { id: $categoryId } }
-                    }) {
-                      id
-                    }
+                    createAttributeValue(data: { value: $value, attribute: { connect: { id: $attributeId } }, categories: { connect: { id: $categoryId } } }) { id }
                   }
                 `;
-                await fetch(graphqlUrl, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    query: createValueMutation,
-                    variables: {
-                      value: val,
-                      attributeId: existingAttr.id,
-                      categoryId: id,
-                    },
-                  }),
-                });
+                await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: createValueMutation, variables: { value: val, attributeId: existingAttr.id, categoryId: id } }) });
               }
             }
-
           } else {
             // Create new attribute + values
-            const createAttrMutation = `
-              mutation CreateAttribute($name: String!, $categoryId: ID!) {
-                createAttribute(data: {
-                  name: $name,
-                  categories: { connect: { id: $categoryId } }
-                }) {
-                  id
-                  name
-                }
-              }
-            `;
-            const createAttrRes = await fetch(graphqlUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                query: createAttrMutation,
-                variables: { name: attr.name, categoryId: id },
-              }),
-            });
+            const createAttrMutation = `mutation CreateAttribute($name: String!, $categoryId: ID!) { createAttribute(data: { name: $name, categories: { connect: { id: $categoryId } } }) { id name } }`;
+            const createAttrRes = await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: createAttrMutation, variables: { name: attr.name, categoryId: id } }) });
             const createAttrJson = await createAttrRes.json();
-            if (createAttrJson.errors) {
-              return res.status(400).json({ success: false, error: createAttrJson.errors[0].message });
-            }
-            const newAttrId = createAttrJson.data.createAttribute.id;
+            const newAttrId: string = createAttrJson.data.createAttribute.id;
 
-            // Create values
             for (const val of attr.values) {
               const createValueMutation = `
                 mutation CreateAttributeValue($value: String!, $attributeId: ID!, $categoryId: ID!) {
-                  createAttributeValue(data: {
-                    value: $value,
-                    attribute: { connect: { id: $attributeId } },
-                    categories: { connect: { id: $categoryId } }
-                  }) {
-                    id
-                  }
+                  createAttributeValue(data: { value: $value, attribute: { connect: { id: $attributeId } }, categories: { connect: { id: $categoryId } } }) { id }
                 }
               `;
-              await fetch(graphqlUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  query: createValueMutation,
-                  variables: {
-                    value: val,
-                    attributeId: newAttrId,
-                    categoryId: id,
-                  },
-                }),
-              });
+              await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: createValueMutation, variables: { value: val, attributeId: newAttrId, categoryId: id } }) });
             }
           }
         }
 
         return res.status(200).json({ success: true, message: 'Category updated successfully' });
-
       } else {
-        // CREATE NEW CATEGORY (همان کد قبلی)
-  const categoryMutation = `
-  mutation CreateCategory($data: ProductCategoryCreateInput!) {
-    createProductCategory(data: $data) {
-      id
-      title
-    }
-  }
-`;
-
-const categoryRes = await fetch(graphqlUrl, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    query: categoryMutation,
-    variables: {
-      data: {
-        title,
-        slug,
-        seoTitle,           // <--- اضافه شد
-        description,
-        seoDescription,
-        imageUrl,
-        content,
-      },
-    },
-  }),
-});
-
-
+        // ======== CREATE CATEGORY (POST) ========
+        const categoryMutation = `mutation CreateCategory($data: ProductCategoryCreateInput!) { createProductCategory(data: $data) { id title } }`;
+        const categoryRes = await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: categoryMutation, variables: { data: { title, slug, seoTitle, description, seoDescription, imageUrl, content } } }) });
         const { data, errors } = await categoryRes.json();
-
         if (errors) return res.status(400).json({ success: false, error: errors[0].message });
 
-        const categoryId = data.createProductCategory.id;
+        const categoryId: string = data.createProductCategory.id;
 
-        if (attributes?.length) {
-          for (const attr of attributes) {
-            const attrMutation = `
-              mutation CreateAttribute($name: String!, $categoryId: ID!) {
-                createAttribute(data: {
-                  name: $name,
-                  categories: { connect: { id: $categoryId } }
-                }) {
-                  id
-                  name
-                }
-              }
-            `;
+        // CREATE ATTRIBUTES & VALUES
+        for (const attr of attributes) {
+          const attrMutation = `mutation CreateAttribute($name: String!, $categoryId: ID!) { createAttribute(data: { name: $name, categories: { connect: { id: $categoryId } } }) { id name } }`;
+          const attrRes = await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: attrMutation, variables: { name: attr.name, categoryId } }) });
+          const attrData = await attrRes.json();
+          const attrId: string = attrData.data.createAttribute.id;
 
-            const attrRes = await fetch(graphqlUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                query: attrMutation,
-                variables: {
-                  name: attr.name,
-                  categoryId,
-                },
-              }),
-            });
-
-            const attrData = await attrRes.json();
-            if (attrData.errors) throw new Error(attrData.errors[0].message);
-
-            const attrId = attrData.data.createAttribute.id;
-
-            for (const value of attr.values) {
-              const valueMutation = `
-                mutation CreateAttributeValue($value: String!, $attributeId: ID!, $categoryId: ID!) {
-                  createAttributeValue(data: {
-                    value: $value,
-                    attribute: { connect: { id: $attributeId } },
-                    categories: { connect: { id: $categoryId } }
-                  }) {
-                    id
-                  }
-                }
-              `;
-
-              const valueRes = await fetch(graphqlUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  query: valueMutation,
-                  variables: {
-                    value,
-                    attributeId: attrId,
-                    categoryId,
-                  },
-                }),
-              });
-
-              const valueData = await valueRes.json();
-              if (valueData.errors) throw new Error(valueData.errors[0].message);
-            }
+          for (const value of attr.values) {
+            const valueMutation = `mutation CreateAttributeValue($value: String!, $attributeId: ID!, $categoryId: ID!) { createAttributeValue(data: { value: $value, attribute: { connect: { id: $attributeId } }, categories: { connect: { id: $categoryId } } }) { id } }`;
+            await fetch(graphqlUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: valueMutation, variables: { value, attributeId: attrId, categoryId } }) });
           }
         }
 
         return res.status(201).json({ success: true, message: 'Category created successfully' });
       }
-    } catch (err) {
-      return res.status(500).json({
-        success: false,
-        error: err instanceof Error ? err.message : 'Unknown server error',
-      });
     }
-  }
 
-  return res.status(405).json({ success: false, error: 'Method Not Allowed' });
+    return res.status(405).json({ success: false, error: 'Method Not Allowed' });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err instanceof Error ? err.message : 'Unknown server error' });
+  }
 }
