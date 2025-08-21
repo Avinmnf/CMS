@@ -78,7 +78,7 @@ useEffect(() => {
   if (!id || typeof id !== "string") return;
 
   setLoading(true);
-  fetch(`/api/product-test/categories/${id}`)
+  fetch(`/api/product-test/category/${id}`)
     .then((res) => res.json())
     .then((data) => {
       const cat = data.category;
@@ -92,12 +92,23 @@ useEffect(() => {
         setContent(cat.content || "");
         setImageUrl(cat.imageUrl || "");
         setGalleryUrls(cat.galleryUrls || []);
-        setAttributes(cat.attributes || []);
+        // normalize attributes to have string[] values
+        const normalizedAttributes: AttributeState[] = (cat.attributes || []).map(
+          (attr: any) => ({
+            name: attr.name,
+            values: attr.values?.map((v: any) =>
+              typeof v === "string" ? v : v.value
+            ) || [],
+          })
+        );
+        setAttributes(normalizedAttributes);
       }
     })
     .catch(() => setError("Failed to fetch category data."))
     .finally(() => setLoading(false));
 }, [id]);
+
+
 
 
   // Confirm image selection
@@ -152,21 +163,21 @@ useEffect(() => {
     setMessage(null);
 
     try {
- const res = await fetch(`/api/product-test/category/${id}`, {
-  method: "PUT",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    title,
-    slug,
-    seoTitle,
-    seoDescription,
-    description,
-    content,
-    imageUrl,
-    galleryUrls,
-    attributes: attributes.map(a => ({ name: a.name, values: a.values })),
-  }),
-});
+      const res = await fetch(`/api/product-test/category/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          slug,
+          seoTitle,
+          seoDescription,
+          description,
+          content,
+          imageUrl,
+          galleryUrls,
+          attributes: attributes.map(a => ({ name: a.name, values: a.values })),
+        }),
+      });
 
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Failed to update category.");
