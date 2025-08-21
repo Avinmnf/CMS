@@ -54,7 +54,7 @@ export default function AdminOrdersPage() {
   async function fetchOrders() {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:3003/getorders'); // updated route
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_SERVER_URL}/getorders`); // updated route
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'خطا در دریافت سفارشات');
 
@@ -104,7 +104,7 @@ export default function AdminOrdersPage() {
   async function handleStatusChange(orderId: string, newStatus: string) {
     setUpdatingOrderId(orderId);
     try {
-      const res = await fetch('http://localhost:3003/updateorders', {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_SERVER_URL}/updateorders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: orderId, status: newStatus }),
