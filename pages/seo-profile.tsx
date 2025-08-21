@@ -29,6 +29,7 @@ export default function ProfileForm() {
   const [businessType, setBusinessType] = useState("شرکت خصوصی");
   const [url, setUrl] = useState("");
 
+  // لوگو
   const [logoUrl, setLogoUrl] = useState("");
   const [logoWidth, setLogoWidth] = useState(200);
 
@@ -57,7 +58,8 @@ export default function ProfileForm() {
       try {
         const res = await fetch(`/api/seo-profile?type=${type}`);
         const result = await res.json();
-        const dataItem = type === "personal" ? result.personalProfiles?.[0] : result.organizationals?.[0];
+        const dataItem =
+          type === "personal" ? result.personalProfiles?.[0] : result.organizationals?.[0];
 
         if (dataItem) {
           setProfileId(dataItem.id || null);
@@ -114,7 +116,8 @@ export default function ProfileForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage("");
-    const payload = {
+
+    const basePayload = {
       type,
       id: profileId,
       fullName,
@@ -127,13 +130,20 @@ export default function ProfileForm() {
       country,
       logoUrl,
       logoWidth,
-      organizationName,
-      websiteName,
-      websiteAlternateName,
-      websiteDescription,
-      businessType,
-      url,
     };
+
+    const payload =
+      type === "personal"
+        ? basePayload
+        : {
+            ...basePayload,
+            organizationName,
+            websiteName,
+            websiteAlternateName,
+            websiteDescription,
+            businessType,
+            url,
+          };
 
     try {
       const method = profileId ? "PUT" : "POST";
@@ -143,11 +153,18 @@ export default function ProfileForm() {
         body: JSON.stringify(payload),
       });
       const result = await res.json();
+
       if (res.ok) {
         setMessage("✅ با موفقیت ذخیره شد!");
-        if (!profileId) setProfileId(result.data?.[type === "personal" ? "createPersonalProfile" : "createOrganizational"]?.id || null);
+        if (!profileId) {
+          const newId =
+            type === "personal"
+              ? result.data?.createPersonalProfile?.id
+              : result.data?.createOrganizational?.id;
+          setProfileId(newId || null);
+        }
       } else {
-        setMessage("❌ خطا در ذخیره اطلاعات");
+        setMessage(result.message || "❌ خطا در ذخیره اطلاعات");
       }
     } catch (err) {
       setMessage("❌ خطای شبکه یا سرور");
@@ -162,21 +179,7 @@ export default function ProfileForm() {
             type="button"
             onClick={() => {
               setType("personal");
-              setProfileId(null);
-              setFullName("");
-              setEmail("");
-              setPhone("");
-              setAddress("");
-              setCity("");
-              setCountryCode("");
-              setPostalCode("");
-              setCountry("");
-              setOrganizationName("");
-              setWebsiteName("");
-              setWebsiteAlternateName("");
-              setWebsiteDescription("");
-              setBusinessType("شرکت خصوصی");
-              setUrl("");
+              resetForm();
             }}
             className={`px-4 py-2 rounded ${
               type === "personal" ? "bg-blue-500 text-white" : "bg-gray-200"
@@ -188,26 +191,10 @@ export default function ProfileForm() {
             type="button"
             onClick={() => {
               setType("organizational");
-              setProfileId(null);
-              setFullName("");
-              setEmail("");
-              setPhone("");
-              setAddress("");
-              setCity("");
-              setCountryCode("");
-              setPostalCode("");
-              setCountry("");
-              setOrganizationName("");
-              setWebsiteName("");
-              setWebsiteAlternateName("");
-              setWebsiteDescription("");
-              setBusinessType("شرکت خصوصی");
-              setUrl("");
+              resetForm();
             }}
             className={`px-4 py-2 rounded ${
-              type === "organizational"
-                ? "bg-blue-500 text-white"
-                : "bg-gray-200"
+              type === "organizational" ? "bg-blue-500 text-white" : "bg-gray-200"
             }`}
           >
             سازمانی
@@ -255,7 +242,7 @@ export default function ProfileForm() {
             />
             <input
               placeholder="توضیحات وب‌ سایت"
-              className="border p-2 w-full"
+              className="border p-2 w-full mb-2"
               value={websiteDescription}
               onChange={(e) => setWebsiteDescription(e.target.value)}
             />
@@ -287,12 +274,11 @@ export default function ProfileForm() {
           />
         </div>
 
-        {(type === "organizational" || type === "personal") && (
+        {(type === "personal" || type === "organizational") && (
           <div className="border rounded p-4">
             <h2 className="font-bold mb-4">
               لوگوی {type === "organizational" ? "سازمان" : "پروفایل"}
             </h2>
-
             {logoUrl && (
               <div className="relative mb-4">
                 <Image
@@ -326,7 +312,6 @@ export default function ProfileForm() {
                 </div>
               </div>
             )}
-
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
@@ -412,13 +397,11 @@ export default function ProfileForm() {
               <option value="سازمان دولتی">سازمان دولتی</option>
               <option value="شخص حقیقی">شخص حقیقی</option>
               <option value="سازمان غیرانتفاعی">سازمان غیرانتفاعی</option>
-              <option value="استارتاپ">استارتاپ </option>
-              <option value="تولیدی">تولیدی </option>
-              <option value="خدماتی">خدماتی </option>
-              <option value="فروشگاه آنلاین">فروشگاه آنلاین </option>
-              <option value="سایر">سایر </option>
-
-
+              <option value="استارتاپ">استارتاپ</option>
+              <option value="تولیدی">تولیدی</option>
+              <option value="خدماتی">خدماتی</option>
+              <option value="فروشگاه آنلاین">فروشگاه آنلاین</option>
+              <option value="سایر">سایر</option>
             </select>
           </div>
         )}
