@@ -1,124 +1,90 @@
-import { NextResponse } from "next/server";
+// /pages/api/product-test/category/[id].ts
+import type { NextApiRequest, NextApiResponse } from "next";
 
-const endpoint =
-  process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
-// کمکی برای فراخوانی GraphQL
-async function fetchGraphQL(query: string, variables: any = {}) {
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, variables }),
-    cache: "no-store",
-  });
-
-  const json = await res.json();
-  if (json.errors) throw new Error(json.errors[0].message);
-  return json.data;
-}
-
-// ✅ GET: دریافت دسته‌بندی با id
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
-  const { id } = params;
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const categoryId = req.query.id as string;
+  if (!categoryId) return res.status(400).json({ error: "شناسه دسته بندی الزامی است" });
 
   try {
-    const data = await fetchGraphQL(
-      `
-      query GetCategory($id: ID!) {
-        productCategory(where: { id: $id }) {
-          id
-          title
-          slug
-          seoTitle
-          seoDescription
-          description
-          content
-          imageUrl
-          galleryUrls
-          attributes
+    // ===== GET category =====
+    if (req.method === "GET") {
+      const query = `
+        query {
+          productCategory(where: { id: "${categoryId}" }) {
+            id
+            title
+            slug
+            seoTitle
+            seoDescription
+            description
+            content
+            imageUrl
+            attributes { name values }
+          }
         }
-      }
-      `,
-      { id }
-    );
+      `;
 
-    return NextResponse.json({ category: data.productCategory });
-  } catch (error) {
-    return NextResponse.json(
-      { error: (error as Error).message },
-      { status: 500 }
-    );
-  }
-}
+      const gqlRes = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
+      const data = await gqlRes.json();
 
-// ✅ PUT: ویرایش دسته‌بندی
-export async function PUT(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
-  const { id } = params;
+      if (data.errors) return res.status(400).json({ error: data.errors });
+      if (!data.data.productCategory) return res.status(404).json({ error: "دسته بندی پیدا نشد" });
 
-  try {
-    const body = await req.json();
-    const data = await fetchGraphQL(
-      `
-      mutation UpdateCategory($id: ID!, $data: ProductCategoryUpdateInput!) {
-        updateProductCategory(where: { id: $id }, data: $data) {
-          id
-          title
-          slug
-          seoTitle
-          seoDescription
-          description
-          content
-          imageUrl
-          galleryUrls
-          attributes
+      return res.status(200).json(data.data.productCategory);
+    }
+
+    // ===== PUT category =====
+    if (req.method === "PUT") {
+      const body = req.body;
+
+      const dataInput: any = {
+        title: body.title,
+        slug: body.slug,
+        seoTitle: body.seoTitle,
+        seoDescription: body.seoDescription,
+        description: body.description,
+        content: body.content,
+        imageUrl: body.imageUrl,
+        attributes: body.attributes?.map((a: any) => ({ name: a.name, values: a.values })) || [],
+      };
+
+      const mutation = `
+        mutation UpdateCategory($id: ID!, $data: ProductCategoryUpdateInput!) {
+          updateProductCategory(where: { id: $id }, data: $data) {
+            id
+            title
+            slug
+            seoTitle
+            seoDescription
+            description
+            content
+            imageUrl
+            attributes { name values }
+          }
         }
-      }
-      `,
-      { id, data: body }
-    );
+      `;
 
-    return NextResponse.json({ category: data.updateProductCategory });
-  } catch (error) {
-    return NextResponse.json(
-      { error: (error as Error).message },
-      { status: 500 }
-    );
-  }
-}
+      const gqlRes = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: mutation, variables: { id: categoryId, data: dataInput } }),
+      });
 
-// ✅ DELETE: حذف دسته‌بندی
-export async function DELETE(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
-  const { id } = params;
+      const result = await gqlRes.json();
+      if (result.errors) return res.status(400).json({ error: result.errors });
 
-  try {
-    const data = await fetchGraphQL(
-      `
-      mutation DeleteCategory($id: ID!) {
-        deleteProductCategory(where: { id: $id }) {
-          id
-        }
-      }
-      `,
-      { id }
-    );
+      return res.status(200).json({ success: true, category: result.data.updateProductCategory });
+    }
 
-    return NextResponse.json({
-      message: "Category deleted",
-      id: data.deleteProductCategory.id,
-    });
-  } catch (error) {
-    return NextResponse.json(
-      { error: (error as Error).message },
-      { status: 500 }
-    );
+    return res.status(405).json({ error: "Method not allowed" });
+  } catch (err) {
+    console.error("API Error:", err);
+    return res.status(500).json({ error: "Server error", details: err });
   }
 }

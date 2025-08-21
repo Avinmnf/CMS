@@ -58,9 +58,7 @@ export default function EditProductCategory() {
   const [selectingGallery, setSelectingGallery] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newAttributeName, setNewAttributeName] = useState("");
-  const [newAttributeValues, setNewAttributeValues] = useState<
-    Record<number, string>
-  >({});
+  const [newAttributeValues, setNewAttributeValues] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,9 +78,9 @@ useEffect(() => {
   if (!id || typeof id !== "string") return;
 
   setLoading(true);
-  fetch(`/api/product-test/categories?id=${id}`) // ارسال id
-    .then(res => res.json())
-    .then(data => {
+  fetch(`/api/product-test/categories/${id}`)
+    .then((res) => res.json())
+    .then((data) => {
       const cat = data.category;
       if (!cat) setError("Category not found.");
       else {
@@ -99,8 +97,7 @@ useEffect(() => {
     })
     .catch(() => setError("Failed to fetch category data."))
     .finally(() => setLoading(false));
-  }, [id]);
-
+}, [id]);
 
 
   // Confirm image selection
@@ -146,48 +143,42 @@ useEffect(() => {
   };
 
   // Submit form
-const handleSubmit = async () => {
-  if (!title.trim()) return setError("Category title is required.");
-  if (!id || typeof id !== "string") return setError("Category ID is missing.");
+  const handleSubmit = async () => {
+    if (!title.trim()) return setError("Category title is required.");
+    if (!id || typeof id !== "string") return setError("Category ID is missing.");
 
-  setLoading(true);
-  setError(null);
-  setMessage(null);
+    setLoading(true);
+    setError(null);
+    setMessage(null);
 
-  try {
-    const res = await fetch(`/api/product-test/categories`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id,  // حتما اینجا id دسته‌بندی
-        title,
-        slug,
-        seoTitle,
-        seoDescription,
-        description,
-        content,
-        imageUrl,
-        galleryUrls,
-        attributes: attributes.map(a => ({
-          name: a.name,
-          values: a.values
-        })),
-      })
+    try {
+ const res = await fetch(`/api/product-test/category/${id}`, {
+  method: "PUT",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    title,
+    slug,
+    seoTitle,
+    seoDescription,
+    description,
+    content,
+    imageUrl,
+    galleryUrls,
+    attributes: attributes.map(a => ({ name: a.name, values: a.values })),
+  }),
+});
 
-    });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Failed to update category.");
 
-    const result = await res.json();
-    if (!res.ok) throw new Error(result.error || "Failed to update category.");
-
-    setMessage("Category updated successfully! Redirecting...");
-    setTimeout(() => router.push("/product-category"), 2000);
-  } catch (e) {
-    setError(e instanceof Error ? e.message : "An unknown error occurred.");
-  } finally {
-    setLoading(false);
-  }
-};
-
+      setMessage("Category updated successfully! Redirecting...");
+      setTimeout(() => router.push("/product-category"), 2000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "An unknown error occurred.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (loading && !title) {
     return (
@@ -198,7 +189,6 @@ const handleSubmit = async () => {
       </AdminLayout>
     );
   }
-
 
   return (
     <AdminLayout>

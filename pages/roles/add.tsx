@@ -1,11 +1,13 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import AdminLayout from '@/layout/AdminLayout';
-import { fetchPermissions } from '../api/permissions/fetch';
-import ImageSelector from '@/components/uppy/imageselector'; // حتما مسیر درست باشد
-import Image from 'next/image';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import AdminLayout from "@/layout/AdminLayout";
+import { fetchPermissions } from "../api/permissions/fetch";
+import Image from "next/image";
+import ImageSelector from '@/components/uppy/imageselector';
+
+
 
 interface Permission {
   id: string;
@@ -15,71 +17,70 @@ interface Permission {
 export default function AddRolePage() {
   const router = useRouter();
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [openSubjects, setOpenSubjects] = useState<Record<string, boolean>>({});
   const [loadingPermissions, setLoadingPermissions] = useState(true);
 
-  // عکس و مودال انتخاب عکس
-  const [imageUrl, setImageUrl] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [folders, setFolders] = useState<string[]>([]);
-  const [selectedFolder, setSelectedFolder] = useState('');
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  // بالای کامپوننت
+const [imageUrl, setImageUrl] = useState('');
+const [isModalOpen, setIsModalOpen] = useState(false);
+const [folders, setFolders] = useState<string[]>([]);
+const [selectedFolder, setSelectedFolder] = useState('');
+const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
   // ترجمه دسترسی‌ها
   const translatePermission = (key: string): string => {
     const actions: Record<string, string> = {
-      create: 'ایجاد',
-      read: 'مشاهده',
-      update: 'ویرایش',
-      delete: 'حذف',
+      create: "ایجاد",
+      read: "مشاهده",
+      update: "ویرایش",
+      delete: "حذف",
     };
 
     const subjects: Record<string, string> = {
-      user: 'کاربر',
-      role: 'نقش',
-      permission: 'سطح دسترسی',
-      post: 'پست',
-      tag: 'برچسب',
-      category: 'دسته‌ بندی',
-      slider: 'اسلایدر',
-      folder: 'فولدر',
-      image: 'تصویر',
-      menu: 'منو',
-      productcategory: 'دسته‌ بندی محصول',
-      product: 'محصول',
-      variant: 'متغیر محصول',
-      price: 'قیمت',
-      attribute: 'ویژگی',
-      attributevalue: 'مقدار ویژگی',
-      stocktransaction: 'تراکنش انبار',
-      pageview: 'بازدید صفحه',
-      order: 'سفارش',
-      orderitem: 'آیتم سفارش',
-      comment: 'دیدگاه',
-      siteseo: 'سئو صفحه',
-      organizational: 'سازمانی',
-      personalprofile: 'شخصی',
-      sociallink: 'شبکه‌اجتماعی',
-      chatroom: 'چت‌روم',
-      message: 'پیام',
+      user: "کاربر",
+      role: "نقش",
+      permission: "سطح دسترسی",
+      post: "پست",
+      tag: "برچسب",
+      category: "دسته‌ بندی",
+      slider: "اسلایدر",
+      folder: "فولدر",
+      image: "تصویر",
+      menu: "منو",
+      productcategory: "دسته‌ بندی محصول",
+      product: "محصول",
+      variant: "متغیر محصول",
+      price: "قیمت",
+      attribute: "ویژگی",
+      attributevalue: "مقدار ویژگی",
+      stocktransaction: "تراکنش انبار",
+      pageview: "بازدید صفحه",
+      order: "سفارش",
+      orderitem: "آیتم سفارش",
+      comment: "دیدگاه",
+      siteseo: "سئو صفحه",
+      organizational: "سازمانی",
+      personalprofile: "شخصی",
+      sociallink: "شبکه‌اجتماعی",
+      chatroom: "چت‌روم",
+      message: "پیام",
     };
 
-    const [action, subject] = key.split(':');
+    const [action, subject] = key.split(":");
     const actionLabel = actions[action] || action;
     const subjectLabel = subjects[subject] || subject;
 
     return `${actionLabel} ${subjectLabel}`;
   };
 
-  // گروه‌بندی دسترسی‌ها بر اساس موضوع
   const groupPermissionsBySubject = (permissions: Permission[]) => {
     const grouped: Record<string, Permission[]> = {};
-    permissions.forEach(p => {
-      const [, subject] = p.name.split(':');
+    permissions.forEach((p) => {
+      const [, subject] = p.name.split(":");
       if (!grouped[subject]) grouped[subject] = [];
       grouped[subject].push(p);
     });
@@ -92,52 +93,35 @@ export default function AddRolePage() {
         const perms = await fetchPermissions();
         setAllPermissions(perms);
       } catch (err) {
-        console.error('❌ Error loading permissions:', err);
+        console.error("❌ Error loading permissions:", err);
       } finally {
         setLoadingPermissions(false);
       }
     };
 
-    // دریافت فولدرهای عکس
-    const loadFolders = async () => {
-      try {
-        const res = await fetch('/api/folders');
-        const data = await res.json();
-        if (data.folders?.length) {
-          setFolders(data.folders);
-          setSelectedFolder(data.folders[0]);
-        }
-      } catch (err) {
-        console.error('❌ Error loading folders:', err);
-      }
-    };
-
     loadPermissions();
-    loadFolders();
   }, []);
 
   const handleSelect = (permId: string, checked: boolean) => {
-    setSelectedIds(prev =>
-      checked ? [...prev, permId] : prev.filter(id => id !== permId)
+    setSelectedIds((prev) =>
+      checked ? [...prev, permId] : prev.filter((id) => id !== permId)
     );
   };
 
   const handleSelectAllInSubject = (subject: string, checked: boolean) => {
-    const permsInSubject = groupedPermissions[subject].map(p => p.id);
-    setSelectedIds(prev => {
+    const permsInSubject = groupedPermissions[subject].map((p) => p.id);
+    setSelectedIds((prev) => {
       if (checked) {
-        // اضافه کردن همه دسترسی‌ها در موضوع (بدون تکرار)
         const newSet = new Set([...prev, ...permsInSubject]);
         return Array.from(newSet);
       } else {
-        // حذف همه دسترسی‌ها در موضوع
-        return prev.filter(id => !permsInSubject.includes(id));
+        return prev.filter((id) => !permsInSubject.includes(id));
       }
     });
   };
 
   const toggleSubject = (subject: string) => {
-    setOpenSubjects(prev => ({
+    setOpenSubjects((prev) => ({
       ...prev,
       [subject]: !prev[subject],
     }));
@@ -147,31 +131,32 @@ export default function AddRolePage() {
     e.preventDefault();
 
     if (!name.trim()) {
-      alert('نام نقش را وارد کنید');
+      alert("نام نقش را وارد کنید");
       return;
     }
 
     setLoading(true);
 
     try {
-      const res = await fetch('/api/roles/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, permissionIds: selectedIds, imageUrl }),
+      const res = await fetch("/api/roles/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, permissionIds: selectedIds }),
       });
 
-      if (!res.ok) throw new Error('خطا در ذخیره نقش');
+      if (!res.ok) throw new Error("خطا در ذخیره نقش");
 
-      alert('✅ نقش با موفقیت ایجاد شد');
-      router.push('/roles');
+      alert("✅ نقش با موفقیت ایجاد شد");
+      router.push("/roles");
     } catch (err) {
       console.error(err);
-      alert('❌ ایجاد نقش با مشکل مواجه شد');
+      alert("❌ ایجاد نقش با مشکل مواجه شد");
     } finally {
       setLoading(false);
     }
   };
 
+  // ⚡️ اینجا گِروپ پرمیژن ها ساخته میشه
   const groupedPermissions = groupPermissionsBySubject(allPermissions);
 
   if (loadingPermissions) {

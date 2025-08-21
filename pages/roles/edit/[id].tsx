@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
+import { useRouter } from 'next/router'; // اگر App Router داری از: import { useRouter } from 'next/navigation'
 import AdminLayout from '../../../layout/AdminLayout';
 import { fetchPermissions } from '../../api/permissions/fetch';
 import ImageSelector from '@/components/uppy/imageselector';
@@ -31,7 +31,7 @@ export default function EditRole() {
   const [selectedFolder, setSelectedFolder] = useState('');
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
-  // ترجمه دسترسی‌ها (همانند صفحه Add)
+  // 🟢 ترجمه دسترسی‌ها
   const translatePermission = (key: string): string => {
     const actions: Record<string, string> = {
       create: 'ایجاد',
@@ -88,7 +88,6 @@ export default function EditRole() {
   };
 
   useEffect(() => {
-    // بارگذاری دسترسی‌ها
     const loadPermissions = async () => {
       try {
         const perms = await fetchPermissions();
@@ -100,7 +99,6 @@ export default function EditRole() {
       }
     };
 
-    // بارگذاری فولدرها
     const loadFolders = async () => {
       try {
         const res = await fetch('/api/folders');
@@ -118,7 +116,7 @@ export default function EditRole() {
     loadFolders();
   }, []);
 
-  // بارگذاری اطلاعات نقش شامل نام، دسترسی‌ها و تصویر شاخص
+  // 🟢 بارگذاری نقش
   useEffect(() => {
     if (!id) return;
 
@@ -148,9 +146,7 @@ export default function EditRole() {
         const role = data.data?.role;
         if (role) {
           setRoleName(role.name);
-          // دسترسی‌ها
           setSelectedIds(role.permissions?.map((p: Permission) => p.id) || []);
-          // تصویر شاخص
           setImageUrl(role.imageUrl || '');
         }
       })
@@ -216,7 +212,11 @@ export default function EditRole() {
   };
 
   if (fetching || loadingPermissions)
-    return <AdminLayout><div className="p-4">در حال بارگذاری اطلاعات نقش و دسترسی‌ها...</div></AdminLayout>;
+    return (
+      <AdminLayout>
+        <div className="p-4">در حال بارگذاری اطلاعات نقش و دسترسی‌ها...</div>
+      </AdminLayout>
+    );
 
   return (
     <AdminLayout>
@@ -240,7 +240,7 @@ export default function EditRole() {
               />
             </div>
 
-            {/* بخش تصویر شاخص */}
+            {/* تصویر شاخص */}
             <div>
               <p className="font-semibold text-gray-700 mb-2">تصویر شاخص</p>
 
@@ -251,7 +251,6 @@ export default function EditRole() {
                     type="button"
                     onClick={() => setImageUrl('')}
                     className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                    title="حذف تصویر"
                   >
                     &times;
                   </button>
@@ -285,89 +284,83 @@ export default function EditRole() {
             </div>
           </div>
 
-          {/* لیست دسترسی‌ها */}
-       {/* لیست دسترسی‌ها */}
-        <div className="md:w-2/3 space-y-5">
-          {Object.entries(groupedPermissions).map(([subject, perms]) => {
-            const permsByAction: Record<string, Permission> = {};
-            perms.forEach(p => {
-              const [action] = p.name.split(':');
-              permsByAction[action] = p;
-            });
+          {/* دسترسی‌ها */}
+          <div className="md:w-2/3 space-y-5">
+            {Object.entries(groupedPermissions).map(([subject, perms]) => {
+              const permsByAction: Record<string, Permission> = {};
+              perms.forEach(p => {
+                const [action] = p.name.split(':');
+                permsByAction[action] = p;
+              });
 
-            const actions = ['create', 'read', 'update', 'delete'];
-            const allPermsInSubject = perms.map(p => p.id);
-            const allSelected = allPermsInSubject.every(id => selectedIds.includes(id));
+              const actions = ['create', 'read', 'update', 'delete'];
+              const allPermsInSubject = perms.map(p => p.id);
+              const allSelected = allPermsInSubject.every(id => selectedIds.includes(id));
 
-            return (
-              <div key={subject} className="border rounded-xl bg-white shadow-sm overflow-hidden">
-                {/* عنوان گروه با دکمه آکاردئونی */}
-                <button
-                  type="button"
-                  onClick={() => toggleSubject(subject)}
-                  className="w-full flex items-center justify-between px-5 py-4 font-semibold text-gray-800 bg-gray-50 hover:bg-gray-100 transition"
-                >
-                  <span className="text-base">{translatePermission(`read:${subject}`).split(' ')[1]}</span>
-                  <svg
-                    className={`w-5 h-5 transition-transform duration-200 ${openSubjects[subject] ? 'rotate-180' : ''}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    viewBox="0 0 24 24"
+              return (
+                <div key={subject} className="border rounded-xl bg-white shadow-sm overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => toggleSubject(subject)}
+                    className="w-full flex items-center justify-between px-5 py-4 font-semibold text-gray-800 bg-gray-50 hover:bg-gray-100 transition"
                   >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span className="text-base">{translatePermission(`read:${subject}`).split(' ')[1]}</span>
+                    <svg
+                      className={`w-5 h-5 transition-transform duration-200 ${openSubjects[subject] ? 'rotate-180' : ''}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
 
-                {/* محتوای داخلی */}
-                {openSubjects[subject] && (
-                  <div className="px-5 py-4 border-t space-y-3">
-                    {/* دکمه انتخاب همه */}
-                    <div className="w-full">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectAllInSubject(subject, !allSelected)}
-                        className={`text-sm font-semibold rounded-lg px-4 py-2 border shadow-sm transition
-                          ${allSelected
-                            ? 'bg-red-600 text-white hover:bg-red-700 border-red-700'
-                            : 'bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-300'}
-                        `}
-                      >
-                        {allSelected ? 'لغو همه' : 'انتخاب همه'}
-                      </button>
+                  {openSubjects[subject] && (
+                    <div className="px-5 py-4 border-t space-y-3">
+                      <div className="w-full">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectAllInSubject(subject, !allSelected)}
+                          className={`text-sm font-semibold rounded-lg px-4 py-2 border shadow-sm transition
+                            ${allSelected
+                              ? 'bg-red-600 text-white hover:bg-red-700 border-red-700'
+                              : 'bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-300'}
+                          `}
+                        >
+                          {allSelected ? 'لغو همه' : 'انتخاب همه'}
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {actions.map(action => {
+                          const perm = permsByAction[action];
+                          if (!perm) return null;
+
+                          const isSelected = selectedIds.includes(perm.id);
+
+                          return (
+                            <button
+                              key={perm.id}
+                              type="button"
+                              onClick={() => handleSelect(perm.id, !isSelected)}
+                              className={`text-sm font-medium rounded-lg px-4 py-2 border transition shadow-sm
+                                ${isSelected
+                                  ? 'bg-green-600 text-white hover:bg-green-700 border-green-700'
+                                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'}
+                              `}
+                            >
+                              {translatePermission(perm.name).split(' ')[0]}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-
-                    {/* دکمه‌های دسترسی‌ها */}
-                    <div className="flex flex-wrap gap-2">
-                      {actions.map(action => {
-                        const perm = permsByAction[action];
-                        if (!perm) return null;
-
-                        const isSelected = selectedIds.includes(perm.id);
-
-                        return (
-                          <button
-                            key={perm.id}
-                            type="button"
-                            onClick={() => handleSelect(perm.id, !isSelected)}
-                            className={`text-sm font-medium rounded-lg px-4 py-2 border transition shadow-sm
-                              ${isSelected
-                                ? 'bg-green-600 text-white hover:bg-green-700 border-green-700'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'}
-                            `}
-                          >
-                            {translatePermission(perm.name).split(' ')[0]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* مودال انتخاب عکس */}
