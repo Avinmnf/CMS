@@ -131,35 +131,30 @@ async function handleGetRequest(res: NextApiResponse) {
     return res.status(500).json({ error: json.errors[0].message });
   }
 
-  // تبدیل داده‌ها برای جدول
-  const products = (json.data?.products || []).map((product: any) => ({
-    id: product.id,
-    title: product.title,
-    slug: product.slug,
-    category: product.category?.title || "",
-    status: product.status,
-    createdAt: product.createdAt,
-    imageUrl: product.imageUrl,
-    variants: product.variants.map((v: any) => ({
-      id: v.id,
-      attributes: v.attributeValues.map((a: any) => a.value).join(", "),
-      price:
-        v.prices
-          ?.filter((p: any) => p.priceType === "regular")
-          .sort((a: any, b: any) => b.createdAt.localeCompare(a.createdAt))[0]
-          ?.amount || 0,
-      stock: v.stockTransactions?.reduce(
+  const products = json.data.products.map((product: any) => ({
+    ...product,
+    variants: product.variants.map((variant: any) => {
+      const stock = variant.stockTransactions.reduce(
         (sum: number, tx: any) => sum + tx.quantity,
         0
-      ),
-      discounts: v.discounts || [],
-    })),
+      );
+      const price =
+        variant.prices
+          .filter((p: any) => p.priceType === "regular")
+          .sort((a: any, b: any) => b.createdAt.localeCompare(a.createdAt))[0]
+          ?.amount || 0;
+      return {
+        ...variant,
+        stock,
+        price,
+        discounts: variant.discounts || [],
+      };
+    }),
     discounts: product.discounts || [],
   }));
 
   return res.status(200).json({ products });
 }
-
 
 async function handleCreateOrUpdateRequest(
   req: NextApiRequest,

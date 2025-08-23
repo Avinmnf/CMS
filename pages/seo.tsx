@@ -41,12 +41,11 @@ export default function SeoSettingsPage() {
         const res = await fetch('/api/seo');
         const data = await res.json();
         if (data.seo) {
-          const seo = data.seo;
-          setSeoId(seo.id);
-          setMetaTitle(seo.metaTitle || '');
-          setMetaDescription(seo.metaDescription || '');
-          setFaviconUrl(seo.faviconUrl || '');
-          setIconUrl(seo.iconUrl || '');
+          setSeoId(data.seo.id);
+          setMetaTitle(data.seo.metaTitle || '');
+          setMetaDescription(data.seo.metaDescription || '');
+          setFaviconUrl(data.seo.faviconUrl || '');
+          setIconUrl(data.seo.iconUrl || '');
         }
       } catch (err) {
         console.error('خطا در دریافت اطلاعات سئو', err);
@@ -66,33 +65,31 @@ export default function SeoSettingsPage() {
 
   const handleRemoveImage = (type: 'favicon' | 'icon') => {
     if (type === 'favicon') setFaviconUrl('');
-    else if (type === 'icon') setIconUrl('');
+    else setIconUrl('');
   };
 
-  // ذخیره‌سازی اطلاعات سئو
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  try {
-    const res = await fetch('/api/seo', {
-      method: seoId ? 'PATCH' : 'POST', // اگر seoId موجود بود ویرایش کن
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: seoId, metaTitle, metaDescription, faviconUrl, iconUrl }),
-    });
-    const result = await res.json();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/seo', {
+        method: seoId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: seoId, metaTitle, metaDescription, faviconUrl, iconUrl }),
+      });
+      const result = await res.json();
 
-    if (res.ok) {
-      alert('✅ تنظیمات با موفقیت ذخیره شد!');
-      if (!seoId) setSeoId(result.id); // به جای result.seo.id
-    } else {
-      console.error(result.errors);
-      alert('❌ خطا در ذخیره‌سازی اطلاعات');
+      if (res.ok && result.seo) {
+        setSeoId(result.seo.id); // همیشه id سرور را ذخیره کن
+        alert('✅ تنظیمات با موفقیت ذخیره شد!');
+      } else {
+        console.error(result);
+        alert('❌ خطا در ذخیره‌سازی اطلاعات');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('❌ خطا در ارتباط با سرور');
     }
-  } catch (error) {
-    console.error(error);
-    alert('❌ خطا در ارتباط با سرور');
-  }
-};
-
+  };
 
   return (
     <AdminLayout>
@@ -110,7 +107,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 required
                 className="w-full border p-2"
               />
-            </div> 
+            </div>
             <div>
               <label className="font-bold text-lg block mb-1">توضیحات متا</label>
               <textarea

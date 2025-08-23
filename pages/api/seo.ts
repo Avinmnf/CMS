@@ -3,7 +3,6 @@ import { NextApiRequest, NextApiResponse } from 'next';
 const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 if (!GRAPHQL_URL) throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
 
-// Helper برای escape کردن رشته‌ها
 const escapeGQL = (str?: string) =>
   str?.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
 
@@ -70,7 +69,7 @@ export default async function seoHandler(req: NextApiRequest, res: NextApiRespon
         if (!data.data.createSiteSEO)
           return res.status(400).json({ message: 'خطا در ایجاد تنظیمات سئو' });
 
-        return res.status(201).json(data.data.createSiteSEO);
+        return res.status(201).json({ seo: data.data.createSiteSEO });
       }
 
       case 'PATCH': {
@@ -112,7 +111,7 @@ export default async function seoHandler(req: NextApiRequest, res: NextApiRespon
         if (!data.data.updateSiteSEO)
           return res.status(400).json({ message: 'خطا در ویرایش تنظیمات سئو' });
 
-        return res.status(200).json(data.data.updateSiteSEO);
+        return res.status(200).json({ seo: data.data.updateSiteSEO });
       }
 
       case 'DELETE': {
