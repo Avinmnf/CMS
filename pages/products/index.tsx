@@ -149,7 +149,7 @@ export default function ProductsTable() {
       const data = await res.json();
       setCategories(data.categories ?? []);
     } catch (err) {
-      console.error("خطا در دریافت دسته‌بندی‌ها", err);
+      console.error("خطا در دریافت دسته‌ بندی‌ ها", err);
     }
   }
 
@@ -251,7 +251,7 @@ export default function ProductsTable() {
       await fetchProducts();
       setSelectedIds(new Set());
     } catch (err) {
-      alert("❌ حذف گروهی ناموفق بود");
+      alert("❌ حذف گروهی نا موفق بود");
       console.error(err);
     } finally {
       setIsBulkDeleteModalOpen(false);
@@ -279,7 +279,7 @@ async function saveVariant(variantId: string) {
     });
 
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? "خطا در ذخیره‌سازی");
+    if (!res.ok) throw new Error(data.error ?? "خطا در ذخیره‌ سازی");
 
     alert("✔️ اطلاعات با موفقیت ذخیره شد");
 
@@ -292,7 +292,7 @@ async function saveVariant(variantId: string) {
     // fetchProducts موجودی واقعی را می‌آورد
     await fetchProducts();
   } catch (e) {
-    alert("❌ خطا در ذخیره‌سازی");
+    alert("❌ خطا در ذخیره‌ سازی");
     console.error(e);
   } finally {
     setSaving(false);

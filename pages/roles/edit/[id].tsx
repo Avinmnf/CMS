@@ -68,6 +68,9 @@ export default function EditRole() {
       sociallink: 'شبکه‌اجتماعی',
       chatroom: 'چت',
       message: 'پیام',
+      coupon:"کوپن",
+      rating:"امتیاز",
+      discount:"تخفیف",
     };
 
     const [action, subject] = key.split(':');

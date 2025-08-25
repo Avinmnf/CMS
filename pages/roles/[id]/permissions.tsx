@@ -50,6 +50,9 @@ export default function RolePermissionsPage() {
       order: 'سفارش',
       orderitem: 'آیتم سفارش',
       comment: 'دیدگاه',
+      coupon:"کوپن",
+      rating:"امتیاز",
+      discount:"تخفیف",
     };
 
     const [action, subject] = key.split(':');

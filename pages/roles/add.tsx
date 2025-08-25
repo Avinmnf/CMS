@@ -68,6 +68,9 @@ const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }
       sociallink: "شبکه‌اجتماعی",
       chatroom: "چت‌روم",
       message: "پیام",
+      coupon:"کوپن",
+      rating:"امتیاز",
+      discount:"تخفیف",
     };
 
     const [action, subject] = key.split(":");
