@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/router'; // اگر App Router داری از: import { useRouter } from 'next/navigation'
+import { useRouter } from 'next/router'; // اگر App Router داری از 'next/navigation'
 import AdminLayout from '../../../layout/AdminLayout';
 import { fetchPermissions } from '../../api/permissions/fetch';
 import ImageSelector from '@/components/uppy/imageselector';
@@ -71,10 +71,7 @@ export default function EditRole() {
     };
 
     const [action, subject] = key.split(':');
-    const actionLabel = actions[action] || action;
-    const subjectLabel = subjects[subject] || subject;
-
-    return `${actionLabel} ${subjectLabel}`;
+    return `${actions[action] || action} ${subjects[subject] || subject}`;
   };
 
   const groupPermissionsBySubject = (permissions: Permission[]) => {
@@ -87,6 +84,7 @@ export default function EditRole() {
     return grouped;
   };
 
+  // 🟢 بارگذاری دسترسی‌ها و فولدرها
   useEffect(() => {
     const loadPermissions = async () => {
       try {
@@ -116,38 +114,19 @@ export default function EditRole() {
     loadFolders();
   }, []);
 
-  // 🟢 بارگذاری نقش
+  // 🟢 بارگذاری نقش از API داخلی
   useEffect(() => {
     if (!id) return;
 
     setFetching(true);
 
-    fetch(process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: `
-          query GetRole($id: ID!) {
-            role(where: { id: $id }) {
-              id
-              name
-              permissions {
-                id
-              }
-              imageUrl
-            }
-          }
-        `,
-        variables: { id },
-      }),
-    })
+    fetch(`/api/roles/edit/${id}`)
       .then(res => res.json())
       .then(data => {
-        const role = data.data?.role;
-        if (role) {
-          setRoleName(role.name);
-          setSelectedIds(role.permissions?.map((p: Permission) => p.id) || []);
-          setImageUrl(role.imageUrl || '');
+        if (data) {
+          setRoleName(data.name);
+          setSelectedIds(data.permissions?.map((p: Permission) => p.id) || []);
+          setImageUrl(data.imageUrl || '');
         }
       })
       .catch(err => console.error('Error loading role:', err))
@@ -156,6 +135,7 @@ export default function EditRole() {
 
   const groupedPermissions = groupPermissionsBySubject(allPermissions);
 
+  // 🟢 انتخاب دسترسی
   const handleSelect = (permId: string, checked: boolean) => {
     setSelectedIds(prev =>
       checked ? [...prev, permId] : prev.filter(id => id !== permId)
@@ -166,8 +146,7 @@ export default function EditRole() {
     const permsInSubject = groupedPermissions[subject].map(p => p.id);
     setSelectedIds(prev => {
       if (checked) {
-        const newSet = new Set([...prev, ...permsInSubject]);
-        return Array.from(newSet);
+        return Array.from(new Set([...prev, ...permsInSubject]));
       } else {
         return prev.filter(id => !permsInSubject.includes(id));
       }
@@ -181,6 +160,7 @@ export default function EditRole() {
     }));
   };
 
+  // 🟢 ذخیره نقش از طریق API داخلی
   const handleSave = async () => {
     if (!roleName.trim()) {
       alert('نام نقش نمی ‌تواند خالی باشد');
@@ -190,10 +170,10 @@ export default function EditRole() {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/roles/create', {
+      const res = await fetch(`/api/roles/edit/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, name: roleName, permissionIds: selectedIds, imageUrl }),
+        body: JSON.stringify({ name: roleName, permissionIds: selectedIds, imageUrl }),
       });
 
       if (!res.ok) {
@@ -211,12 +191,13 @@ export default function EditRole() {
     }
   };
 
-  if (fetching || loadingPermissions)
+  if (fetching || loadingPermissions) {
     return (
       <AdminLayout>
         <div className="p-4">در حال بارگذاری اطلاعات نقش و دسترسی‌ها...</div>
       </AdminLayout>
     );
+  }
 
   return (
     <AdminLayout>

@@ -1,0 +1,98 @@
+// /pages/api/roles/edit/[id].ts
+import type { NextApiRequest, NextApiResponse } from 'next';
+
+const GRAPHQL_URL =
+  process.env.NEXT_PUBLIC_CMS_URL || "http://localhost:3000/api/graphql";
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const { id } = req.query;
+
+  if (!id || typeof id !== 'string') {
+    return res.status(400).json({ message: 'Role ID is required' });
+  }
+
+  try {
+    if (req.method === 'GET') {
+      // 🟢 دریافت اطلاعات نقش
+      const graphqlQuery = {
+        query: `
+          query GetRole($id: ID!) {
+            role(where: { id: $id }) {
+              id
+              name
+              permissions { id name } 
+              imageUrl
+            }
+          }
+        `,
+        variables: { id },
+      };
+
+      const response = await fetch(GRAPHQL_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(graphqlQuery),
+      });
+
+      const data = await response.json();
+
+      if (data.errors) {
+        return res.status(500).json({ message: data.errors[0].message });
+      }
+
+      return res.status(200).json(data.data.role);
+    }
+
+    if (req.method === 'PUT') {
+      // 🟢 ویرایش نقش
+      const { name, permissionIds, imageUrl } = req.body;
+
+      if (!name || !Array.isArray(permissionIds)) {
+        return res.status(400).json({ message: 'Name and permissionIds are required' });
+      }
+
+      const graphqlMutation = {
+        query: `
+          mutation UpdateRole($id: ID!, $data: RoleUpdateInput!) {
+            updateRole(where: { id: $id }, data: $data) {
+              id
+              name
+              permissions { id name }
+              imageUrl
+            }
+          }
+        `,
+        variables: {
+          id,
+          data: {
+            name,
+            imageUrl,
+            permissions: {
+              set: permissionIds.map((pid: string) => ({ id: pid })),
+            },
+          },
+        },
+      };
+
+      const response = await fetch(GRAPHQL_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(graphqlMutation),
+      });
+
+      const result = await response.json();
+
+      if (result.errors) {
+        return res.status(500).json({ message: result.errors[0].message });
+      }
+
+      return res.status(200).json(result.data.updateRole);
+    }
+
+    res.setHeader('Allow', ['GET', 'PUT']);
+    return res.status(405).end(`Method ${req.method} Not Allowed`);
+  } catch (error: any) {
+    console.error(error);
+    return res.status(500).json({ message: error.message || 'Internal Server Error' });
+  }
+}

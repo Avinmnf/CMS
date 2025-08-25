@@ -36,6 +36,10 @@ export default function AddSliderPage() {
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
   const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([]);
 
+  // --- انتخاب چند اسلاید ---
+  const [selectedSlides, setSelectedSlides] = useState<Set<string>>(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+
   // --- API FUNCTIONS ---
   const fetchSlides = async () => {
     try {
@@ -152,10 +156,7 @@ export default function AddSliderPage() {
           <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-25 max-h-[420px] overflow-auto">
             <h3 className="text-xl font-semibold mb-4">افزودن اسلاید جدید</h3>
             <form
-              onSubmit={e => {
-                e.preventDefault();
-                addSlide();
-              }}
+              onSubmit={e => { e.preventDefault(); addSlide(); }}
               className="space-y-4"
             >
               <input
@@ -243,6 +244,44 @@ export default function AddSliderPage() {
           {/* مرتب‌ سازی اسلایدها */}
           <div className="lg:w-1/3 w-full border rounded p-4 bg-gray-50">
             <h3 className="text-xl font-semibold mb-4">مرتب‌ سازی اسلاید ها</h3>
+
+            {/* انتخاب همه و حذف چند اسلاید */}
+            {savedSlides.length > 0 && (
+              <div className="flex items-center justify-between mb-2">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={selectAll}
+                    onChange={e => {
+                      const checked = e.target.checked;
+                      setSelectAll(checked);
+                      if (checked) {
+                        setSelectedSlides(new Set(savedSlides.map(s => s.id)));
+                      } else {
+                        setSelectedSlides(new Set());
+                      }
+                    }}
+                  />
+                  انتخاب همه
+                </label>
+                <button
+                  className="text-red-600 hover:text-red-800 text-sm px-2 py-1"
+                  disabled={selectedSlides.size === 0}
+                  onClick={async () => {
+                    if (!confirm(`آیا از حذف ${selectedSlides.size} اسلاید مطمئنید؟`)) return;
+                    for (const id of selectedSlides) {
+                      await deleteSlideAPI(id);
+                    }
+                    setSelectedSlides(new Set());
+                    setSelectAll(false);
+                    fetchSlides();
+                  }}
+                >
+                  حذف انتخاب‌ شده‌ ها
+                </button>
+              </div>
+            )}
+
             {savedSlides.length > 0 ? (
               <DragDropContext onDragEnd={handleDragEnd}>
                 <Droppable droppableId="slides">
@@ -251,13 +290,31 @@ export default function AddSliderPage() {
                       {savedSlides.map((slide, index) => (
                         <Draggable key={slide.id} draggableId={slide.id} index={index}>
                           {(provided, snapshot) => (
-                            <div ref={provided.innerRef} {...provided.draggableProps} className={`border p-2 rounded bg-white flex flex-col gap-2 ${snapshot.isDragging ? "bg-gray-100 shadow-lg" : ""}`}>
+                            <div
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              className={`border p-2 rounded bg-white flex flex-col gap-2 ${snapshot.isDragging ? "bg-gray-100 shadow-lg" : ""}`}
+                            >
                               <div className="flex items-center space-x-2 relative">
                                 <div {...provided.dragHandleProps} className="text-gray-400 cursor-grab pr-2">
                                   <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
                                   </svg>
                                 </div>
+
+                                {/* checkbox انتخاب اسلاید */}
+                                <input
+                                  type="checkbox"
+                                  className="mr-2"
+                                  checked={selectedSlides.has(slide.id)}
+                                  onChange={e => {
+                                    const newSet = new Set(selectedSlides);
+                                    if (e.target.checked) newSet.add(slide.id);
+                                    else newSet.delete(slide.id);
+                                    setSelectedSlides(newSet);
+                                    setSelectAll(newSet.size === savedSlides.length);
+                                  }}
+                                />
 
                                 {editingSlide?.id === slide.id ? (
                                   <form
