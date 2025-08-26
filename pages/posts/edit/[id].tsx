@@ -36,7 +36,7 @@ export default function EditPost() {
   const [isFeature, setIsFeature] = useState(false)
   const [isImportant, setIsImportant] = useState(false)
   const [isDeleted, setIsDeleted] = useState(false)
-  const [categories, setCategory] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
   const [tagInput, setTagInput] = useState('');
@@ -59,49 +59,65 @@ export default function EditPost() {
 
   interface Category { id: string; title: string; }
 
-useEffect(() => {
-  if (!postId) return;
-
-  const fetchPost = async () => {
+  // fetch categories
+  const fetchCats = async () => {
     try {
-      const res = await fetch(`/api/edit-post/${postId}`, {
-        method: 'GET',
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "list" }),
       });
-      const post = await res.json();
-
-      if (post.error) {
-        setStatus(`❌ ${post.error}`);
-      } else {
-        setTitle(post.title)
-        setSlug(post.slug)
-        setSeoTitle(post.seoTitle)
-        setDescription(post.description)
-        setSeoDescription(post.seoDescription)
-        setImageUrl(post.imageUrl)
-        setImageAlt(post.imageAlt)
-        setCanonical(post.canonical)
-        setContent(post.content)
-        setIsSlider(post.isSlider)
-        setIsFeature(post.isFeature)
-        setIsImportant(post.isImportant)
-        setIsDeleted(post.isDeleted)
-        setPostStatus(post.status)
-        setCategoryId(post.category?.id)
-        setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })))
-        setPublishDate(post.publishDate ? new Date(post.publishDate) : null)
-        setAllowScheduling(post.status !== 'published')
+      const data = await res.json();
+      if (data.categories && Array.isArray(data.categories)) {
+        setCategories(data.categories);
       }
-    } catch (error) {
-      console.error(error);
-      setStatus('❌ خطا در دریافت پست');
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      console.error("Error loading categories:", err);
     }
-  }
+  };
 
-  fetchPost();
-}, [postId]);
+  // fetch post & categories
+  useEffect(() => {
+    if (!postId) return;
 
+    const fetchPost = async () => {
+      try {
+        const res = await fetch(`/api/edit-post/${postId}`, { method: 'GET' });
+        const post = await res.json();
+
+        if (post.error) {
+          setStatus(`❌ ${post.error}`);
+        } else {
+          setTitle(post.title)
+          setSlug(post.slug)
+          setSeoTitle(post.seoTitle)
+          setDescription(post.description)
+          setSeoDescription(post.seoDescription)
+          setImageUrl(post.imageUrl)
+          setImageAlt(post.imageAlt)
+          setCanonical(post.canonical)
+          setContent(post.content)
+          setIsSlider(post.isSlider)
+          setIsFeature(post.isFeature)
+          setIsImportant(post.isImportant)
+          setIsDeleted(post.isDeleted)
+          setPostStatus(post.status)
+          setCategoryId(post.category?.id || "")   // ← مقدار دسته
+          setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })))
+          setPublishDate(post.publishDate ? new Date(post.publishDate) : null)
+          setAllowScheduling(post.status !== 'published')
+        }
+      } catch (error) {
+        console.error(error);
+        setStatus('❌ خطا در دریافت پست');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchPost();
+    fetchCats(); // ← fetch categories
+  }, [postId]);
 
   // Tags
   const handleAddTag = () => {
@@ -143,12 +159,11 @@ useEffect(() => {
     }
 
     try {
-   const res = await fetch(`/api/edit-post/${postId}`, {
-  method: "PUT",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(dataToUpdate),
-})
-
+      const res = await fetch(`/api/edit-post/${postId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dataToUpdate),
+      });
 
       if (!res.ok) {
         setStatus(`❌ خطای سرور: ${res.status}`)
@@ -172,6 +187,7 @@ useEffect(() => {
     }
   }
 
+  // Image & folders fetch
   useEffect(() => {
     async function fetchFolders() {
       try {
@@ -215,10 +231,16 @@ useEffect(() => {
                 className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="آدرس صفحه" />
             </div>
             <div>
+              <Label className='font-bold text-md'> کنونیکال آدرس</Label>
+              <input type="text" value={canonical} onChange={e => setCanonical(e.target.value)}
+                className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder=" کنونیکال آدرس" />
+            </div>
+              <div>
               <Label className='font-bold text-md'>عنوان سئو</Label>
               <input type="text" value={seoTitle} onChange={e => setSeoTitle(e.target.value)}
                 className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="عنوان سئو" />
             </div>
+            
             <div>
               <Label className='font-bold text-md'>توضیحات</Label>
               <textarea value={description} onChange={e => setDescription(e.target.value)}
@@ -363,29 +385,26 @@ useEffect(() => {
           </div>
 
           <div className="p-4 border rounded-2xl border-gray-200 shadow mt-8">
-            <label className="block mb-2 font-semibold">کتگوری </label>
-            <label className="block mt-4 text-sm font-medium text-gray-700">دسته‌ بندی</label>
-            <select
-              className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100"
-              defaultValue="" value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-            >
-              <option value="">انتخاب دسته‌ بندی</option>
-              {categories.map((category: { id: string; title: string }) => (
-                <option key={category.id} value={category.id}>
-                  {category.title}
-                </option>
-              ))}
-            </select>
-            <label className="block mt-4 text-sm font-medium text-gray-700">زبان </label>
-            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
-              <option value="">فارسی</option>
-            </select>
-            <label className="block mt-4 text-sm font-medium text-gray-700">Subcategory</label>
-            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
-              <option value="">select a category</option>
-            </select>
-          </div>
+                            <label className="block mb-2 font-semibold">کتگوری </label>
+                            <label className="block mt-4 text-sm font-medium text-gray-700">دسته‌ بندی</label>
+                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100"
+                                defaultValue="" onChange={(e) => setCategoryId(e.target.value)}>
+                                <option className='h-12' value="">انتخاب دسته‌ بندی</option>
+                                {categories.map((category: { id: string; title: string }) => (
+                                    <option key={category.id} value={category.id}>
+                                        {category.title}
+                                    </option>
+                                ))}
+                            </select>
+                            <label className="block mt-4 text-sm font-medium text-gray-700">زبان </label>
+                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
+                                <option value="">فارسی</option>
+                            </select>
+                            <label className="block mt-4 text-sm font-medium text-gray-700">Subcategory</label>
+                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
+                                <option>select a category</option>
+                            </select>
+                        </div>
           {/* Post status (draft/published) select */}
           <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
             <label className="block mb-2 font-semibold">زمان انتشار</label>

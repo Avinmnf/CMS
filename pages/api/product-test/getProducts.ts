@@ -1,4 +1,3 @@
-// pages/api/product-test/products.ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const GRAPHQL_URL =
@@ -11,6 +10,7 @@ type GraphQLResponse<T> = {
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  // ===== GET: لیست محصولات =====
   if (req.method === "GET") {
     try {
       const query = `
@@ -71,9 +71,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const result: GraphQLResponse<{ products: any[] }> = await response.json();
 
       if (result.errors) {
-        return res
-          .status(500)
-          .json({ error: "GraphQL error", details: result.errors });
+        return res.status(500).json({ error: "GraphQL error", details: result.errors });
       }
 
       return res.status(200).json({ products: result.data?.products || [] });
@@ -83,7 +81,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
 
-  // روش DELETE برای حذف محصول
+  // ===== DELETE: حذف محصول =====
   if (req.method === "DELETE") {
     try {
       const { id } = req.query;
@@ -103,19 +101,63 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         body: JSON.stringify({ query: mutation, variables: { id } }),
       });
 
-      const result: GraphQLResponse<{ deleteProduct: { id: string } }> =
-        await response.json();
+      const result: GraphQLResponse<{ deleteProduct: { id: string } }> = await response.json();
 
       if (result.errors) {
-        return res
-          .status(500)
-          .json({ error: "GraphQL error", details: result.errors });
+        return res.status(500).json({ error: "GraphQL error", details: result.errors });
       }
 
       return res.status(200).json({ success: true, deletedId: result.data?.deleteProduct?.id });
     } catch (error) {
       console.error("❌ Error deleting product:", error);
       return res.status(500).json({ error: "خطا در حذف محصول" });
+    }
+  }
+
+  // ===== PUT: ویرایش محصول =====
+  if (req.method === "PUT") {
+    try {
+      const { id, title, slug, imageUrl, status } = req.body;
+      if (!id) return res.status(400).json({ error: "شناسه محصول الزامی است" });
+
+      const mutation = `
+        mutation UpdateProduct($id: ID!, $data: ProductUpdateInput!) {
+          updateProduct(where: { id: $id }, data: $data) {
+            id
+            title
+            slug
+            imageUrl
+            status
+          }
+        }
+      `;
+
+      const variables = {
+        id,
+        data: {
+          title,
+          slug,
+          imageUrl,
+          status,
+        },
+      };
+
+      const response = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: mutation, variables }),
+      });
+
+      const result: GraphQLResponse<{ updateProduct: any }> = await response.json();
+
+      if (result.errors) {
+        return res.status(500).json({ error: "GraphQL error", details: result.errors });
+      }
+
+      return res.status(200).json({ success: true, product: result.data?.updateProduct });
+    } catch (error) {
+      console.error("❌ Error updating product:", error);
+      return res.status(500).json({ error: "خطا در ویرایش محصول" });
     }
   }
 

@@ -1,5 +1,7 @@
 // pages/api/page-views.ts
 import type { NextApiRequest, NextApiResponse } from 'next';
+const endpoint =
+  process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -15,7 +17,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     `;
 
-    const graphqlRes = await fetch(process.env.KEYSTONE_GRAPHQL_API_URL!, {
+    const graphqlRes = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query }),
