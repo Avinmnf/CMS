@@ -35,7 +35,7 @@ export default function RecentOrders() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await fetch("/api/product-test/products");
+        const res = await fetch("/api/product-test/getProducts");
         const data = await res.json();
         setProducts(data.products || []);
       } catch (error) {
