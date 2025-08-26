@@ -123,15 +123,16 @@ export default function EditProductPage() {
       });
       setSelectedAttrValues(attrMap);
 
-      const restoredVariants = product.variants.map((variant: any) => ({
-        id: variant.id,
-        attributeValueIds: variant.attributeValues.map((av: any) => av.id),
-        price: variant.price,
-        stock: variant.stock,
-        discounts: variant.discounts || [],
-      }));
-      setVariants(restoredVariants);
-      setInitialVariants(restoredVariants); 
+  const restoredVariants = product.variants.map((variant: any) => ({
+  id: variant.id,
+  attributeValueIds: variant.attributeValues.map((av: any) => av.id),
+  price: variant.price,
+  stock: variant.stock,
+  discounts: variant.discounts || [],
+}));
+setVariants(restoredVariants);
+setInitialVariants(restoredVariants); // ← مهم برای جلوگیری از دو برابر شدن
+
     }
 
     fetchProduct();
@@ -150,19 +151,11 @@ useEffect(() => {
 
   const combos = cartesian(activeValues);
 
-  // Build a map of existing variants for quick lookup
+  // استفاده از initialVariants برای جلوگیری از دو برابر شدن
   const variantMap = new Map<string, Variant>();
-
-  variants.forEach(v => {
-    const key = [...v.attributeValueIds].sort().join(',');
-    variantMap.set(key, v);
-  });
-
   initialVariants.forEach(v => {
     const key = [...v.attributeValueIds].sort().join(',');
-    if (!variantMap.has(key)) {
-      variantMap.set(key, v);
-    }
+    variantMap.set(key, v);
   });
 
   const newVariants: Variant[] = combos.map(combo => {
@@ -172,14 +165,16 @@ useEffect(() => {
       attributeValueIds: combo,
       price: existing?.price ?? 0,
       stock: existing?.stock ?? 0,
-      // ✅ Preserve existing discounts
       discounts: existing?.discounts ? [...existing.discounts] : [],
-      id: existing?.id, // important to keep the id for existing variants
+      id: existing?.id,
     };
   });
 
   setVariants(newVariants);
 }, [selectedAttrValues, selectedCategoryId, initialVariants]);
+
+
+
 
 
   function cartesian(arrays: string[][]): string[][] {
@@ -236,28 +231,32 @@ useEffect(() => {
     setMessage('');
 
     try {
-      const response = await fetch('/api/product-test/products', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          data: {
-            id: productId,
-            title,
-            slug,
-            description,
-            content,
-            seoTitle,
-            seoDescription,
-            status,
-            categoryId: selectedCategoryId,
-            imageUrl,
-            galleryUrls,
-            variants,
-            initialStocks: variants.map(v => v.stock),
-            discounts: productDiscounts,
-          },
-        }),
-      });
+ const response = await fetch('/api/product-test/getProducts', {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    id: productId,
+    title,
+    slug,
+    description,
+    content,
+    seoTitle,
+    seoDescription,
+    status,
+    selectedCategoryId,
+    imageUrl,
+    galleryUrls,
+    variants: variants.map(v => ({
+      id: v.id,
+      attributeValueIds: v.attributeValueIds,
+      price: v.price,
+      stock: v.stock,
+      discounts: v.discounts || [],
+    })),
+    discounts: productDiscounts,
+  }),
+});
+
 
       const result = await response.json();
 

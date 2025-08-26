@@ -26,14 +26,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             category {
               id
               title
-              attributes {
-                id
-                name
-                values {
-                  id
-                  value
-                }
-              }
             }
             variants {
               id
@@ -71,6 +63,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const result: GraphQLResponse<{ products: any[] }> = await response.json();
 
       if (result.errors) {
+        console.error("❌ GraphQL errors:", result.errors);
         return res.status(500).json({ error: "GraphQL error", details: result.errors });
       }
 
@@ -104,6 +97,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const result: GraphQLResponse<{ deleteProduct: { id: string } }> = await response.json();
 
       if (result.errors) {
+        console.error("❌ GraphQL errors:", result.errors);
         return res.status(500).json({ error: "GraphQL error", details: result.errors });
       }
 
@@ -120,6 +114,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const { id, title, slug, imageUrl, status } = req.body;
       if (!id) return res.status(400).json({ error: "شناسه محصول الزامی است" });
 
+      const data: any = {};
+      if (title) data.title = title;
+      if (slug) data.slug = slug;
+      if (imageUrl) data.imageUrl = imageUrl;
+      if (status) data.status = status;
+
       const mutation = `
         mutation UpdateProduct($id: ID!, $data: ProductUpdateInput!) {
           updateProduct(where: { id: $id }, data: $data) {
@@ -132,25 +132,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       `;
 
-      const variables = {
-        id,
-        data: {
-          title,
-          slug,
-          imageUrl,
-          status,
-        },
-      };
-
       const response = await fetch(GRAPHQL_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: mutation, variables }),
+        body: JSON.stringify({ query: mutation, variables: { id, data } }),
       });
 
       const result: GraphQLResponse<{ updateProduct: any }> = await response.json();
 
       if (result.errors) {
+        console.error("❌ GraphQL errors:", result.errors);
         return res.status(500).json({ error: "GraphQL error", details: result.errors });
       }
 
@@ -161,5 +152,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
 
-  return res.status(405).json({ error: "متد پشتیبانی نمی‌شود" });
+  return res.status(405).json({ error: "متد پشتیبانی نمی‌ شود" });
 }
