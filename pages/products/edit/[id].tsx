@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
-import AdminLayout from '@/layout/AdminLayout';
-import TiptapEditor from '@/components/form/editor';
-import Label from '@/components/form/Label';
-import ImageSelector from '@/components/uppy/imageselector';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
+import AdminLayout from "@/layout/AdminLayout";
+import TiptapEditor from "@/components/form/editor";
+import Label from "@/components/form/Label";
+import ImageSelector from "@/components/uppy/imageselector";
 import { Calendar } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
-import Image from 'next/image';
+import Image from "next/image";
 
 type DiscountInput = {
   id?: string;
@@ -41,80 +41,85 @@ export default function EditProductPage() {
   const router = useRouter();
   const { id: productId } = router.query;
 
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [description, setDescription] = useState('');
-  const [content, setContent] = useState('');
-  const [seoTitle, setSeoTitle] = useState('');
-  const [seoDescription, setSeoDescription] = useState('');
-  const [status, setStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
+  const [content, setContent] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [status, setStatus] = useState<"draft" | "published" | "scheduled">(
+    "draft"
+  );
 
   const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState('');
-  const [selectedAttrValues, setSelectedAttrValues] = useState<Record<string, Set<string>>>({});
+  const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const [selectedAttrValues, setSelectedAttrValues] = useState<
+    Record<string, Set<string>>
+  >({});
   const [variants, setVariants] = useState<Variant[]>([]);
-  const [serverVariants, setServerVariants] = useState<Variant[]>([]); // ذخیره واریانت‌های اصلی
   const [productDiscounts, setProductDiscounts] = useState<DiscountInput[]>([]);
 
-  const [imageUrl, setImageUrl] = useState<string>('');
+  const [imageUrl, setImageUrl] = useState<string>("");
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [folders, setFolders] = useState<string[]>([]);
-  const [selectedFolder, setSelectedFolder] = useState<string>('');
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<string>("");
+  const [selectedImages, setSelectedImages] = useState<
+    { id: string; url: string }[]
+  >([]);
   const [selectingGallery, setSelectingGallery] = useState(false);
+  type SelectedImage = { id: string; url: string };
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-
   const [initialVariants, setInitialVariants] = useState<Variant[]>([]);
 
+  // calender
   const [publishDate, setPublishDate] = useState<Date | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
 
-  const selectedCategory = categories.find(cat => cat.id === selectedCategoryId);
+  const selectedCategory = categories.find(
+    (cat) => cat.id === selectedCategoryId
+  );
 
-  // Fetch categories
   useEffect(() => {
-    fetch('/api/product-test/categories')
-      .then(res => res.json())
-      .then(data => setCategories(data.categories ?? []));
+    fetch("/api/product-test/categories")
+      .then((res) => res.json())
+      .then((data) => setCategories(data.categories ?? []));
   }, []);
 
-  // Fetch folders
   useEffect(() => {
-    fetch('/api/folders')
-      .then(res => res.json())
-      .then(data => {
+    fetch("/api/folders")
+      .then((res) => res.json())
+      .then((data) => {
         setFolders(data.folders ?? []);
-        setSelectedFolder(data.folders?.[0] ?? '');
+        setSelectedFolder(data.folders?.[0] ?? "");
       });
   }, []);
 
-  // Fetch product
-useEffect(() => {
-  if (!productId) return;
+  useEffect(() => {
+    if (!productId) return;
 
-  async function fetchProduct() {
-    try {
-      const res = await fetch('/api/product-test/products');
+    async function fetchProduct() {
+      const res = await fetch("/api/product-test/products");
       const json = await res.json();
       const product = json.products.find((p: any) => p.id === productId);
+
       if (!product) {
-        setMessage('❌ محصول پیدا نشد');
+        setMessage("❌ محصول پیدا نشد");
         return;
       }
 
       setTitle(product.title);
       setSlug(product.slug);
-      setDescription(product.description || '');
-      setContent(product.content || '');
-      setSeoTitle(product.seoTitle || '');
-      setSeoDescription(product.seoDescription || '');
-      setStatus(product.status || 'draft');
-      setImageUrl(product.imageUrl || '');
+      setDescription(product.description || "");
+      setContent(product.content || "");
+      setSeoTitle(product.seoTitle || "");
+      setSeoDescription(product.seoDescription || "");
+      setStatus(product.status || "draft");
+      setImageUrl(product.imageUrl || "");
       setGalleryUrls(product.galleryUrls || []);
-      setSelectedCategoryId(product.category?.id || '');
+      setSelectedCategoryId(product.category?.id || "");
       setProductDiscounts(product.discounts || []);
 
       const attrMap: Record<string, Set<string>> = {};
@@ -124,77 +129,67 @@ useEffect(() => {
           attrMap[av.attribute.id].add(av.id);
         });
       });
-      
       setSelectedAttrValues(attrMap);
 
-      const restoredVariants: Variant[] = product.variants.map((variant: any) => ({
+      const restoredVariants = product.variants.map((variant: any) => ({
         id: variant.id,
         attributeValueIds: variant.attributeValues.map((av: any) => av.id),
         price: variant.price,
         stock: variant.stock,
         discounts: variant.discounts || [],
       }));
-setVariants(restoredVariants);
-setInitialVariants(restoredVariants); // ← نگه داشتن واریانت‌های اصلی برای مقایسه و جلوگیری از دو برابر شدن
-// ← مهم برای جلوگیری از دو برابر شدن
-    } catch (error) {
-      console.error(error);
-      setMessage('❌ خطا در دریافت اطلاعات محصول');
+      setVariants(restoredVariants);
+      setInitialVariants(restoredVariants); // ← مهم برای جلوگیری از دو برابر شدن
     }
+
+    fetchProduct();
+  }, [productId]);
+
+  useEffect(() => {
+    if (!selectedCategoryId) return setVariants([]);
+
+    const attrValuesArrays = Object.values(selectedAttrValues).map((set) =>
+      Array.from(set)
+    );
+    const activeValues = attrValuesArrays.filter((arr) => arr.length > 0);
+
+    if (activeValues.length === 0) {
+      setVariants([]);
+      return;
+    }
+
+    const combos = cartesian(activeValues);
+
+    // استفاده از initialVariants برای جلوگیری از دو برابر شدن
+    const variantMap = new Map<string, Variant>();
+    initialVariants.forEach((v) => {
+      const key = [...v.attributeValueIds].sort().join(",");
+      variantMap.set(key, v);
+    });
+
+    const newVariants: Variant[] = combos.map((combo) => {
+      const key = [...combo].sort().join(",");
+      const existing = variantMap.get(key);
+      return {
+        attributeValueIds: combo,
+        price: existing?.price ?? 0,
+        stock: existing?.stock ?? 0,
+        discounts: existing?.discounts ? [...existing.discounts] : [],
+        id: existing?.id,
+      };
+    });
+
+    setVariants(newVariants);
+  }, [selectedAttrValues, selectedCategoryId, initialVariants]);
+
+  function cartesian(arrays: string[][]): string[][] {
+    return arrays.reduce((a, b) => a.flatMap((d) => b.map((e) => [...d, e])), [
+      [],
+    ] as string[][]);
   }
-  
-
-  fetchProduct(); 
-}, [productId]);
-
-
-  // بازسازی واریانت‌ها با تغییر ویژگی‌ها
-useEffect(() => {
-  if (!selectedCategoryId) return setVariants([]);
-
-  const attrValuesArrays = Object.values(selectedAttrValues).map(set => Array.from(set));
-  const activeValues = attrValuesArrays.filter(arr => arr.length > 0);
-
-  if (activeValues.length === 0) {
-    setVariants([]);
-    return;
-  }
-
-  const combos = cartesian(activeValues);
-
-  const variantMap = new Map<string, Variant>();
-  initialVariants.forEach(v => {
-    const key = [...v.attributeValueIds].sort().join(',');
-    variantMap.set(key, v);
-  });
-
-  const newVariants: Variant[] = combos.map(combo => {
-    const key = [...combo].sort().join(',');
-    const existing = variantMap.get(key);
-    return {
-      attributeValueIds: combo,
-      price: existing?.price ?? 0,
-      stock: existing?.stock ?? 0,
-      discounts: existing?.discounts ? [...existing.discounts] : [],
-      id: existing?.id,
-    };
-  });
-
-  setVariants(newVariants);
-}, [selectedAttrValues, selectedCategoryId, initialVariants]);
-
-
-
-function cartesian(arrays: string[][]): string[][] {
-  return arrays.reduce(
-    (a, b) => a.flatMap(d => b.map(e => [...d, e])),
-    [[]] as string[][]
-  );
-}
-
 
   function toggleAttrValue(attrId: string, valId: string) {
-    setSelectedAttrValues(prev => {
+    setSelectedAttrValues((prev) => {
       const prevSet = prev[attrId] ?? new Set();
       const newSet = new Set(prevSet);
       if (newSet.has(valId)) newSet.delete(valId);
@@ -212,24 +207,28 @@ function cartesian(arrays: string[][]): string[][] {
   const handleConfirmDate = () => {
     if (tempDate && !isPastDate(tempDate)) {
       setPublishDate(tempDate);
-      setStatus('scheduled');
+      setStatus("scheduled");
     }
     setShowCalendar(false);
   };
 
-  function updateVariantField(index: number, field: 'price' | 'stock', value: string) {
-    setVariants(prev => {
+  function updateVariantField(
+    index: number,
+    field: "price" | "stock",
+    value: string
+  ) {
+    setVariants((prev) => {
       const updated = [...prev];
       const updatedVariant = { ...updated[index] };
-      updatedVariant[field] = value === '' ? 0 : Number(value);
+      updatedVariant[field] = value === "" ? 0 : Number(value);
       updated[index] = updatedVariant;
       return updated;
     });
   }
 
-  function handleConfirm(selected: { id: string; url: string }[]) {
+  function handleConfirm(selected: SelectedImage[]) {
     if (selectingGallery) {
-      const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
+      const uniqueUrls = Array.from(new Set(selected.map((img) => img.url)));
       setGalleryUrls(uniqueUrls);
     } else {
       if (selected.length > 0) setImageUrl(selected[0].url);
@@ -240,14 +239,14 @@ function cartesian(arrays: string[][]): string[][] {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setMessage('');
+    setMessage("");
 
     try {
-      const response = await fetch('/api/product-test/products', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/product-test/products", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          data:{
+          data: {
             id: productId,
             title,
             slug,
@@ -259,7 +258,7 @@ function cartesian(arrays: string[][]): string[][] {
             selectedCategoryId,
             imageUrl,
             galleryUrls,
-            variants: variants.map(v => ({
+            variants: variants.map((v) => ({
               id: v.id,
               attributeValueIds: v.attributeValueIds,
               price: v.price,
@@ -274,13 +273,13 @@ function cartesian(arrays: string[][]): string[][] {
       const result = await response.json();
 
       if (!response.ok) {
-        setMessage('خطا: ' + (result.error || 'نا مشخص'));
+        setMessage("خطا: " + (result.error || "نا مشخص"));
       } else {
-        setMessage('✅ محصول با موفقیت به‌ روز رسانی شد!');
-        setTimeout(() => router.push('/products'), 1500);
+        setMessage("✅ محصول با موفقیت به‌ روز رسانی شد!");
+        setTimeout(() => router.push("/products"), 1500);
       }
     } catch (error) {
-      setMessage('❌ خطا در ارتباط با سرور');
+      setMessage("❌ خطا در ارتباط با سرور");
       console.error(error);
     } finally {
       setLoading(false);
@@ -289,10 +288,10 @@ function cartesian(arrays: string[][]): string[][] {
 
   // Discount functions
   const addProductDiscount = () => {
-    setProductDiscounts(prev => [
+    setProductDiscounts((prev) => [
       ...prev,
       {
-        title: '',
+        title: "",
         percentage: 10,
         startDate: new Date().toISOString(),
         endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -301,8 +300,12 @@ function cartesian(arrays: string[][]): string[][] {
     ]);
   };
 
-  const updateProductDiscount = (index: number, field: keyof DiscountInput, value: any) => {
-    setProductDiscounts(prev => {
+  const updateProductDiscount = (
+    index: number,
+    field: keyof DiscountInput,
+    value: any
+  ) => {
+    setProductDiscounts((prev) => {
       const updated = [...prev];
       updated[index] = { ...updated[index], [field]: value };
       return updated;
@@ -310,17 +313,17 @@ function cartesian(arrays: string[][]): string[][] {
   };
 
   const removeProductDiscount = (index: number) => {
-    setProductDiscounts(prev => prev.filter((_, i) => i !== index));
+    setProductDiscounts((prev) => prev.filter((_, i) => i !== index));
   };
 
   const addVariantDiscount = (variantIndex: number) => {
-    setVariants(prev => {
+    setVariants((prev) => {
       const updated = [...prev];
       const variant = { ...updated[variantIndex] };
       variant.discounts = [
         ...(variant.discounts || []),
         {
-          title: '',
+          title: "",
           percentage: 10,
           startDate: new Date().toISOString(),
           endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -338,7 +341,7 @@ function cartesian(arrays: string[][]): string[][] {
     field: keyof DiscountInput,
     value: any
   ) => {
-    setVariants(prev => {
+    setVariants((prev) => {
       const updated = [...prev];
       const variant = { ...updated[variantIndex] };
       const discounts = [...(variant.discounts || [])];
@@ -352,11 +355,16 @@ function cartesian(arrays: string[][]): string[][] {
     });
   };
 
-  const removeVariantDiscount = (variantIndex: number, discountIndex: number) => {
-    setVariants(prev => {
+  const removeVariantDiscount = (
+    variantIndex: number,
+    discountIndex: number
+  ) => {
+    setVariants((prev) => {
       const updated = [...prev];
       const variant = { ...updated[variantIndex] };
-      variant.discounts = (variant.discounts || []).filter((_, i) => i !== discountIndex);
+      variant.discounts = (variant.discounts || []).filter(
+        (_, i) => i !== discountIndex
+      );
       updated[variantIndex] = variant;
       return updated;
     });
@@ -364,49 +372,79 @@ function cartesian(arrays: string[][]): string[][] {
 
   return (
     <AdminLayout>
-      <form onSubmit={handleSubmit} className="flex flex-col lg:flex-row gap-6 p-6">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col lg:flex-row gap-6 p-6"
+      >
         <div className="w-full lg:w-2/3 bg-white p-6 rounded-xl border space-y-6">
           <h2 className="text-2xl font-bold">ویرایش محصول</h2>
 
           <Label>عنوان</Label>
-          <input className="w-full border p-2 rounded" value={title} onChange={e => setTitle(e.target.value)} />
+          <input
+            className="w-full border p-2 rounded"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
 
           <Label>آدرس صفحه</Label>
-          <input className="w-full border p-2 rounded" value={slug} onChange={e => setSlug(e.target.value)} />
+          <input
+            className="w-full border p-2 rounded"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+          />
 
           <Label>عنوان سئو</Label>
-          <input className="w-full border p-2 rounded" value={seoTitle} onChange={e => setSeoTitle(e.target.value)} />
+          <input
+            className="w-full border p-2 rounded"
+            value={seoTitle}
+            onChange={(e) => setSeoTitle(e.target.value)}
+          />
 
           <Label>توضیحات کوتاه</Label>
-          <textarea className="w-full border p-2 rounded" value={description} onChange={e => setDescription(e.target.value)} />
+          <textarea
+            className="w-full border p-2 rounded"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
 
           <Label>توضیحات سئو</Label>
-          <textarea className="w-full border p-2 rounded" value={seoDescription} onChange={e => setSeoDescription(e.target.value)} />
+          <textarea
+            className="w-full border p-2 rounded"
+            value={seoDescription}
+            onChange={(e) => setSeoDescription(e.target.value)}
+          />
 
           <Label>دسته‌بندی</Label>
 
           <select
             className="border border-gray-300 rounded-md px-3 py-2 w-full max-w-xs focus:outline-none focus:ring-1 ring-blue-300"
             value={selectedCategoryId}
-            onChange={e => setSelectedCategoryId(e.target.value)}
+            onChange={(e) => setSelectedCategoryId(e.target.value)}
           >
             <option value="">-- انتخاب --</option>
-            {categories.map(cat => (
-              <option key={cat.id} value={cat.id}>{cat.title}</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.title}
+              </option>
             ))}
           </select>
 
           {selectedCategory && selectedCategory.attributes.length > 0 && (
             <div className="mt-8">
               <h2 className="text-xl font-semibold mb-4">ویژگی‌ ها</h2>
-              {selectedCategory.attributes.map(attr => (
+              {selectedCategory.attributes.map((attr) => (
                 <div key={attr.id} className="mb-4">
                   <p className="font-medium mb-2">{attr.name}</p>
-                  {attr.values.map(val => (
-                    <label key={val.id} className="mr-4 inline-flex items-center">
+                  {attr.values.map((val) => (
+                    <label
+                      key={val.id}
+                      className="mr-4 inline-flex items-center"
+                    >
                       <input
                         type="checkbox"
-                        checked={selectedAttrValues[attr.id]?.has(val.id) || false}
+                        checked={
+                          selectedAttrValues[attr.id]?.has(val.id) || false
+                        }
                         onChange={() => toggleAttrValue(attr.id, val.id)}
                         className="form-checkbox h-5 w-5 text-indigo-600"
                       />
@@ -423,29 +461,41 @@ function cartesian(arrays: string[][]): string[][] {
               <table className="w-full border-collapse border border-gray-300">
                 <thead>
                   <tr className="bg-gray-100">
-                    <th className="border border-gray-300 px-4 py-2 text-center">شناسه</th>
-                    <th className="border border-gray-300 px-4 py-2 text-center">قیمت</th>
-                    <th className="border border-gray-300 px-4 py-2 text-center">موجودی</th>
-                    <th className="border border-gray-300 px-4 py-2 text-center">تخفیف‌ها</th>
+                    <th className="border border-gray-300 px-4 py-2 text-center">
+                      شناسه
+                    </th>
+                    <th className="border border-gray-300 px-4 py-2 text-center">
+                      قیمت
+                    </th>
+                    <th className="border border-gray-300 px-4 py-2 text-center">
+                      موجودی
+                    </th>
+                    <th className="border border-gray-300 px-4 py-2 text-center">
+                      تخفیف‌ها
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {variants.map((v, i) => {
-                    const labels = v.attributeValueIds.map(valId => {
+                    const labels = v.attributeValueIds.map((valId) => {
                       for (const attr of selectedCategory?.attributes || []) {
-                        const val = attr.values.find(v => v.id === valId);
+                        const val = attr.values.find((v) => v.id === valId);
                         if (val) return `${attr.name}: ${val.value}`;
                       }
-                      return '';
+                      return "";
                     });
                     return (
                       <tr key={i} className="even:bg-gray-50">
-                        <td className="border border-gray-300 px-4 py-2">{labels.join(', ')}</td>
+                        <td className="border border-gray-300 px-4 py-2">
+                          {labels.join(", ")}
+                        </td>
                         <td className="border border-gray-300 px-4 py-2">
                           <input
                             type="number"
                             value={v.price}
-                            onChange={e => updateVariantField(i, 'price', e.target.value)}
+                            onChange={(e) =>
+                              updateVariantField(i, "price", e.target.value)
+                            }
                             className="w-full border border-gray-300 rounded-md px-2 py-1 focus:outline-none"
                           />
                         </td>
@@ -453,7 +503,9 @@ function cartesian(arrays: string[][]): string[][] {
                           <input
                             type="number"
                             value={v.stock}
-                            onChange={e => updateVariantField(i, 'stock', e.target.value)}
+                            onChange={(e) =>
+                              updateVariantField(i, "stock", e.target.value)
+                            }
                             className="w-full border border-gray-300 rounded-md px-2 py-1 focus:outline-none"
                           />
                         </td>
@@ -466,24 +518,43 @@ function cartesian(arrays: string[][]): string[][] {
                             + افزودن تخفیف
                           </button>
                           {v.discounts?.map((discount, dIndex) => (
-                            <div key={dIndex} className="mt-2 p-2 border rounded bg-gray-50">
+                            <div
+                              key={dIndex}
+                              className="mt-2 p-2 border rounded bg-gray-50"
+                            >
                               <div className="flex justify-between">
                                 <input
                                   type="text"
                                   placeholder="عنوان تخفیف"
                                   value={discount.title}
-                                  onChange={e => updateVariantDiscount(i, dIndex, 'title', e.target.value)}
+                                  onChange={(e) =>
+                                    updateVariantDiscount(
+                                      i,
+                                      dIndex,
+                                      "title",
+                                      e.target.value
+                                    )
+                                  }
                                   className="border p-1 rounded text-sm w-1/3"
                                 />
                                 <input
                                   type="number"
                                   value={discount.percentage}
-                                  onChange={e => updateVariantDiscount(i, dIndex, 'percentage', Number(e.target.value))}
+                                  onChange={(e) =>
+                                    updateVariantDiscount(
+                                      i,
+                                      dIndex,
+                                      "percentage",
+                                      Number(e.target.value)
+                                    )
+                                  }
                                   className="border p-1 rounded text-sm w-1/4"
                                 />
                                 <button
                                   type="button"
-                                  onClick={() => removeVariantDiscount(i, dIndex)}
+                                  onClick={() =>
+                                    removeVariantDiscount(i, dIndex)
+                                  }
                                   className="text-red-500 text-sm"
                                 >
                                   حذف
@@ -492,14 +563,28 @@ function cartesian(arrays: string[][]): string[][] {
                               <div className="flex mt-2 gap-2 text-sm">
                                 <input
                                   type="date"
-                                  value={discount.startDate.split('T')[0]}
-                                  onChange={e => updateVariantDiscount(i, dIndex, 'startDate', new Date(e.target.value).toISOString())}
+                                  value={discount.startDate.split("T")[0]}
+                                  onChange={(e) =>
+                                    updateVariantDiscount(
+                                      i,
+                                      dIndex,
+                                      "startDate",
+                                      new Date(e.target.value).toISOString()
+                                    )
+                                  }
                                   className="border p-1 rounded"
                                 />
                                 <input
                                   type="date"
-                                  value={discount.endDate.split('T')[0]}
-                                  onChange={e => updateVariantDiscount(i, dIndex, 'endDate', new Date(e.target.value).toISOString())}
+                                  value={discount.endDate.split("T")[0]}
+                                  onChange={(e) =>
+                                    updateVariantDiscount(
+                                      i,
+                                      dIndex,
+                                      "endDate",
+                                      new Date(e.target.value).toISOString()
+                                    )
+                                  }
                                   className="border p-1 rounded"
                                 />
                               </div>
@@ -530,20 +615,32 @@ function cartesian(arrays: string[][]): string[][] {
                 <div className="flex justify-between items-start">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
                     <div>
-                      <label className="block text-sm font-medium mb-1">عنوان</label>
+                      <label className="block text-sm font-medium mb-1">
+                        عنوان
+                      </label>
                       <input
                         type="text"
                         value={discount.title}
-                        onChange={e => updateProductDiscount(index, 'title', e.target.value)}
+                        onChange={(e) =>
+                          updateProductDiscount(index, "title", e.target.value)
+                        }
                         className="w-full border p-2 rounded"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1">درصد تخفیف</label>
+                      <label className="block text-sm font-medium mb-1">
+                        درصد تخفیف
+                      </label>
                       <input
                         type="number"
                         value={discount.percentage}
-                        onChange={e => updateProductDiscount(index, 'percentage', Number(e.target.value))}
+                        onChange={(e) =>
+                          updateProductDiscount(
+                            index,
+                            "percentage",
+                            Number(e.target.value)
+                          )
+                        }
                         className="w-full border p-2 rounded"
                       />
                     </div>
@@ -551,10 +648,19 @@ function cartesian(arrays: string[][]): string[][] {
                       <input
                         type="checkbox"
                         checked={discount.active ?? true}
-                        onChange={e => updateProductDiscount(index, 'active', e.target.checked)}
+                        onChange={(e) =>
+                          updateProductDiscount(
+                            index,
+                            "active",
+                            e.target.checked
+                          )
+                        }
                         id={`discount-active-${index}`}
                       />
-                      <label htmlFor={`discount-active-${index}`} className="text-sm">
+                      <label
+                        htmlFor={`discount-active-${index}`}
+                        className="text-sm"
+                      >
                         فعال
                       </label>
                     </div>
@@ -569,20 +675,36 @@ function cartesian(arrays: string[][]): string[][] {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
                   <div>
-                    <label className="block text-sm font-medium mb-1">تاریخ شروع</label>
+                    <label className="block text-sm font-medium mb-1">
+                      تاریخ شروع
+                    </label>
                     <input
                       type="date"
-                      value={discount.startDate.split('T')[0]}
-                      onChange={e => updateProductDiscount(index, 'startDate', new Date(e.target.value).toISOString())}
+                      value={discount.startDate.split("T")[0]}
+                      onChange={(e) =>
+                        updateProductDiscount(
+                          index,
+                          "startDate",
+                          new Date(e.target.value).toISOString()
+                        )
+                      }
                       className="w-full border p-2 rounded"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">تاریخ پایان</label>
+                    <label className="block text-sm font-medium mb-1">
+                      تاریخ پایان
+                    </label>
                     <input
                       type="date"
-                      value={discount.endDate.split('T')[0]}
-                      onChange={e => updateProductDiscount(index, 'endDate', new Date(e.target.value).toISOString())}
+                      value={discount.endDate.split("T")[0]}
+                      onChange={(e) =>
+                        updateProductDiscount(
+                          index,
+                          "endDate",
+                          new Date(e.target.value).toISOString()
+                        )
+                      }
                       className="w-full border p-2 rounded"
                     />
                   </div>
@@ -594,13 +716,21 @@ function cartesian(arrays: string[][]): string[][] {
           <Label>
             <div className="mt-6">
               <label className="block font-bold text-md mb-1">محتوا</label>
-              <TiptapEditor key={content} value={content} onChange={setContent} />
+              <TiptapEditor
+                key={content}
+                value={content}
+                onChange={setContent}
+              />
             </div>
           </Label>
 
           <div className="text-center">
-            <button type="submit" className="bg-blue-800 hover:bg-green-800 text-white px-6 py-3 rounded" disabled={loading}>
-              {loading ? 'در حال ذخیره…' : 'ذخیره محصول'}
+            <button
+              type="submit"
+              className="bg-blue-800 hover:bg-green-800 text-white px-6 py-3 rounded"
+              disabled={loading}
+            >
+              {loading ? "در حال ذخیره…" : "ذخیره محصول"}
             </button>
           </div>
 
@@ -613,7 +743,9 @@ function cartesian(arrays: string[][]): string[][] {
             <h3 className="text-lg font-semibold mb-2">گالری تصاویر</h3>
             <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 rounded-lg">
               {galleryUrls.length === 0 && (
-                <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
+                <p className="text-gray-400 italic text-sm col-span-3 text-center">
+                  تصویری در گالری موجود نیست.
+                </p>
               )}
               {galleryUrls.map((url) => {
                 const isSelected = url === imageUrl;
@@ -623,7 +755,11 @@ function cartesian(arrays: string[][]): string[][] {
                     type="button"
                     onClick={() => setImageUrl(url)}
                     className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
-                      ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
+                      ${
+                        isSelected
+                          ? "border-blue-500 scale-[1.02] shadow-md"
+                          : "border-gray-200 hover:border-gray-400"
+                      }
                     `}
                     aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
                   >
@@ -643,8 +779,10 @@ function cartesian(arrays: string[][]): string[][] {
                     <span
                       onClick={(e) => {
                         e.stopPropagation();
-                        setGalleryUrls((prev) => prev.filter(gUrl => gUrl !== url));
-                        if (imageUrl === url) setImageUrl(''); // Clear main image if removed
+                        setGalleryUrls((prev) =>
+                          prev.filter((gUrl) => gUrl !== url)
+                        );
+                        if (imageUrl === url) setImageUrl(""); // Clear main image if removed
                       }}
                       className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                       title="حذف تصویر"
@@ -660,7 +798,7 @@ function cartesian(arrays: string[][]): string[][] {
               type="button"
               onClick={() => {
                 setSelectingGallery(true);
-                setSelectedImages(galleryUrls.map(url => ({ id: url, url })));
+                setSelectedImages(galleryUrls.map((url) => ({ id: url, url })));
                 setIsModalOpen(true);
               }}
               className="mt-3 bg-gray-200 px-3 py-2 rounded w-full hover:bg-gray-300 text-sm"
@@ -678,14 +816,18 @@ function cartesian(arrays: string[][]): string[][] {
                 onClick={() => setShowCalendar(!showCalendar)}
                 className="w-full p-2 border rounded text-right"
               >
-                {publishDate ? new Date(publishDate).toLocaleString('fa-IR') : 'انتخاب تاریخ انتشار'}
+                {publishDate
+                  ? new Date(publishDate).toLocaleString("fa-IR")
+                  : "انتخاب تاریخ انتشار"}
               </button>
 
               {showCalendar && (
                 <div className="absolute z-20 bg-white border mt-1 rounded shadow">
                   <Calendar
                     value={tempDate}
-                    onChange={(date: any) => setTempDate(date ? date.toDate() : null)}
+                    onChange={(date: any) =>
+                      setTempDate(date ? date.toDate() : null)
+                    }
                     calendar={persian}
                     locale={persian_fa}
                     plugins={[<TimePicker position="bottom" />]}
@@ -696,7 +838,7 @@ function cartesian(arrays: string[][]): string[][] {
                       type="button"
                       onClick={() => {
                         setPublishDate(null);
-                        setStatus('draft');
+                        setStatus("draft");
                         setShowCalendar(false);
                       }}
                       className="w-1/2 text-red-600 py-1 text-sm"
@@ -720,9 +862,9 @@ function cartesian(arrays: string[][]): string[][] {
                 <input
                   type="radio"
                   name="status"
-                  checked={status === 'draft'}
+                  checked={status === "draft"}
                   onChange={() => {
-                    setStatus('draft');
+                    setStatus("draft");
                     setPublishDate(null);
                   }}
                 />
@@ -732,9 +874,9 @@ function cartesian(arrays: string[][]): string[][] {
                 <input
                   type="radio"
                   name="status"
-                  checked={status === 'published'}
+                  checked={status === "published"}
                   onChange={() => {
-                    setStatus('published');
+                    setStatus("published");
                     setPublishDate(null);
                   }}
                 />
@@ -750,11 +892,24 @@ function cartesian(arrays: string[][]): string[][] {
           <div className="bg-white p-4 rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden relative flex flex-col">
             <div className="flex-shrink-0 flex justify-between items-center p-2 border-b">
               <h3 className="text-lg font-semibold">
-                {selectingGallery ? 'انتخاب تصاویر گالری' : 'انتخاب تصویر شاخص'}
+                {selectingGallery ? "انتخاب تصاویر گالری" : "انتخاب تصویر شاخص"}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-red-600 hover:bg-red-100 p-2 rounded-full">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-red-600 hover:bg-red-100 p-2 rounded-full"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
