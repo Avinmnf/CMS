@@ -242,6 +242,7 @@ async function handleCreateOrUpdateRequest(req: NextApiRequest, res: NextApiResp
 }
 
 // ================== VARIANTS ==================
+// ================== VARIANTS ==================
 async function handleVariant(
   method: "POST" | "PUT",
   productId: string,
@@ -286,14 +287,78 @@ async function handleVariant(
 
   const variantId = shouldCreate ? variantJson.data.createVariant.id : variant.id!;
 
-  // Price
-  await createPrice(variantId, variant.price);
+  // ---------------- Price ----------------
+  if (variant.price !== undefined) {
+    await upsertPrice(variantId, variant.price);
+  }
 
-  // Stock
-  if (stockQty > 0) {
-    await createStockTransaction(variantId, stockQty);
+  // ---------------- Stock ----------------
+  if (stockQty !== undefined) {
+    await upsertStock(variantId, stockQty);
   }
 }
+
+async function upsertPrice(variantId: string, amount: number) {
+  // آخرین قیمت رو میگیریم
+  const query = {
+    query: `
+      query GetLastPrice($id: ID!) {
+        variant(where: { id: $id }) {
+          prices(orderBy: { createdAt: desc }, take: 1) {
+            id
+            amount
+          }
+        }
+      }
+    `,
+    variables: { id: variantId },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(query),
+  });
+  const json = await res.json();
+  const lastPrice = json.data?.variant?.prices?.[0];
+
+  // فقط اگه قیمت تغییر کرده باشه، جدید ثبت کن
+  if (!lastPrice || lastPrice.amount !== amount) {
+    await createPrice(variantId, amount);
+  }
+}
+
+async function upsertStock(variantId: string, newQty: number) {
+  // موجودی فعلی رو حساب کن
+  const query = {
+    query: `
+      query GetStock($id: ID!) {
+        variant(where: { id: $id }) {
+          stockTransactions {
+            quantity
+          }
+        }
+      }
+    `,
+    variables: { id: variantId },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(query),
+  });
+  const json = await res.json();
+  const transactions = json.data?.variant?.stockTransactions || [];
+  const currentStock = transactions.reduce((sum: number, tx: any) => sum + tx.quantity, 0);
+
+  // فقط اگه تفاوت وجود داشته باشه، ثبت کن
+  const diff = newQty - currentStock;
+  if (diff !== 0) {
+    await createStockTransaction(variantId, diff);
+  }
+}
+
 
 async function createPrice(variantId: string, amount: number) {
   const mutation = {
