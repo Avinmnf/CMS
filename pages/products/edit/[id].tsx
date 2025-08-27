@@ -53,6 +53,7 @@ export default function EditProductPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [selectedAttrValues, setSelectedAttrValues] = useState<Record<string, Set<string>>>({});
   const [variants, setVariants] = useState<Variant[]>([]);
+  const [serverVariants, setServerVariants] = useState<Variant[]>([]); // ذخیره واریانت‌های اصلی
   const [productDiscounts, setProductDiscounts] = useState<DiscountInput[]>([]);
 
   const [imageUrl, setImageUrl] = useState<string>('');
@@ -61,25 +62,26 @@ export default function EditProductPage() {
   const [selectedFolder, setSelectedFolder] = useState<string>('');
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
   const [selectingGallery, setSelectingGallery] = useState(false);
-  type SelectedImage = { id: string; url: string };
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+
   const [initialVariants, setInitialVariants] = useState<Variant[]>([]);
 
-  // calender
   const [publishDate, setPublishDate] = useState<Date | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
 
   const selectedCategory = categories.find(cat => cat.id === selectedCategoryId);
 
+  // Fetch categories
   useEffect(() => {
     fetch('/api/product-test/categories')
       .then(res => res.json())
       .then(data => setCategories(data.categories ?? []));
   }, []);
 
+  // Fetch folders
   useEffect(() => {
     fetch('/api/folders')
       .then(res => res.json())
@@ -89,14 +91,15 @@ export default function EditProductPage() {
       });
   }, []);
 
-  useEffect(() => {
-    if (!productId) return;
+  // Fetch product
+useEffect(() => {
+  if (!productId) return;
 
-    async function fetchProduct() {
+  async function fetchProduct() {
+    try {
       const res = await fetch('/api/product-test/products');
       const json = await res.json();
       const product = json.products.find((p: any) => p.id === productId);
-
       if (!product) {
         setMessage('❌ محصول پیدا نشد');
         return;
@@ -121,23 +124,31 @@ export default function EditProductPage() {
           attrMap[av.attribute.id].add(av.id);
         });
       });
+      
       setSelectedAttrValues(attrMap);
 
-  const restoredVariants = product.variants.map((variant: any) => ({
-  id: variant.id,
-  attributeValueIds: variant.attributeValues.map((av: any) => av.id),
-  price: variant.price,
-  stock: variant.stock,
-  discounts: variant.discounts || [],
-}));
+      const restoredVariants: Variant[] = product.variants.map((variant: any) => ({
+        id: variant.id,
+        attributeValueIds: variant.attributeValues.map((av: any) => av.id),
+        price: variant.price,
+        stock: variant.stock,
+        discounts: variant.discounts || [],
+      }));
 setVariants(restoredVariants);
-setInitialVariants(restoredVariants); // ← مهم برای جلوگیری از دو برابر شدن
-
+setInitialVariants(restoredVariants); // ← نگه داشتن واریانت‌های اصلی برای مقایسه و جلوگیری از دو برابر شدن
+// ← مهم برای جلوگیری از دو برابر شدن
+    } catch (error) {
+      console.error(error);
+      setMessage('❌ خطا در دریافت اطلاعات محصول');
     }
+  }
+  
 
-    fetchProduct();
-  }, [productId]);
+  fetchProduct(); 
+}, [productId]);
 
+
+  // بازسازی واریانت‌ها با تغییر ویژگی‌ها
 useEffect(() => {
   if (!selectedCategoryId) return setVariants([]);
 
@@ -151,7 +162,6 @@ useEffect(() => {
 
   const combos = cartesian(activeValues);
 
-  // استفاده از initialVariants برای جلوگیری از دو برابر شدن
   const variantMap = new Map<string, Variant>();
   initialVariants.forEach(v => {
     const key = [...v.attributeValueIds].sort().join(',');
@@ -175,11 +185,13 @@ useEffect(() => {
 
 
 
+function cartesian(arrays: string[][]): string[][] {
+  return arrays.reduce(
+    (a, b) => a.flatMap(d => b.map(e => [...d, e])),
+    [[]] as string[][]
+  );
+}
 
-
-  function cartesian(arrays: string[][]): string[][] {
-    return arrays.reduce((a, b) => a.flatMap(d => b.map(e => [...d, e])), [[]] as string[][]);
-  }
 
   function toggleAttrValue(attrId: string, valId: string) {
     setSelectedAttrValues(prev => {
@@ -215,7 +227,7 @@ useEffect(() => {
     });
   }
 
-  function handleConfirm(selected: SelectedImage[]) {
+  function handleConfirm(selected: { id: string; url: string }[]) {
     if (selectingGallery) {
       const uniqueUrls = Array.from(new Set(selected.map(img => img.url)));
       setGalleryUrls(uniqueUrls);
@@ -231,32 +243,33 @@ useEffect(() => {
     setMessage('');
 
     try {
- const response = await fetch('/api/product-test/getProducts', {
-  method: 'PUT',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    id: productId,
-    title,
-    slug,
-    description,
-    content,
-    seoTitle,
-    seoDescription,
-    status,
-    selectedCategoryId,
-    imageUrl,
-    galleryUrls,
-    variants: variants.map(v => ({
-      id: v.id,
-      attributeValueIds: v.attributeValueIds,
-      price: v.price,
-      stock: v.stock,
-      discounts: v.discounts || [],
-    })),
-    discounts: productDiscounts,
-  }),
-});
-
+      const response = await fetch('/api/product-test/products', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          data:{
+            id: productId,
+            title,
+            slug,
+            description,
+            content,
+            seoTitle,
+            seoDescription,
+            status,
+            selectedCategoryId,
+            imageUrl,
+            galleryUrls,
+            variants: variants.map(v => ({
+              id: v.id,
+              attributeValueIds: v.attributeValueIds,
+              price: v.price,
+              stock: v.stock,
+              discounts: v.discounts || [],
+            })),
+            discounts: productDiscounts,
+          },
+        }),
+      });
 
       const result = await response.json();
 
