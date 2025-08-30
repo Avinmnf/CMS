@@ -149,7 +149,7 @@ export default function AuthPage() {
   {activeForm === 'login' ? (
     <button
       onClick={() => router.push('/signup')} // تغییر مسیر به /signup
-      className="px-6 py-3 bg-white text-blue-600 font-medium rounded-lg shadow hover:bg-gray-100 transition"
+      className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg shadow hover:bg-blue-700 transition"
     >
       حساب کاربری ندارید؟ ثبت نام کنید
     </button>
