@@ -18,10 +18,9 @@ export default function AuthPage() {
   const [signupError, setSignupError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const clipCollapsed = "polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)";   // سمت چپ باز
-  const clipExpanded = "polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%)"; // سمت راست باز
+  const clipCollapsed = "polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)";  
+  const clipExpanded = "polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%)"; 
 
-  // ==== Login
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
@@ -48,7 +47,6 @@ export default function AuthPage() {
     }
   };
 
-  // ==== Signup
   const handleSignupChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -85,10 +83,8 @@ export default function AuthPage() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden font-sans">
-      {/* پس‌زمینه آبی */}
       <div className="absolute inset-0 bg-blue-200" />
 
-      {/* لایه سفید متحرک */}
       <motion.div
         className="absolute inset-0"
         style={{ background: "#fff", zIndex: 5 }}
@@ -96,10 +92,7 @@ export default function AuthPage() {
         transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
       />
 
-      {/* کانتینر دوتکه */}
       <div className="relative z-20 flex h-full">
-        
-        {/* سمت چپ (فرم لاگین / ثبت‌نام) */}
         <div className="flex-1 flex items-center justify-center">
           {activeForm === 'login' ? (
             <div className="w-full max-w-md bg-white  rounded-2xl shadow-lg p-8">
@@ -142,20 +135,19 @@ export default function AuthPage() {
           )}
         </div>
 
-        {/* سمت راست (بک آبی + دکمه تغییر فرم) */}
-    {/* سمت راست (بک آبی + دکمه تغییر فرم) */}
+
 <div className="flex-1 flex flex-col items-center justify-center text-black">
   <h2 className="text-2xl font-bold mb-6">MAMAD PANEL</h2>
   {activeForm === 'login' ? (
     <button
-      onClick={() => router.push('/signup')} // تغییر مسیر به /signup
-      className="px-6 py-3 bg-white text-blue-600 font-medium rounded-lg shadow hover:bg-gray-100 transition"
+      onClick={() => router.push('/signup')} 
+      className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg shadow hover:bg-blue-700 transition"
     >
       حساب کاربری ندارید؟ ثبت نام کنید
     </button>
   ) : (
     <button
-      onClick={() => router.push('/login')} // تغییر مسیر به /login
+      onClick={() => router.push('/login')} 
       className="px-6 py-3 bg-white text-blue-600 font-medium rounded-lg shadow hover:bg-gray-100 transition"
     >
       وارد شوید

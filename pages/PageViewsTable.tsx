@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import ConfirmModal from '@/components/ui/ConfirmModal';
+"use client";
+
+import { useEffect, useState } from "react";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 
 type PageViewData = {
   [url: string]: {
@@ -18,25 +20,44 @@ export default function PageViewsTable() {
   const itemsPerPage = 10;
 
   useEffect(() => {
-    fetch('/api/page-views-report')
-      .then((res) => res.json())
-      .then((result) => {
-        setData(result);
-        setLoading(false);
-      });
+    fetchData();
   }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    const res = await fetch("/api/page-views-report");
+    const result = await res.json();
+    setData(result);
+    setLoading(false);
+  };
 
   const confirmDelete = (url: string) => {
     setUrlToDelete(url);
     setIsModalOpen(true);
   };
 
-  const deleteConfirmedUrl = () => {
+  const deleteConfirmedUrl = async () => {
     if (urlToDelete) {
-      const newData = { ...data };
-      delete newData[urlToDelete];
-      setData(newData);
+      try {
+        const res = await fetch("/api/page-views-report", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlToDelete }),
+        });
+
+        if (res.ok) {
+          // آپدیت state سمت کلاینت
+          const newData = { ...data };
+          delete newData[urlToDelete];
+          setData(newData);
+        } else {
+          console.error("❌ خطا در حذف از سرور");
+        }
+      } catch (error) {
+        console.error("❌ خطا:", error);
+      }
     }
+
     setIsModalOpen(false);
     setUrlToDelete(null);
   };
@@ -63,33 +84,36 @@ export default function PageViewsTable() {
               <th className="px-4 py-2 text-center">عملیات</th>
             </tr>
           </thead>
-              <tbody>
-          {currentData.map(([url, info]) => (
-            <tr key={url} className="border-t">
-              <td className="px-4 py-2 break-words text-center">
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline"
-                >
-                  {url}
-                </a>
-              </td>
-              <td className="px-4 py-2 border-r text-center">{info.title || '-'}</td>
-              <td className="px-4 py-2 border-r text-center">{info.count || 0}</td>
-              <td className="px-4 py-2 border-r text-center">
-                <button
-                  onClick={() => confirmDelete(url)}
-                  className="text-red-600 hover:underline"
-                >
-                  حذف
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-
+          <tbody>
+            {currentData.map(([url, info]) => (
+              <tr key={url} className="border-t">
+                <td className="px-4 py-2 break-words text-center">
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:underline"
+                  >
+                    {url}
+                  </a>
+                </td>
+                <td className="px-4 py-2 border-r text-center">
+                  {info.title || "-"}
+                </td>
+                <td className="px-4 py-2 border-r text-center">
+                  {info.count || 0}
+                </td>
+                <td className="px-4 py-2 border-r text-center">
+                  <button
+                    onClick={() => confirmDelete(url)}
+                    className="text-red-600 hover:underline"
+                  >
+                    حذف
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
 

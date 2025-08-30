@@ -1,43 +1,58 @@
-// pages/api/page-views-report.ts
-import { NextApiRequest, NextApiResponse } from 'next';
-const GRAPHQL_URL =
-  process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
+import type { NextApiRequest, NextApiResponse } from "next";
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  try {
-    const gqlRes = await fetch(GRAPHQL_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: `
-          query {
-            pageViews {
-              url
-              title
+  const keystoneUrl = process.env.NEXT_PUBLIC_KEYSTONE_API_URL || "http://localhost:3000/api/graphql";
+
+  if (req.method === "GET") {
+    try {
+      const response = await fetch(keystoneUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `
+            query {
+              pageViews {
+                id
+                url
+                title
+                viewedAt
+              }
             }
-          }
-        `,
-      }),
-    });
+          `,
+        }),
+      });
 
-    const json = await gqlRes.json();
-    const views = json.data.pageViews;
+      const data = await response.json();
+      res.status(200).json(data.data.pageViews);
+    } catch (error) {
+      res.status(500).json({ error: "خطا در دریافت بازدیدها" });
+    }
+  }
 
-    const viewCounts: Record<string, { count: number; title: string }> = {};
+  if (req.method === "DELETE") {
+    try {
+      const { id } = req.body; // ✅ حالا با id
 
-    views.forEach((view: { url: string; title: string }) => {
-      const key = view.url;
-      if (!viewCounts[key]) {
-        viewCounts[key] = {
-          count: 1,
-          title: view.title || '',
-        };
-      } else {
-        viewCounts[key].count++;
-      }
-    });
+      const response = await fetch(keystoneUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `
+            mutation DeletePageView($where: PageViewWhereUniqueInput!) {
+              deletePageView(where: $where) {
+                id
+                url
+              }
+            }
+          `,
+          variables: { where: { id } },
+        }),
+      });
 
-    return res.status(200).json(viewCounts);
-  } catch (err) {
-    return res.status(500).json({ error: 'خطا در دریافت بازدیدها', details: err });
+      const data = await response.json();
+      res.status(200).json(data.data.deletePageView);
+    } catch (error) {
+      res.status(500).json({ error: "خطا در حذف بازدید" });
+    }
   }
 }
