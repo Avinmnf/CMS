@@ -1,6 +1,8 @@
+// pages/api/posts/[id].ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
+const GRAPHQL_URL =
+  process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const postId = req.query.id as string;
@@ -10,8 +12,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // ===== GET post =====
     if (req.method === "GET") {
       const query = `
-        query {
-          post(where: { id: "${postId}" }) {
+        query GetPost($id: ID!) {
+          post(where: { id: $id }) {
             id
             title
             slug
@@ -37,10 +39,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const gqlRes = await fetch(GRAPHQL_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query, variables: { id: postId } }),
       });
-      const data = await gqlRes.json();
 
+      const data = await gqlRes.json();
       if (data.errors) return res.status(400).json({ error: data.errors });
       if (!data.data.post) return res.status(404).json({ error: "پست پیدا نشد" });
 
@@ -51,6 +53,42 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === "PUT") {
       const body = req.body;
 
+      // 1) Fetch all existing tags
+      const allTagsQuery = `query { tags { id name } }`;
+      const allTagsRes = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: allTagsQuery }),
+      });
+      const allTagsJson = await allTagsRes.json();
+      const existingTags = allTagsJson.data?.tags || [];
+
+      // 2) Determine connect, create, disconnect
+      const connectTags: { id: string }[] = [];
+      const createTags: { name: string }[] = [];
+      const disconnectTags: { id: string }[] = [];
+
+      const currentPostTags = body.currentTags || []; // tags currently in post
+      const newTags = body.tags || []; // tags submitted in form
+
+      // Tags to connect/create
+      newTags.forEach((tag: { id?: string; name: string }) => {
+        if (tag.id) {
+          connectTags.push({ id: tag.id });
+        } else {
+          const found = existingTags.find((t: any) => t.name === tag.name);
+          if (found) connectTags.push({ id: found.id });
+          else createTags.push({ name: tag.name });
+        }
+      });
+
+      // Tags to disconnect: any current tag not in new tags
+      currentPostTags.forEach((tag: { id: string; name: string }) => {
+        const exists = newTags.some((t: any) => t.id === tag.id || t.name === tag.name);
+        if (!exists) disconnectTags.push({ id: tag.id });
+      });
+
+      // 3) Prepare update payload
       const dataInput: any = {
         title: body.title,
         slug: body.slug,
@@ -66,17 +104,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         isImportant: body.isImportant || false,
         isDeleted: body.isDeleted || false,
         status: body.status || "draft",
+        publishDate: body.publishDate ? new Date(body.publishDate).toISOString() : null,
+        category: body.categoryId ? { connect: { id: body.categoryId } } : undefined,
       };
 
-      if (body.publishDate) dataInput.publishDate = new Date(body.publishDate).toISOString();
-      if (body.categoryId) dataInput.category = { connect: { id: body.categoryId } };
-      if (body.tags?.length) {
-        dataInput.tags = {
-          connect: body.tags.filter((t: any) => t.id).map((t: any) => ({ id: t.id })),
-          create: body.tags.filter((t: any) => !t.id).map((t: any) => ({ name: t.name })),
-        };
-      }
+      // Add tags
+      dataInput.tags = {};
+      if (connectTags.length) dataInput.tags.connect = connectTags;
+      if (createTags.length) dataInput.tags.create = createTags;
+      if (disconnectTags.length) dataInput.tags.disconnect = disconnectTags;
 
+      // 4) Clean out undefined
+      Object.keys(dataInput).forEach(
+        (key) => dataInput[key] === undefined && delete dataInput[key]
+      );
+
+      // 5) Mutation
       const mutation = `
         mutation UpdatePost($id: ID!, $data: PostUpdateInput!) {
           updatePost(where: { id: $id }, data: $data) {

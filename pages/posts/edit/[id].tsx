@@ -1,63 +1,94 @@
 "use client";
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/router'
-import AdminLayout from '../../../layout/AdminLayout'
-import TiptapEditor from '../../../components/form/editor'
-import Label from '@/components/form/Label'
-import ComponentCard from '@/components/common/ComponentCard'
-import MessageModal from '@/components/ui/MessageModal'
+import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
+import AdminLayout from "../../../layout/AdminLayout";
+import TiptapEditor from "../../../components/form/editor";
+import Label from "@/components/form/Label";
+import ComponentCard from "@/components/common/ComponentCard";
+import MessageModal from "@/components/ui/MessageModal";
 import { Calendar } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
-import ImageSelector from '@/components/uppy/imageselector'
-import Image from 'next/image'
+import ImageSelector from "@/components/uppy/imageselector";
+import Image from "next/image";
 
 export default function EditPost() {
-  const router = useRouter()
-  const postId = router.query.id as string
+  const router = useRouter();
+  const postId = router.query.id as string;
 
-  const [loading, setLoading] = useState(true)
-  const [status, setStatus] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<string | null>(null);
   const [showMessage, setShowMessage] = useState(false);
 
   // Form states
-  const [title, setTitle] = useState('')
-  const [slug, setSlug] = useState('')
-  const [seoTitle, setSeoTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [seoDescription, setSeoDescription] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
-  const [imageAlt, setImageAlt] = useState('')
-  const [canonical, setCanonical] = useState('')
-  const [content, setContent] = useState('')
-  const [isSlider, setIsSlider] = useState(false)
-  const [isFeature, setIsFeature] = useState(false)
-  const [isImportant, setIsImportant] = useState(false)
-  const [isDeleted, setIsDeleted] = useState(false)
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageAlt, setImageAlt] = useState("");
+  const [canonical, setCanonical] = useState("");
+  const [content, setContent] = useState("");
+  const [isSlider, setIsSlider] = useState(false);
+  const [isFeature, setIsFeature] = useState(false);
+  const [isImportant, setIsImportant] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [categoryId, setCategoryId] = useState('');
+  const [categoryId, setCategoryId] = useState("");
   const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
-  const [tagInput, setTagInput] = useState('');
+  const [tagInput, setTagInput] = useState("");
+  const [currentTags, setCurrentTags] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [suggestions, setSuggestions] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const recommendedTag = "پیشنهاد ما";
 
   // Post status and scheduling
-  const [postStatus, setPostStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
+  const [postStatus, setPostStatus] = useState<
+    "draft" | "published" | "scheduled"
+  >("draft");
   const [publishDate, setPublishDate] = useState<any>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
   const [allowScheduling, setAllowScheduling] = useState(true);
 
   // Modal and ImageSelector
-  const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false)
-  const [selectedFolder, setSelectedFolder] = useState('') 
-  const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([])
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [folders, setFolders] = useState<string[]>([])
+  const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
+  const [selectedFolder, setSelectedFolder] = useState("");
+  const [uploadedImages, setUploadedImages] = useState<
+    { url: string; fileName: string }[]
+  >([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [folders, setFolders] = useState<string[]>([]);
   type SelectedImage = { id: string; url: string };
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
-  interface Category { id: string; title: string; }
+  interface Category {
+    id: string;
+    title: string;
+  }
+
+  const fetchTagSuggestions = async (query: string) => {
+    if (query.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    try {
+      const res = await fetch(
+        `/api/tagsearch/tagsearch?query=${encodeURIComponent(query)}`
+      );
+      const data = await res.json();
+      setSuggestions(data.tags || []);
+    } catch (err) {
+      console.error(err);
+      setSuggestions([]);
+    }
+  };
 
   // fetch categories
   const fetchCats = async () => {
@@ -82,38 +113,41 @@ export default function EditPost() {
 
     const fetchPost = async () => {
       try {
-        const res = await fetch(`/api/edit-post/${postId}`, { method: 'GET' });
+        const res = await fetch(`/api/edit-post/${postId}`, { method: "GET" });
         const post = await res.json();
 
         if (post.error) {
           setStatus(`❌ ${post.error}`);
         } else {
-          setTitle(post.title)
-          setSlug(post.slug)
-          setSeoTitle(post.seoTitle)
-          setDescription(post.description)
-          setSeoDescription(post.seoDescription)
-          setImageUrl(post.imageUrl)
-          setImageAlt(post.imageAlt)
-          setCanonical(post.canonical)
-          setContent(post.content)
-          setIsSlider(post.isSlider)
-          setIsFeature(post.isFeature)
-          setIsImportant(post.isImportant)
-          setIsDeleted(post.isDeleted)
-          setPostStatus(post.status)
-          setCategoryId(post.category?.id || "")   // ← مقدار دسته
-          setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })))
-          setPublishDate(post.publishDate ? new Date(post.publishDate) : null)
-          setAllowScheduling(post.status !== 'published')
+          setTitle(post.title);
+          setSlug(post.slug);
+          setSeoTitle(post.seoTitle);
+          setDescription(post.description);
+          setSeoDescription(post.seoDescription);
+          setImageUrl(post.imageUrl);
+          setImageAlt(post.imageAlt);
+          setCanonical(post.canonical);
+          setContent(post.content);
+          setIsSlider(post.isSlider);
+          setIsFeature(post.isFeature);
+          setIsImportant(post.isImportant);
+          setIsDeleted(post.isDeleted);
+          setPostStatus(post.status);
+          setCategoryId(post.category?.id || ""); // ← مقدار دسته
+          setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })));
+          setCurrentTags(
+            post.tags.map((t: any) => ({ id: t.id, name: t.name }))
+          );
+          setPublishDate(post.publishDate ? new Date(post.publishDate) : null);
+          setAllowScheduling(post.status !== "published");
         }
       } catch (error) {
         console.error(error);
-        setStatus('❌ خطا در دریافت پست');
+        setStatus("❌ خطا در دریافت پست");
       } finally {
         setLoading(false);
       }
-    }
+    };
 
     fetchPost();
     fetchCats(); // ← fetch categories
@@ -122,23 +156,25 @@ export default function EditPost() {
   // Tags
   const handleAddTag = () => {
     const newTag = tagInput.trim();
-    if (newTag && !tags.some(tag => tag.name === newTag)) {
-      setTags([...tags, { name: newTag }]);
+    if (newTag && !tags.some((tag) => tag.name === newTag)) {
+      setTags([...tags, { name: newTag }]); // ✅ wrap string in object
     }
-    setTagInput('');
+    setTagInput("");
   };
 
-  const handleRemoveTag = (index: number) => setTags(tags.filter((_, i) => i !== index));
+  const handleRemoveTag = (index: number) =>
+    setTags(tags.filter((_, i) => i !== index));
 
   const isPastDate = (date: Date) => {
-    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
     return date < now;
   };
 
   const handleConfirm = () => {
     if (tempDate && !isPastDate(tempDate)) {
       setPublishDate(tempDate);
-      setPostStatus('scheduled');
+      setPostStatus("scheduled");
     }
     setShowCalendar(false);
   };
@@ -151,12 +187,25 @@ export default function EditPost() {
     }
 
     const dataToUpdate = {
-      title, slug, seoTitle, description, seoDescription,
-      imageUrl, imageAlt, canonical, content, status: statusValue,
-      isSlider, isFeature, isImportant, isDeleted,
-      categoryId, tags,
+      title,
+      slug,
+      seoTitle,
+      description,
+      seoDescription,
+      imageUrl,
+      imageAlt,
+      canonical,
+      content,
+      status: statusValue,
+      isSlider,
+      isFeature,
+      isImportant,
+      isDeleted,
+      categoryId,
+      tags, // ← new/updated tags
+      currentTags, // ← current tags in post
       publishDate: publishDate ? publishDate.toISOString() : null,
-    }
+    };
 
     try {
       const res = await fetch(`/api/edit-post/${postId}`, {
@@ -166,107 +215,170 @@ export default function EditPost() {
       });
 
       if (!res.ok) {
-        setStatus(`❌ خطای سرور: ${res.status}`)
-        setShowMessage(true)
-        return
+        setStatus(`❌ خطای سرور: ${res.status}`);
+        setShowMessage(true);
+        return;
       }
 
-      const result = await res.json()
+      const result = await res.json();
       if (result.error) {
-        setStatus("❌ خطا در بروزرسانی پست")
+        setStatus("❌ خطا در بروزرسانی پست");
       } else {
-        setStatus("✅ پست بروزرسانی شد!")
-        setPostStatus(statusValue)
-        if (statusValue === "published") setAllowScheduling(false)
+        setStatus("✅ پست بروزرسانی شد!");
+        setPostStatus(statusValue);
+        if (statusValue === "published") setAllowScheduling(false);
       }
-      setShowMessage(true)
+      setShowMessage(true);
     } catch (error) {
-      console.error(error)
-      setStatus("❌ خطای غیرمنتظره‌ای رخ داد")
-      setShowMessage(true)
+      console.error(error);
+      setStatus("❌ خطای غیرمنتظره‌ای رخ داد");
+      setShowMessage(true);
     }
-  }
+  };
 
   // Image & folders fetch
   useEffect(() => {
     async function fetchFolders() {
       try {
-        const res = await fetch('/api/folders')
-        const data = await res.json()
+        const res = await fetch("/api/folders");
+        const data = await res.json();
         if (data.folders?.length) {
-          setFolders(data.folders)
-          setSelectedFolder(data.folders[0])
+          setFolders(data.folders);
+          setSelectedFolder(data.folders[0]);
         }
-      } catch (error) { console.error(error) }
+      } catch (error) {
+        console.error(error);
+      }
     }
-    fetchFolders()
-  }, [])
+    fetchFolders();
+  }, []);
 
   useEffect(() => {
-    if (!isModalOpen || !selectedFolder) return
+    if (!isModalOpen || !selectedFolder) return;
     async function fetchGalleryData() {
       try {
-        const res = await fetch(`/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`)
-        const data = await res.json()
-        setUploadedImages(data.images || [])
-      } catch (error) { console.error(error) }
+        const res = await fetch(
+          `/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`
+        );
+        const data = await res.json();
+        setUploadedImages(data.images || []);
+      } catch (error) {
+        console.error(error);
+      }
     }
-    fetchGalleryData()
-  }, [isModalOpen, selectedFolder])
+    fetchGalleryData();
+  }, [isModalOpen, selectedFolder]);
 
-  if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
+  if (loading)
+    return (
+      <p style={{ textAlign: "center", padding: 40 }}>در حال بارگذاری...</p>
+    );
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6">
         <div className="w-full md:w-3/4">
           <ComponentCard title="ویرایش پست">
             <div>
-              <Label className='font-bold text-md'>عنوان</Label>
-              <input type="text" value={title} onChange={e => setTitle(e.target.value)} required
-                className="w-full mt-1 p-2 rounded-md border border-gray-300" />
+              <Label className="font-bold text-md">عنوان</Label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                className="w-full mt-1 p-2 rounded-md border border-gray-300"
+              />
             </div>
             <div>
-              <Label className='font-bold text-md'>آدرس صفحه</Label>
-              <input type="text" value={slug} onChange={e => setSlug(e.target.value)} required
-                className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="آدرس صفحه" />
+              <Label className="font-bold text-md">آدرس صفحه</Label>
+              <input
+                type="text"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                required
+                className="w-full mt-1 p-2 rounded-md border border-gray-300"
+                placeholder="آدرس صفحه"
+              />
             </div>
             <div>
-              <Label className='font-bold text-md'> کنونیکال آدرس</Label>
-              <input type="text" value={canonical} onChange={e => setCanonical(e.target.value)}
-                className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder=" کنونیکال آدرس" />
-            </div>
-              <div>
-              <Label className='font-bold text-md'>عنوان سئو</Label>
-              <input type="text" value={seoTitle} onChange={e => setSeoTitle(e.target.value)}
-                className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="عنوان سئو" />
-            </div>
-            
-            <div>
-              <Label className='font-bold text-md'>توضیحات</Label>
-              <textarea value={description} onChange={e => setDescription(e.target.value)}
-                className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="توضیحات پست" />
+              <Label className="font-bold text-md"> کنونیکال آدرس</Label>
+              <input
+                type="text"
+                value={canonical}
+                onChange={(e) => setCanonical(e.target.value)}
+                className="w-full mt-1 p-2 rounded-md border border-gray-300"
+                placeholder=" کنونیکال آدرس"
+              />
             </div>
             <div>
-              <Label className='font-bold text-md'>توضیحات سئو</Label>
-              <textarea value={seoDescription} onChange={e => setSeoDescription(e.target.value)}
-                className="w-full mt-1 p-2 rounded-md border border-gray-300" placeholder="توضیحات متا" />
+              <Label className="font-bold text-md">عنوان سئو</Label>
+              <input
+                type="text"
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+                className="w-full mt-1 p-2 rounded-md border border-gray-300"
+                placeholder="عنوان سئو"
+              />
+            </div>
+
+            <div>
+              <Label className="font-bold text-md">توضیحات</Label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full mt-1 p-2 rounded-md border border-gray-300"
+                placeholder="توضیحات پست"
+              />
+            </div>
+            <div>
+              <Label className="font-bold text-md">توضیحات سئو</Label>
+              <textarea
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+                className="w-full mt-1 p-2 rounded-md border border-gray-300"
+                placeholder="توضیحات متا"
+              />
             </div>
             {/* switches */}
-            <Label className='p-10 mt-10 bg-gray-50 rounded-2xl'>
+            <Label className="p-10 mt-10 bg-gray-50 rounded-2xl">
               <div className="flex flex-row gap-6 w-full">
                 {[
-                  { label: 'اسلایدر', checked: isSlider, setter: setIsSlider },
-                  { label: 'ویژه', checked: isFeature, setter: setIsFeature },
-                  { label: 'مهم', checked: isImportant, setter: setIsImportant },
-                  { label: 'حذف‌ شده', checked: isDeleted, setter: setIsDeleted }
+                  { label: "اسلایدر", checked: isSlider, setter: setIsSlider },
+                  { label: "ویژه", checked: isFeature, setter: setIsFeature },
+                  {
+                    label: "مهم",
+                    checked: isImportant,
+                    setter: setIsImportant,
+                  },
+                  {
+                    label: "حذف‌ شده",
+                    checked: isDeleted,
+                    setter: setIsDeleted,
+                  },
                 ].map(({ label, checked, setter }) => (
-                  <label key={label} className="flex items-center gap-3 cursor-pointer select-none">
-                    <input type="checkbox" checked={checked} onChange={e => setter(e.target.checked)} className="peer hidden" />
+                  <label
+                    key={label}
+                    className="flex items-center gap-3 cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => setter(e.target.checked)}
+                      className="peer hidden"
+                    />
                     <span className="w-5 h-5 flex justify-center items-center rounded-md border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                      <svg className="w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200"
-                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor" strokeWidth={3}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      <svg
+                        className="w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={3}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M5 13l4 4L19 7"
+                        />
                       </svg>
                     </span>
                     <span className="text-gray-700 font-medium">{label}</span>
@@ -278,40 +390,98 @@ export default function EditPost() {
               <Label>محتوا</Label>
               <TiptapEditor value={content} onChange={setContent} />
             </div>
-            <div className="mt-6">
+            <div className="relative">
               <Label className="font-bold text-md">تگ‌ها</Label>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!tags.some((tag) => tag.name === recommendedTag)) {
+                    setTags([...tags, { name: recommendedTag }]);
+                  }
+                }}
+                className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${
+                  tags.some((tag) => tag.name === recommendedTag)
+                    ? "bg-blue-900 text-white"
+                    : "bg-blue-200 text-gray-700"
+                }`}
+              >
+                <span
+                  className={`inline-block transition-all duration-300 transform ${
+                    tags.some((tag) => tag.name === recommendedTag)
+                      ? "opacity-100 scale-100 mr-1"
+                      : "opacity-0 scale-0 -mr-2"
+                  }`}
+                >
+                  <svg
+                    className="w-4 h-4 pl-1"
+                    viewBox="0 0 1920 1920"
+                    fill="currentColor"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M1743.858 267.012 710.747 1300.124 176.005 765.382 0 941.387l710.747 710.871 1209.24-1209.116z"
+                      fill="currentColor"
+                      fillRule="evenodd"
+                    />
+                  </svg>
+                </span>
+                {recommendedTag}
+              </button>
+
               <input
                 type="text"
                 value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setTagInput(value);
+                  fetchTagSuggestions(value); // call fetch outside JSX
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ',') {
+                  if (e.key === "Enter" || e.key === ",") {
                     e.preventDefault();
                     handleAddTag();
                   }
                 }}
                 placeholder="تگ را وارد کرده و Enter بزنید"
-                className="w-full p-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200"
+                className="w-full p-2 mt-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200"
               />
+              {suggestions.length > 0 && (
+                <ul className="absolute z-10 w-full mt-1 bg-white border rounded-md max-h-40 overflow-y-auto shadow-lg">
+                  {suggestions.map((s) => (
+                    <li
+                      key={s.id}
+                      className="p-2 cursor-pointer hover:bg-gray-100"
+                      onClick={() => {
+                        if (!tags.some((tag) => tag.name === s.name)) {
+                          setTags([...tags, s]);
+                        }
+                        setTagInput("");
+                        setSuggestions([]);
+                      }}
+                    >
+                      {s.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            <div className="flex flex-wrap mt-2 gap-2">
-             {tags.map((tag, index) => (
-              <span
-                key={index}
-                className="bg-blue-200 text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
-              >
-                {tag.name}
-                <button
-                  type="button"
-                  onClick={() => handleRemoveTag(index)}
-                  className="text-red-500 hover:text-red-700"
+            <div className="flex flex-wrap gap-2">
+              {tags.map((tag, index) => (
+                <span
+                  key={index}
+                  className="bg-blue-200 text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
                 >
-                  ×
-                </button>
-              </span>
-            ))}
-
+                  {tag.name}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveTag(index)}
+                    className="text-red-500 hover:text-red-700"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
             </div>
           </ComponentCard>
         </div>
@@ -319,14 +489,20 @@ export default function EditPost() {
         <div className="w-full md:w-1/4">
           <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
             <div>
-              <p className='font-semibold'>تصویر شاخص</p>
+              <p className="font-semibold">تصویر شاخص</p>
 
               {imageUrl && (
                 <div className="relative mt-3">
-                  <Image src={imageUrl} alt={imageAlt || "پیش‌ نمایش"} width={320} height={340} className="rounded-md w-full" />
+                  <Image
+                    src={imageUrl}
+                    alt={imageAlt || "پیش‌ نمایش"}
+                    width={320}
+                    height={340}
+                    className="rounded-md w-full"
+                  />
                   <button
                     type="button"
-                    onClick={() => setImageUrl('')}
+                    onClick={() => setImageUrl("")}
                     className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
                     title="حذف تصویر"
                   >
@@ -334,7 +510,6 @@ export default function EditPost() {
                   </button>
                 </div>
               )}
-
 
               <button
                 type="button"
@@ -372,46 +547,66 @@ export default function EditPost() {
               )}
             </div>
             <div>
-              <Label className='mt-4'>توضیح تصویر</Label>
-              <input type="text" value={imageAlt} onChange={e => setImageAlt(e.target.value)}
-                className="w-full p-2 rounded-md border border-gray-300" />
+              <Label className="mt-4">توضیح تصویر</Label>
+              <input
+                type="text"
+                value={imageAlt}
+                onChange={(e) => setImageAlt(e.target.value)}
+                className="w-full p-2 rounded-md border border-gray-300"
+              />
             </div>
 
             <div>
-              <Label className='mt-4 font-semibold text-l'>کنونیکال</Label>
-              <input type="text" value={canonical} onChange={e => setCanonical(e.target.value)}
-                className="w-full  p-2 rounded-md border border-gray-300" />
+              <Label className="mt-4 font-semibold text-l">کنونیکال</Label>
+              <input
+                type="text"
+                value={canonical}
+                onChange={(e) => setCanonical(e.target.value)}
+                className="w-full  p-2 rounded-md border border-gray-300"
+              />
             </div>
           </div>
 
           <div className="p-4 border rounded-2xl border-gray-200 shadow mt-8">
-                            <label className="block mb-2 font-semibold">کتگوری </label>
-                            <label className="block mt-4 text-sm font-medium text-gray-700">دسته‌ بندی</label>
-                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100"
-                                defaultValue="" onChange={(e) => setCategoryId(e.target.value)}>
-                                <option className='h-12' value="">انتخاب دسته‌ بندی</option>
-                                {categories.map((category: { id: string; title: string }) => (
-                                    <option key={category.id} value={category.id}>
-                                        {category.title}
-                                    </option>
-                                ))}
-                            </select>
-                            <label className="block mt-4 text-sm font-medium text-gray-700">زبان </label>
-                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
-                                <option value="">فارسی</option>
-                            </select>
-                            <label className="block mt-4 text-sm font-medium text-gray-700">Subcategory</label>
-                            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
-                                <option>select a category</option>
-                            </select>
-                        </div>
+            <label className="block mb-2 font-semibold">کتگوری </label>
+            <label className="block mt-4 text-sm font-medium text-gray-700">
+              دسته‌ بندی
+            </label>
+            <select
+              className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100"
+              defaultValue=""
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              <option className="h-12" value="">
+                انتخاب دسته‌ بندی
+              </option>
+              {categories.map((category: { id: string; title: string }) => (
+                <option key={category.id} value={category.id}>
+                  {category.title}
+                </option>
+              ))}
+            </select>
+            <label className="block mt-4 text-sm font-medium text-gray-700">
+              زبان{" "}
+            </label>
+            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
+              <option value="">فارسی</option>
+            </select>
+            <label className="block mt-4 text-sm font-medium text-gray-700">
+              Subcategory
+            </label>
+            <select className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100">
+              <option>select a category</option>
+            </select>
+          </div>
           {/* Post status (draft/published) select */}
           <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
             <label className="block mb-2 font-semibold">زمان انتشار</label>
 
             {!allowScheduling ? (
               <div className="bg-gray-100 p-3 rounded-md text-gray-700">
-                این پست قبلاً منتشر شده است و نمی‌توان زمان انتشار آن را تغییر داد.
+                این پست قبلاً منتشر شده است و نمی‌توان زمان انتشار آن را تغییر
+                داد.
               </div>
             ) : (
               <>
@@ -422,15 +617,17 @@ export default function EditPost() {
                     className="w-full p-2 border border-gray-300 rounded-md text-right"
                     disabled={!allowScheduling}
                   >
-                    {publishDate ?
-                      new Date(publishDate).toLocaleString('fa-IR') :
-                      'انتخاب تاریخ انتشار'}
+                    {publishDate
+                      ? new Date(publishDate).toLocaleString("fa-IR")
+                      : "انتخاب تاریخ انتشار"}
                   </button>
                   {showCalendar && allowScheduling && (
                     <div className="absolute top-20 z-10 mt-1 rounded-b-md">
                       <Calendar
                         value={tempDate}
-                        onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
+                        onChange={(date: any) =>
+                          setTempDate(date ? new Date(date) : null)
+                        }
                         calendar={persian}
                         locale={persian_fa}
                         format="YYYY/MM/DD HH:mm"
@@ -461,29 +658,28 @@ export default function EditPost() {
                 </div>
                 {publishDate && (
                   <p className="mt-2 text-sm text-gray-600">
-                    زمان انتشار: {new Date(publishDate).toLocaleString('fa-IR')}
+                    زمان انتشار: {new Date(publishDate).toLocaleString("fa-IR")}
                   </p>
                 )}
               </>
             )}
           </div>
 
-
-          <div className='flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow'>
+          <div className="flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow">
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="radio"
                   name="postStatus"
-                  checked={postStatus === 'draft'}
+                  checked={postStatus === "draft"}
                   onChange={() => {
-                    setPostStatus('draft');
+                    setPostStatus("draft");
                     setPublishDate(null);
                   }}
                   className="peer hidden"
                 />
                 <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                  {postStatus === 'draft' && (
+                  {postStatus === "draft" && (
                     <span className="w-3 h-3 rounded-full bg-blue-600"></span>
                   )}
                 </span>
@@ -494,16 +690,16 @@ export default function EditPost() {
                 <input
                   type="radio"
                   name="postStatus"
-                  checked={postStatus === 'published'}
+                  checked={postStatus === "published"}
                   onChange={() => {
-                    setPostStatus('published');
+                    setPostStatus("published");
                     setPublishDate(null);
                     setAllowScheduling(true);
                   }}
                   className="peer hidden"
                 />
                 <span className="w-5 h-5 flex justify-center items-center rounded-full border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                  {postStatus === 'published' && (
+                  {postStatus === "published" && (
                     <span className="w-3 h-3 rounded-full bg-blue-600"></span>
                   )}
                 </span>
@@ -520,23 +716,24 @@ export default function EditPost() {
                 ذخیره پست
               </button>
             </div>
-            {status && <p className="mt-4 text-sm text-green-600 text-center">{status}</p>}
-         {showMessage && (
-      <MessageModal
-        isOpen={showMessage}
-        message={status || ''}
-        onClose={() => {
-          setShowMessage(false);
-          setStatus(null);
-        }}
-      />
-    )}
-
+            {status && (
+              <p className="mt-4 text-sm text-green-600 text-center">
+                {status}
+              </p>
+            )}
+            {showMessage && (
+              <MessageModal
+                isOpen={showMessage}
+                message={status || ""}
+                onClose={() => {
+                  setShowMessage(false);
+                  setStatus(null);
+                }}
+              />
+            )}
           </div>
         </div>
       </div>
-
-
     </AdminLayout>
   );
 }
