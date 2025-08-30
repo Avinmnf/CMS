@@ -11,7 +11,7 @@ import Link from "next/link";
 
 type Variant = {
   id: string;
-  price?: number;
+  prices?: { id: string; amount: number }[];
 };
 
 type Category = {
@@ -48,18 +48,23 @@ export default function RecentOrders() {
     fetchProducts();
   }, []);
 
-  const getPriceRange = (variants: Variant[]) => {
-    if (!variants || variants.length === 0) return "-";
+const getPriceRange = (variants: Variant[]) => {
+  if (!variants || variants.length === 0) return "-";
 
-    const prices = variants.map((v) => v.price ?? 0);
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
+  // گرفتن همه مقادیر قیمت از آرایه prices
+  const prices = variants
+    .flatMap(v => v.prices?.map(p => p.amount) || [])
+    .filter((p): p is number => typeof p === "number");
 
-    return min === max
-      ? `${min.toLocaleString()} تومان`
-      : `${min.toLocaleString()} - ${max.toLocaleString()} تومان`;
-  };
+  if (prices.length === 0) return "-";
 
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+
+  return min === max
+    ? `${min.toLocaleString()} تومان`
+    : `${min.toLocaleString()} - ${max.toLocaleString()} تومان`;
+};
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6">
       <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:items-center sm:justify-between">
