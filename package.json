@@ -61,6 +61,7 @@
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "flatpickr": "^4.6.13",
+    "framer-motion": "^12.23.12",
     "graphql": "^16.11.0",
     "graphql-request": "^7.2.0",
     "jquery": "^3.7.1",
