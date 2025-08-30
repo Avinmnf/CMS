@@ -14,9 +14,8 @@ export default function SignUpPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const clipCollapsed = "polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)";   // سمت چپ سفید
-  const clipExpanded = "polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%)"; // سمت راست سفید
-
+  const clipCollapsed = "polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)";  
+  const clipExpanded = "polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%)";
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -48,21 +47,16 @@ export default function SignUpPage() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden font-sans">
-      {/* بک‌گراند آبی */}
       <div className="absolute inset-0 bg-blue-100" />
 
-      {/* لایه سفید متحرک */}
       <motion.div
         className="absolute inset-0"
         style={{ background: "#fff", zIndex: 5 }}
-        animate={{ clipPath: clipCollapsed }} // سمت چپ سفید ثابت
+        animate={{ clipPath: clipCollapsed }} 
         transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
       />
 
-      {/* کانتینر دو بخشی */}
       <div className="relative z-20 flex h-full">
-
-        {/* سمت چپ سفید با دکمه ورود */}
         <div className="flex-1 flex flex-col items-center justify-center bg-blue-200">
           <h2 className="text-2xl font-bold mb-6 ">قبلاً ثبت‌ نام کرده‌اید؟</h2>
           <button
@@ -73,7 +67,6 @@ export default function SignUpPage() {
           </button>
         </div>
 
-        {/* سمت راست فرم روی بک‌گراند آبی */}
         <div className="flex-1 flex items-center justify-center">
           <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
             <div className="mb-8 text-center">
