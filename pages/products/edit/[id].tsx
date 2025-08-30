@@ -471,7 +471,7 @@ export default function EditProductPage() {
                       موجودی
                     </th>
                     <th className="border border-gray-300 px-4 py-2 text-center">
-                      تخفیف‌ها
+                      تخفیف‌ ها
                     </th>
                   </tr>
                 </thead>
@@ -601,7 +601,7 @@ export default function EditProductPage() {
 
           <div className="mt-8 border-t pt-4">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">تخفیف‌های محصول</h3>
+              <h3 className="text-lg font-semibold">تخفیف‌ های محصول</h3>
               <button
                 type="button"
                 onClick={addProductDiscount}

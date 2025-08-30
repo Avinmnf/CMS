@@ -63,10 +63,24 @@ export default function MenuManager() {
     setStatus("");
 
     try {
-      // بروزرسانی اولویت‌ها قبل از افزودن
-      const updatedMenus = menus.map((m) =>
-        m.priority >= newPriority ? { ...m, priority: m.priority + 1 } : m
-      );
+      let updatedMenus: MenuItem[] = [];
+
+      if (newParentId) {
+        // 📌 فقط روی زیرمنوهای همان والد تغییر اعمال شود
+        updatedMenus = menus.map((m) =>
+          m.parent?.id === newParentId && m.priority >= newPriority
+            ? { ...m, priority: m.priority + 1 }
+            : m
+        );
+      } else {
+        // 📌 فقط روی منوهای اصلی تغییر اعمال شود
+        updatedMenus = menus.map((m) =>
+          !m.parent && m.priority >= newPriority
+            ? { ...m, priority: m.priority + 1 }
+            : m
+        );
+      }
+
       setMenus(updatedMenus);
 
       const res = await fetch("/api/menus", {
@@ -79,12 +93,14 @@ export default function MenuManager() {
           parentId: newParentId,
         }),
       });
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "خطا در افزودن منو");
 
       setMenus((prev) =>
         [...prev, data.createMenu].sort((a, b) => a.priority - b.priority)
       );
+
       setNewTitle("");
       setNewLink("");
       setNewParentId(null);
@@ -97,6 +113,7 @@ export default function MenuManager() {
       setSaving(false);
     }
   };
+
 
   const handleDeleteClick = (id: string) => {
     setDeleteId(id);
@@ -146,12 +163,28 @@ export default function MenuManager() {
     setStatus("");
 
     try {
-      // بروزرسانی اولویت‌ها
-      const updatedMenus = menus.map((m) => {
-        if (m.id === editMenu.id) return m;
-        if (m.priority >= editPriority) return { ...m, priority: m.priority + 1 };
-        return m;
-      });
+      let updatedMenus: MenuItem[] = [];
+
+      if (editParentId) {
+        // 📌 بروزرسانی فقط در محدوده زیرمنوهای همان والد
+        updatedMenus = menus.map((m) => {
+          if (m.id === editMenu.id) return m;
+          if (m.parent?.id === editParentId && m.priority >= editPriority) {
+            return { ...m, priority: m.priority + 1 };
+          }
+          return m;
+        });
+      } else {
+        // 📌 بروزرسانی فقط در منوهای اصلی
+        updatedMenus = menus.map((m) => {
+          if (m.id === editMenu.id) return m;
+          if (!m.parent && m.priority >= editPriority) {
+            return { ...m, priority: m.priority + 1 };
+          }
+          return m;
+        });
+      }
+
       setMenus(updatedMenus);
 
       const res = await fetch("/api/menus", {
@@ -165,6 +198,7 @@ export default function MenuManager() {
           parentId: editParentId,
         }),
       });
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "خطا در ویرایش منو");
 
