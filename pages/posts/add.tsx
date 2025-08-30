@@ -54,6 +54,12 @@ export default function AddPost() {
   const [tags, setTags] = useState<string[]>([]);
   const recommendedTag = "پیشنهاد ما";
   const [tagInput, setTagInput] = useState("");
+  const [currentTags, setCurrentTags] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [suggestions, setSuggestions] = useState<
+    { id: string; name: string }[]
+  >([]);
   const [publishDate, setPublishDate] = useState<Date | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
@@ -67,6 +73,23 @@ export default function AddPost() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+
+  const fetchTagSuggestions = async (query: string) => {
+    if (query.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    try {
+      const res = await fetch(
+        `/api/tagsearch/tagsearch?query=${encodeURIComponent(query)}`
+      );
+      const data = await res.json();
+      setSuggestions(data.tags || []);
+    } catch (err) {
+      console.error(err);
+      setSuggestions([]);
+    }
+  };
 
   const handleAddRecommendedTag = () => {
     if (!tags.includes(recommendedTag)) setTags([...tags, recommendedTag]);
@@ -331,47 +354,50 @@ export default function AddPost() {
                 </Label>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 relative">
                 <Label className="font-bold text-lg">تگ‌ها</Label>
-<div className="flex flex-wrap mt-2 gap-2">
-  <button
-    type="button"
-    onClick={handleAddRecommendedTag}
-    className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${
-      tags.includes(recommendedTag)
-        ? "bg-blue-900 text-white"
-        : "bg-blue-200 text-gray-700"
-    }`}
-  >
-    {/* Checkmark */}
-    <span
-      className={`inline-block transition-all duration-300 transform ${
-        tags.includes(recommendedTag)
-          ? "opacity-100 scale-100 mr-1"
-          : "opacity-0 scale-0 -mr-2"
-      }`}
-    >
-      <svg
-        className="w-4 h-4 pl-1"
-        viewBox="0 0 1920 1920"
-        fill="currentColor"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M1743.858 267.012 710.747 1300.124 176.005 765.382 0 941.387l710.747 710.871 1209.24-1209.116z"
-          fill="currentColor"
-          fillRule="evenodd"
-        />
-      </svg>
-    </span>
-    {recommendedTag}
-  </button>
-</div>
+                <div className="flex flex-wrap mt-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddRecommendedTag}
+                    className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${
+                      tags.includes(recommendedTag)
+                        ? "bg-blue-900 text-white"
+                        : "bg-blue-200 text-gray-700"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block transition-all duration-300 transform ${
+                        tags.includes(recommendedTag)
+                          ? "opacity-100 scale-100 mr-1"
+                          : "opacity-0 scale-0 -mr-2"
+                      }`}
+                    >
+                      <svg
+                        className="w-4 h-4 pl-1"
+                        viewBox="0 0 1920 1920"
+                        fill="currentColor"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M1743.858 267.012 710.747 1300.124 176.005 765.382 0 941.387l710.747 710.871 1209.24-1209.116z"
+                          fill="currentColor"
+                          fillRule="evenodd"
+                        />
+                      </svg>
+                    </span>
+                    {recommendedTag}
+                  </button>
+                </div>
 
                 <input
                   type="text"
                   value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setTagInput(value);
+                    fetchTagSuggestions(value);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === ",") {
                       e.preventDefault();
@@ -379,8 +405,28 @@ export default function AddPost() {
                     }
                   }}
                   placeholder="تگ را وارد کرده و Enter بزنید"
-                  className="w-full p-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200 mt-4"
+                  className="w-full p-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200"
                 />
+
+                {suggestions.length > 0 && (
+                  <ul className="absolute z-10 w-full mt-1 bg-white border rounded-md max-h-40 overflow-y-auto shadow-lg">
+                    {suggestions.map((s) => (
+                      <li
+                        key={s.id}
+                        className="p-2 cursor-pointer hover:bg-gray-100"
+                        onClick={() => {
+                          if (!tags.includes(s.name)) {
+                            setTags([...tags, s.name]); // store only name
+                          }
+                          setTagInput("");
+                          setSuggestions([]);
+                        }}
+                      >
+                        {s.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               <div className="flex flex-wrap mt-2 gap-2">
