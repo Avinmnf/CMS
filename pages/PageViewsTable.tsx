@@ -1,4 +1,3 @@
-//pages/pageviewtable.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -19,9 +18,7 @@ export default function PageViewsList() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(
-        "http://localhost:3003/get-pages-views"
-      );
+const res = await fetch("http://localhost:3003/get-pages-views");
       if (!res.ok) throw new Error(`Failed to fetch page views (${res.status})`);
       const data = await res.json();
       setPageViews(data);

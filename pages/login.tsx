@@ -75,7 +75,7 @@ export default function AuthPage() {
       }
       setSuccess("ثبت نام با موفقیت انجام شد!");
       setFormData({ name: "", email: "", password: "", imageUrl: "" });
-      setTimeout(() => router.push("/dashboard"), 1500);
+      setTimeout(() => router.push("/dashboard"), 1300);
     } catch {
       setSignupError("خطایی رخ داد. دوباره تلاش کنید.");
     }
