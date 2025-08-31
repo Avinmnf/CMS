@@ -106,7 +106,7 @@ if (req.method === "POST") {
     }
 
     return res.status(200).json(result.data.createRole);
-  } catch (error) {
+  } catch (error) { 
     console.error(error);
     return res.status(500).json({ message: "Something went wrong" });
   }
