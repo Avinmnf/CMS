@@ -1,129 +1,73 @@
-import { useEffect, useState } from 'react';
-import ConfirmModal from '@/components/ui/ConfirmModal';
+"use client";
 
-type PageViewData = {
-  [url: string]: {
-    count: number;
-    title: string;
-  };
+import { useEffect, useState } from "react";
+
+type PageView = {
+  id: string;
+  url: string;
+  title: string;
+  viewedAt: string;
 };
 
-export default function PageViewsTable() {
-  const [data, setData] = useState<PageViewData>({});
+export default function PageViewsList() {
+  const [pageViews, setPageViews] = useState<PageView[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [urlToDelete, setUrlToDelete] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const itemsPerPage = 10;
+  const fetchPageViews = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+const res = await fetch("http://localhost:3003/get-pages-views");
+      if (!res.ok) throw new Error(`Failed to fetch page views (${res.status})`);
+      const data = await res.json();
+      setPageViews(data);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    fetch('/api/page-views-report')
-      .then((res) => res.json())
-      .then((result) => {
-        setData(result);
-        setLoading(false);
-      });
+    fetchPageViews();
   }, []);
 
-  const confirmDelete = (url: string) => {
-    setUrlToDelete(url);
-    setIsModalOpen(true);
-  };
-
-  const deleteConfirmedUrl = () => {
-    if (urlToDelete) {
-      const newData = { ...data };
-      delete newData[urlToDelete];
-      setData(newData);
-    }
-    setIsModalOpen(false);
-    setUrlToDelete(null);
-  };
-
-  const entries = Object.entries(data);
-  const totalPages = Math.ceil(entries.length / itemsPerPage);
-  const currentData = entries.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
-  if (loading) return <p>در حال بارگذاری بازدید صفحات...</p>;
+  if (loading) return <p className="text-center py-6 text-gray-500 animate-pulse">Loading...</p>;
+  if (error) return <p className="text-center py-6 text-red-600">{error}</p>;
+  if (pageViews.length === 0)
+    return <p className="text-center py-6 text-gray-600">No page views recorded yet.</p>;
 
   return (
-    <div className="mt-10 bg-white rounded-xl shadow p-6">
-      <h3 className="text-lg font-semibold mb-4">آمار بازدید صفحات</h3>
-      <div className="overflow-x-auto">
-        <table className="min-w-full table-auto text-right">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="px-4 py-2 text-center">آدرس صفحه</th>
-              <th className="px-4 py-2 text-center">عنوان</th>
-              <th className="px-4 py-2 text-center">تعداد بازدید</th>
-              <th className="px-4 py-2 text-center">عملیات</th>
-            </tr>
-          </thead>
-              <tbody>
-          {currentData.map(([url, info]) => (
-            <tr key={url} className="border-t">
-              <td className="px-4 py-2 break-words text-center">
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline"
-                >
-                  {url}
-                </a>
-              </td>
-              <td className="px-4 py-2 border-r text-center">{info.title || '-'}</td>
-              <td className="px-4 py-2 border-r text-center">{info.count || 0}</td>
-              <td className="px-4 py-2 border-r text-center">
-                <button
-                  onClick={() => confirmDelete(url)}
-                  className="text-red-600 hover:underline"
-                >
-                  حذف
-                </button>
+    <div className="overflow-x-auto p-4">
+      <h2 className="text-2xl font-bold mb-4">Page Views</h2>
+      <table className="min-w-full bg-white border border-gray-300 rounded-lg">
+        <thead>
+          <tr className="bg-gray-100">
+            <th className="py-2 px-4 border-b">Title</th>
+            <th className="py-2 px-4 border-b">URL</th>
+            <th className="py-2 px-4 border-b">Viewed At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pageViews.map((pv) => (
+            <tr key={pv.id} className="hover:bg-gray-50">
+              <td className="py-2 px-4 border-b">{pv.title || "-"}</td>
+              <td className="py-2 px-4 border-b">{pv.url}</td>
+              <td className="py-2 px-4 border-b">
+                {new Date(pv.viewedAt).toLocaleString("fa-IR")}
               </td>
             </tr>
           ))}
         </tbody>
-
-        </table>
-      </div>
-
-      {/* pagination */}
-      <div className="mt-4 flex justify-center items-center gap-2">
-        <button
-          disabled={currentPage === 1}
-          onClick={() => setCurrentPage((p) => p - 1)}
-          className="px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
-        >
-          قبلی
-        </button>
-        <span className="px-2">
-          صفحه {currentPage} از {totalPages || 1}
-        </span>
-        <button
-          disabled={currentPage === totalPages}
-          onClick={() => setCurrentPage((p) => p + 1)}
-          className="px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
-        >
-          بعدی
-        </button>
-      </div>
-
-      {/* modal delete confirmation */}
-      <ConfirmModal
-        isOpen={isModalOpen}
-        message="آیا مطمئن هستید که می‌خواهید این صفحه را حذف کنید؟"
-        onConfirm={deleteConfirmedUrl}
-        onCancel={() => {
-          setIsModalOpen(false);
-          setUrlToDelete(null);
-        }}
-      />
+      </table>
+      <button
+        onClick={fetchPageViews}
+        className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+      >
+        Refresh
+      </button>
     </div>
   );
 }
