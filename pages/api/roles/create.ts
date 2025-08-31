@@ -49,58 +49,68 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // ===== POST: ایجاد نقش =====
-  if (req.method === "POST") {
-    const { name, imageUrl, permissionIds } = req.body;
+if (req.method === "POST") {
+  const { name, imageUrl, permissionIds } = req.body;
 
-    if (!name || typeof name !== "string") {
-      return res.status(400).json({ message: "Role name is required" });
-    }
+  if (!name || typeof name !== "string") {
+    return res.status(400).json({ message: "Role name is required" });
+  }
 
-    if (name.trim().toLowerCase() === "client") {
-      return res.status(403).json({ message: 'Creating the "client" role is not allowed' });
-    }
+  if (name.trim().toLowerCase() === "client") {
+    return res.status(403).json({ message: 'Creating the "client" role is not allowed' });
+  }
 
-    try {
-      const response = await fetch(GRAPHQL_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          query: `
-            mutation CreateRole($name: String!, $imageUrl: String, $permissionIds: [ID!]) {
-              createRole(
-                data: {
-                  name: $name
-                  imageUrl: $imageUrl
-                  permissions: { connect: $permissionIds }
-                }
-              ) {
+  try {
+    const response = await fetch(GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        query: `
+          mutation CreateRole(
+            $name: String!, 
+            $imageUrl: String, 
+            $permissionIds: [PermissionWhereUniqueInput!]
+          ) {
+            createRole(
+              data: {
+                name: $name
+                imageUrl: $imageUrl
+                permissions: { connect: $permissionIds }
+              }
+            ) {
+              id
+              name
+              imageUrl
+              permissions {
                 id
                 name
-                imageUrl
-                permissions {
-                  id
-                  name
-                }
               }
             }
-          `,
-          variables: { name, imageUrl, permissionIds: permissionIds?.map((id: string) => ({ id })) || [] },
-        }),
-      });
+          }
+        `,
+        variables: { 
+          name, 
+          imageUrl, 
+          permissionIds: permissionIds?.map((id: string) => ({ id })) || [] 
+        },
+      }),
+    });
 
-      const result = await response.json();
-      if (result.errors) {
-        return res.status(500).json({ message: "Failed to create role", errors: result.errors });
-      }
-
-      return res.status(200).json(result.data.createRole);
-    } catch (error) {
-      return res.status(500).json({ message: "Something went wrong" });
+    const result = await response.json();
+    if (result.errors) {
+      console.error(result.errors);
+      return res.status(500).json({ message: "Failed to create role", errors: result.errors });
     }
+
+    return res.status(200).json(result.data.createRole);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Something went wrong" });
   }
+}
 
   // ===== PUT: ویرایش نقش =====
   if (req.method === "PUT") {
@@ -125,7 +135,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
         body: JSON.stringify({
           query: `
-            mutation UpdateRole($id: ID!, $name: String!, $imageUrl: String, $permissionIds: [ID!]) {
+            mutation UpdateRole($id: ID!, $name: String!, $imageUrl: String, $permissionIds: [PermissionWhereUniqueInput!]
+
               updateRole(
                 where: { id: $id }
                 data: {

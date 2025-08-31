@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/router'; // اگر App Router داری از 'next/navigation'
-import AdminLayout from '../../../layout/AdminLayout';
-import { fetchPermissions } from '../../api/permissions/fetch';
+import { useRouter, useParams } from 'next/navigation';
+import AdminLayout from '@/layout/AdminLayout';
+import { fetchPermissions } from '@/pages/api/permissions/fetch';
 import ImageSelector from '@/components/uppy/imageselector';
 import Image from 'next/image';
 
@@ -14,7 +14,8 @@ interface Permission {
 
 export default function EditRole() {
   const router = useRouter();
-  const { id } = router.query;
+  const params = useParams();
+  const id = params?.id as string;
 
   const [roleName, setRoleName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,7 +32,7 @@ export default function EditRole() {
   const [selectedFolder, setSelectedFolder] = useState('');
   const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
 
-  // 🟢 ترجمه دسترسی‌ها
+  // ترجمه دسترسی‌ها
   const translatePermission = (key: string): string => {
     const actions: Record<string, string> = {
       create: 'ایجاد',
@@ -87,7 +88,7 @@ export default function EditRole() {
     return grouped;
   };
 
-  // 🟢 بارگذاری دسترسی‌ها و فولدرها
+  // بارگذاری دسترسی‌ها و فولدرها
   useEffect(() => {
     const loadPermissions = async () => {
       try {
@@ -117,7 +118,7 @@ export default function EditRole() {
     loadFolders();
   }, []);
 
-  // 🟢 بارگذاری نقش از API داخلی
+  // بارگذاری نقش از API داخلی
   useEffect(() => {
     if (!id) return;
 
@@ -138,7 +139,7 @@ export default function EditRole() {
 
   const groupedPermissions = groupPermissionsBySubject(allPermissions);
 
-  // 🟢 انتخاب دسترسی
+  // انتخاب دسترسی
   const handleSelect = (permId: string, checked: boolean) => {
     setSelectedIds(prev =>
       checked ? [...prev, permId] : prev.filter(id => id !== permId)
@@ -163,7 +164,7 @@ export default function EditRole() {
     }));
   };
 
-  // 🟢 ذخیره نقش از طریق API داخلی
+  // ذخیره نقش
   const handleSave = async () => {
     if (!roleName.trim()) {
       alert('نام نقش نمی ‌تواند خالی باشد');
