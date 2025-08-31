@@ -15,7 +15,6 @@ export default function SignUpPage() {
   const [success, setSuccess] = useState("");
 
   const clipCollapsed = "polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)";  
-  const clipExpanded = "polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%)";
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -39,7 +38,7 @@ export default function SignUpPage() {
       if (!res.ok) { setError(data.message || "خطایی رخ داد."); return; }
       setSuccess("ثبت نام با موفقیت انجام شد!");
       setFormData({ name: "", email: "", password: "", imageUrl: "" });
-      setTimeout(() => router.push("/dashboard"), 1500);
+      setTimeout(() => router.push("/dashboard"), 1300);
     } catch {
       setError("خطایی رخ داد. دوباره تلاش کنید.");
     }
