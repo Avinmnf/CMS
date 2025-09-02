@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { fetchPermissions } from '../../api/permissions/fetch';
 import { getRoleById, updateRolePermissions } from '../../api/roles';
 import AdminLayout from '@/layout/AdminLayout';
 
@@ -76,8 +75,9 @@ export default function RolePermissionsPage() {
     if (typeof id !== 'string') return;
 
     const load = async () => {
-      try {
-        const perms = await fetchPermissions();
+      try {      
+        const res = await fetch("/api/permissions/fetch");
+        const perms = await res.json();
         setAllPermissions(perms);
 
         const response = await getRoleById(id);

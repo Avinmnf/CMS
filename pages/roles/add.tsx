@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminLayout from "@/layout/AdminLayout";
-import { fetchPermissions } from "../api/permissions/fetch";
 import Image from "next/image";
 import ImageSelector from '@/components/uppy/imageselector';
 
@@ -89,7 +88,8 @@ export default function AddRolePage() {
   useEffect(() => {
     const loadPermissions = async () => {
       try {
-        const perms = await fetchPermissions();
+        const res = await fetch("/api/permissions/fetch");
+        const perms = await res.json();
         setAllPermissions(perms);
       } catch (err) {
         console.error("❌ Error loading permissions:", err);
