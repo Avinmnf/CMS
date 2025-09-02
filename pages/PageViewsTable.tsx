@@ -26,7 +26,7 @@ export default function PageViewsList() {
     setError(null);
     try {
       const API_BASE = process.env.NEXT_PUBLIC_API_SERVER_URL || "http://localhost:3003";
-      const res = await fetch(`${API_BASE}/get-pages-views`);
+const res = await fetch(`${API_BASE}/get-pages-views`);
       if (!res.ok) throw new Error(`Failed to fetch page views (${res.status})`);
       const data: PageView[] = await res.json();
 
