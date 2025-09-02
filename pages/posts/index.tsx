@@ -37,7 +37,6 @@ const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
 
   const router = useRouter()
 
-  // گرفتن لیست پست‌ها
 // گرفتن لیست پست‌ها
 const fetchPosts = async () => {
   try {
@@ -70,7 +69,8 @@ const fetchPosts = async () => {
   const deletePost = async () => {
     if (!deleteId) return
     try {
-      const res = await fetch(`/api/posts/${deleteId}`, { method: 'DELETE' })
+      const res = await fetch(`/api/posts?id=${deleteId}`, { method: "DELETE" })
+
       if (!res.ok) throw new Error('خطا در حذف پست')
       alert('✅ پست با موفقیت حذف شد')
       fetchPosts()
@@ -84,23 +84,24 @@ const fetchPosts = async () => {
   }
 
   // حذف گروهی
-  const bulkDeletePosts = async () => {
-    if (selectedIds.length === 0) return
-    try {
-      for (const id of selectedIds) {
-        const res = await fetch(`/api/posts/${id}`, { method: 'DELETE' })
-        if (!res.ok) throw new Error(`خطا در حذف پست ${id}`)
-      }
-      alert('✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد')
-      setSelectedIds([])
-      fetchPosts()
-    } catch (error) {
-      console.error('Bulk delete error:', error)
-      alert('❌ حذف گروهی با خطا مواجه شد')
-    } finally {
-      setIsBulkDeleteModalOpen(false)
-    }
+const bulkDeletePosts = async () => {
+  if (selectedIds.length === 0) return;
+  try {
+    const res = await fetch(`/api/posts?ids=${selectedIds.join(",")}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("خطا در حذف گروهی");
+
+    alert("✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد");
+    setSelectedIds([]);
+    fetchPosts();
+  } catch (error) {
+    console.error("Bulk delete error:", error);
+    alert("❌ حذف گروهی با خطا مواجه شد");
+  } finally {
+    setIsBulkDeleteModalOpen(false);
   }
+};
 
   // تغییر انتخاب تکی
   const toggleSelectId = (id: string) => {
