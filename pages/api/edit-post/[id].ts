@@ -108,11 +108,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         category: body.categoryId ? { connect: { id: body.categoryId } } : undefined,
       };
 
-      // Add tags
-      dataInput.tags = {};
-      if (connectTags.length) dataInput.tags.connect = connectTags;
-      if (createTags.length) dataInput.tags.create = createTags;
-      if (disconnectTags.length) dataInput.tags.disconnect = disconnectTags;
+      // Add tags operations - FIXED: Only include tags if there are operations
+      const tagsOperations: any = {};
+      if (connectTags.length) tagsOperations.connect = connectTags;
+      if (createTags.length) tagsOperations.create = createTags;
+      if (disconnectTags.length) tagsOperations.disconnect = disconnectTags;
+
+      // Only add tags to dataInput if there are any operations
+      if (Object.keys(tagsOperations).length > 0) {
+        dataInput.tags = tagsOperations;
+      }
 
       // 4) Clean out undefined
       Object.keys(dataInput).forEach(

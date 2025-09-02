@@ -9,8 +9,15 @@ type PageView = {
   viewedAt: string;
 };
 
+type PageViewGrouped = {
+  url: string;
+  title: string;
+  views: number;
+  lastViewed: string;
+};
+
 export default function PageViewsList() {
-  const [pageViews, setPageViews] = useState<PageView[]>([]);
+  const [pageViews, setPageViews] = useState<PageViewGrouped[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,10 +25,31 @@ export default function PageViewsList() {
     setLoading(true);
     setError(null);
     try {
-const res = await fetch("http://localhost:3003/get-pages-views");
+      const API_BASE = process.env.NEXT_PUBLIC_API_SERVER_URL || "http://localhost:3003";
+      const res = await fetch(`${API_BASE}/get-pages-views`);
       if (!res.ok) throw new Error(`Failed to fetch page views (${res.status})`);
-      const data = await res.json();
-      setPageViews(data);
+      const data: PageView[] = await res.json();
+
+      // group by URL
+      const grouped: Record<string, PageViewGrouped> = {};
+      data.forEach((pv) => {
+        if (grouped[pv.url]) {
+          grouped[pv.url].views += 1;
+          // keep the latest viewedAt
+          if (new Date(pv.viewedAt) > new Date(grouped[pv.url].lastViewed)) {
+            grouped[pv.url].lastViewed = pv.viewedAt;
+          }
+        } else {
+          grouped[pv.url] = {
+            url: pv.url,
+            title: pv.title,
+            views: 1,
+            lastViewed: pv.viewedAt,
+          };
+        }
+      });
+
+      setPageViews(Object.values(grouped));
     } catch (err: any) {
       console.error(err);
       setError(err.message || "Something went wrong");
@@ -47,16 +75,18 @@ const res = await fetch("http://localhost:3003/get-pages-views");
           <tr className="bg-gray-100">
             <th className="py-2 px-4 border-b">Title</th>
             <th className="py-2 px-4 border-b">URL</th>
-            <th className="py-2 px-4 border-b">Viewed At</th>
+            <th className="py-2 px-4 border-b">Views</th>
+            <th className="py-2 px-4 border-b">Last Viewed</th>
           </tr>
         </thead>
         <tbody>
           {pageViews.map((pv) => (
-            <tr key={pv.id} className="hover:bg-gray-50">
+            <tr key={pv.url} className="hover:bg-gray-50">
               <td className="py-2 px-4 border-b">{pv.title || "-"}</td>
               <td className="py-2 px-4 border-b">{pv.url}</td>
+              <td className="py-2 px-4 border-b">{pv.views}</td>
               <td className="py-2 px-4 border-b">
-                {new Date(pv.viewedAt).toLocaleString("fa-IR")}
+                {new Date(pv.lastViewed).toLocaleString("fa-IR")}
               </td>
             </tr>
           ))}
