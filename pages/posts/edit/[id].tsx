@@ -574,7 +574,7 @@ export default function EditPost() {
             </label>
             <select
               className="mt-1 block w-full rounded border-gray-300 border p-2 focus:border-blue-500 focus:ring-blue-500 text-sm bg-blue-100"
-              defaultValue=""
+              value={categoryId} 
               onChange={(e) => setCategoryId(e.target.value)}
             >
               <option className="h-12" value="">

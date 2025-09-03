@@ -13,16 +13,16 @@ export default function EditPost() {
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<string | null>(null)
 
-  // Fields
-  const [title, setTitle] = useState('')
-  const [slug, setSlug] = useState('')
-  const [seoTitle, setSeoTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [seoDescription, setSeoDescription] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
-  const [imageAlt, setImageAlt] = useState('')
-  const [canonical, setCanonical] = useState('')
-  const [content, setContent] = useState('')
+  // Fields (initially null)
+  const [title, setTitle] = useState<string | null>(null)
+  const [slug, setSlug] = useState<string | null>(null)
+  const [seoTitle, setSeoTitle] = useState<string | null>(null)
+  const [description, setDescription] = useState<string | null>(null)
+  const [seoDescription, setSeoDescription] = useState<string | null>(null)
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [imageAlt, setImageAlt] = useState<string | null>(null)
+  const [canonical, setCanonical] = useState<string | null>(null)
+  const [content, setContent] = useState<string | null>(null)
 
   // Modal and folders/images state
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -49,7 +49,6 @@ export default function EditPost() {
             canonical
             content
           }
-            
         }
       `
       const res = await fetch('/api/update-category', {
@@ -60,15 +59,15 @@ export default function EditPost() {
       const json = await res.json()
       const post = json.data?.category
       if (post) {
-        setTitle(post.title)
-        setSlug(post.slug)
-        setSeoTitle(post.seoTitle)
-        setDescription(post.description)
-        setSeoDescription(post.seoDescription)
-        setImageUrl(post.imageUrl)
-        setImageAlt(post.imageAlt)
-        setCanonical(post.canonical)
-        setContent(post.content)
+        setTitle(post.title || '')
+        setSlug(post.slug || '')
+        setSeoTitle(post.seoTitle || '')
+        setDescription(post.description || '')
+        setSeoDescription(post.seoDescription || '')
+        setImageUrl(post.imageUrl || '')
+        setImageAlt(post.imageAlt || '')
+        setCanonical(post.canonical || '')
+        setContent(post.content || '')
         setLoading(false)
       } else {
         setStatus('❌ پست پیدا نشد')
@@ -113,44 +112,43 @@ export default function EditPost() {
   }, [isModalOpen, selectedFolder])
 
   // Handle form submit to update category
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
 
-  try {
-    const res = await fetch('/api/update-category', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: postId,
-        title,
-        slug,
-        seoTitle,
-        seoDescription,
-        description,
-        imageUrl,
-        imageAlt,
-        canonical,
-        content,
-      }),
-    });
+    try {
+      const res = await fetch('/api/update-category', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: postId,
+          title,
+          slug,
+          seoTitle,
+          seoDescription,
+          description,
+          imageUrl,
+          imageAlt,
+          canonical,
+          content,
+        }),
+      })
 
-    const json = await res.json();
+      const json = await res.json()
 
-    if (!res.ok) {
-      setStatus('❌ خطا در بروزرسانی: ' + (json.message || 'خطای ناشناخته'));
-      console.error(json.errors);
-      return;
+      if (!res.ok) {
+        setStatus('❌ خطا در بروزرسانی: ' + (json.message || 'خطای ناشناخته'))
+        console.error(json.errors)
+        return
+      }
+
+      setStatus('✅ دسته‌بندی با موفقیت بروزرسانی شد!')
+    } catch (err) {
+      console.error(err)
+      setStatus('❌ خطای سرور رخ داد')
     }
-
-    setStatus('✅ دسته‌بندی با موفقیت بروزرسانی شد!');
-  } catch (err) {
-    console.error(err);
-    setStatus('❌ خطای سرور رخ داد');
   }
-};
 
-
-  if (loading) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
+  if (loading || title === null) return <p style={{ textAlign: 'center', padding: 40 }}>در حال بارگذاری...</p>
 
   return (
     <AdminLayout>
@@ -158,60 +156,72 @@ const handleSubmit = async (e: React.FormEvent) => {
         <div className="w-full md:w-3/4">
           <form onSubmit={handleSubmit} className="space-y-6">
             <h2 className="text-2xl font-shabnam mb-6 text-black">ویرایش دسته بندی</h2>
-            {/* title, slug, seoTitle, description, seoDescription, content inputs */}
+
             <div>
               <Label className="mb-1.5 block text-gray-700 font-bold text-md">عنوان</Label>
               <input
                 type="text"
-                value={title}
+                value={title!}
                 onChange={(e) => setTitle(e.target.value)}
                 required
                 className="w-full mt-1 p-2 rounded-md border border-gray-300"
               />
             </div>
+
             <div>
               <Label className="mb-1.5 block text-gray-700 font-bold text-md">آدرس صفحه</Label>
               <input
                 type="text"
-                value={slug}
+                value={slug!}
                 onChange={(e) => setSlug(e.target.value)}
                 required
                 className="w-full mt-1 p-2 rounded-md border border-gray-300"
                 placeholder="آدرس صفحه"
               />
             </div>
+
             <div>
               <Label className="mb-1.5 block text-gray-700 font-bold text-md">عنوان سئو</Label>
               <input
                 type="text"
-                value={seoTitle}
+                value={seoTitle!}
                 onChange={(e) => setSeoTitle(e.target.value)}
                 className="w-full mt-1 p-2 rounded-md border border-gray-300"
                 placeholder="عنوان سئو"
               />
             </div>
+
             <div>
               <Label className="mb-1.5 block text-gray-700 font-bold text-md">توضیحات</Label>
               <textarea
-                value={description}
+                value={description!}
                 onChange={(e) => setDescription(e.target.value)}
                 className="w-full mt-1 p-2 rounded-md border border-gray-300"
                 placeholder="توضیحات پست"
               />
             </div>
+
             <div>
               <Label className="mb-1.5 block text-gray-700 font-bold text-md">توضیحات متا</Label>
               <textarea
-                value={seoDescription}
+                value={seoDescription!}
                 onChange={(e) => setSeoDescription(e.target.value)}
                 className="w-full mt-1 p-2 text-sm rounded-md border border-gray-300"
                 placeholder="توضیحات متا"
               />
             </div>
+
             <div>
               <Label className="mb-1.5 block text-gray-700 font-bold text-md">محتوا</Label>
-              <TiptapEditor value={content} onChange={setContent} />
+              {content !== null && (
+                <TiptapEditor
+                  key={postId} // ensures editor resets when postId changes
+                  value={content}
+                  onChange={setContent}
+                />
+              )}
             </div>
+
             <div className="flex justify-center">
               <button
                 type="submit"
@@ -220,6 +230,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 ذخیره تغییرات
               </button>
             </div>
+
             {status && <p className="text-center text-green-600">{status}</p>}
           </form>
         </div>
@@ -231,7 +242,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 
             {imageUrl && (
               <div className="relative mt-3">
-                <Image src={imageUrl} alt={imageAlt || 'پیش‌ نمایش'} width={320} height={340} className="rounded-md w-full" />
+                <Image src={imageUrl!} alt={imageAlt || 'پیش‌ نمایش'} width={320} height={340} className="rounded-md w-full" />
                 <button
                   type="button"
                   onClick={() => setImageUrl('')}
@@ -261,27 +272,28 @@ const handleSubmit = async (e: React.FormEvent) => {
                   >
                     ✕
                   </button>
-                    <ImageSelector
-                      folders={folders}
-                      selectedFolder={selectedFolder}
-                      setSelectedFolder={setSelectedFolder}
-                      selectedImages={selectedImages}
-                      setSelectedImages={setSelectedImages}
-                      setIsModalOpen={setIsModalOpen}
-                      multiple={false}
-                      onConfirm={(selected) => {
-                        if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
-                        setIsModalOpen(false);
-                      }}
-                    />
+                  <ImageSelector
+                    folders={folders}
+                    selectedFolder={selectedFolder}
+                    setSelectedFolder={setSelectedFolder}
+                    selectedImages={selectedImages}
+                    setSelectedImages={setSelectedImages}
+                    setIsModalOpen={setIsModalOpen}
+                    multiple={false}
+                    onConfirm={(selected) => {
+                      if (selected.length > 0) setImageUrl(selected[0].url)
+                      setIsModalOpen(false)
+                    }}
+                  />
                 </div>
               </div>
             )}
+
             <div>
               <Label className="mt-4">توضیح تصویر</Label>
               <input
                 type="text"
-                value={imageAlt}
+                value={imageAlt!}
                 onChange={(e) => setImageAlt(e.target.value)}
                 className="w-full p-2 rounded-md border border-gray-300"
               />
@@ -291,7 +303,7 @@ const handleSubmit = async (e: React.FormEvent) => {
               <Label className="mt-4">کنونیکال</Label>
               <input
                 type="text"
-                value={canonical}
+                value={canonical!}
                 onChange={(e) => setCanonical(e.target.value)}
                 className="w-full p-2 rounded-md border border-gray-300"
               />
