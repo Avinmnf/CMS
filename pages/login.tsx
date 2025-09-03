@@ -121,8 +121,10 @@ export default function AuthPage() {
   transition={{ duration: 0.8, ease: "easeInOut" }} // سرعت متوسط و smooth
   className="absolute top-0 left-0 w-1/2 h-full bg-blue-600 text-white flex flex-col items-center justify-center p-10 pointer-events-none"
 >
-  <h2 className="text-2xl font-bold mb-4">{isLogin ? "Welcome Back!" : "Hello, Friend!"}</h2>
-  <p className="text-center mb-6 text-sm opacity-90">{isLogin ? "Login with your info" : "Enter your details to start"}</p>
+  <h2 className="text-2xl font-bold mb-4">{isLogin ? "خوش آمدید!" : "سلام، دوست من!"}
+</h2>
+  <p className="text-center mb-6 text-sm opacity-90">{isLogin ? "با اطلاعات خود وارد شوید" : "اطلاعات خود را وارد کنید تا شروع کنید"}
+</p>
   <button
     onClick={() => setIsLogin(!isLogin)}
     className="px-6 py-2 border border-white rounded-full hover:bg-white hover:text-blue-500 pointer-events-auto"
