@@ -223,9 +223,14 @@ const bulkDeletePosts = async () => {
                 </TableHeader>
 
                 <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-                  {currentPosts
+                
+                 {currentPosts
                     .slice()
-                    .reverse()
+                    .sort((a, b) => {
+                      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                      return dateB - dateA; // جدیدترین اول
+                    })
                     .map((post) => (
                       <TableRow key={post.id}>
                         <TableCell className="px-5 py-4 text-center border">

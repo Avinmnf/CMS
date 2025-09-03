@@ -127,12 +127,11 @@ export default function ProductsTable() {
         });
       });
 
-      const sortedProducts = [...fetchedProducts].sort(
-        (a, b) =>
-          new Date(b.createdAt || 0).getTime() -
-          new Date(a.createdAt || 0).getTime()
-      );
-
+     const sortedProducts = [...fetchedProducts].sort(
+  (a, b) =>
+    new Date(b.createdAt || 0).getTime() -
+    new Date(a.createdAt || 0).getTime()
+);
       setProducts(sortedProducts);
       setEditedVariants(initialVariants);
     } catch (err) {

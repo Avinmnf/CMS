@@ -95,9 +95,10 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const addHeading = (level: 1 | 2 | 3 | 4) => editor?.chain().focus().toggleHeading({ level }).run();
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 ">
       {/* Toolbar */}
-      <div className="flex flex-wrap gap-1 bg-gray-100 p-2 rounded border text-gray-700">
+<div className="flex flex-wrap gap-1 bg-gray-100 p-2 rounded border text-gray-700 static bottom-0 z-50">
+  
         <ToolbarButton onClick={() => editor?.chain().focus().toggleBold().run()} icon={<Bold size={16} />} active={editor?.isActive('bold')} />
         <ToolbarButton onClick={() => editor?.chain().focus().toggleItalic().run()} icon={<Italic size={16} />} active={editor?.isActive('italic')} />
         <ToolbarButton onClick={() => editor?.chain().focus().toggleUnderline().run()} icon={<UnderlineIcon size={16} />} active={editor?.isActive('underline')} />
@@ -135,9 +136,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
         </select>
       </div>
 
-      {/* BubbleMenu لینک */}
 {/* BubbleMenu لینک */}
-{/* BubbleMenu لینک */}
+
 {editor && (
   <BubbleMenu editor={editor} tippyOptions={{ duration: 100, interactive: true, placement: 'top' }}>
     <div className="flex items-center gap-3 bg-white border border-gray-300 rounded-lg shadow-md px-4 py-2 text-sm max-w-[400px]">

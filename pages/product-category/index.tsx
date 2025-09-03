@@ -48,11 +48,12 @@ export default function ProductsTable() {
       const res = await fetch(endpoint);
       if (!res.ok) throw new Error('خطا در دریافت دسته‌بندی‌ها');
       const data: ProductCategory[] = await res.json();
-      const sortedProducts = data.sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA;
-      });
+    const sortedProducts = data.sort((a, b) => {
+  const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+  const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+  return dateB - dateA; // جدیدترین اول
+});
+
       setProducts(sortedProducts);
       setFilteredProducts(sortedProducts);
     } catch (err: any) {
