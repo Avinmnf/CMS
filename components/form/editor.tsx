@@ -97,7 +97,7 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   return (
     <div className="space-y-2 ">
       {/* Toolbar */}
-<div className="flex flex-wrap gap-1 bg-gray-100 p-2 rounded border text-gray-700 static bottom-0 z-50">
+<div className="flex flex-wrap gap-1 bg-gray-100 p-2 sticky top-4 rounded border text-gray-700  bottom-0 z-50">
   
         <ToolbarButton onClick={() => editor?.chain().focus().toggleBold().run()} icon={<Bold size={16} />} active={editor?.isActive('bold')} />
         <ToolbarButton onClick={() => editor?.chain().focus().toggleItalic().run()} icon={<Italic size={16} />} active={editor?.isActive('italic')} />
@@ -140,7 +140,7 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
 
 {editor && (
   <BubbleMenu editor={editor} tippyOptions={{ duration: 100, interactive: true, placement: 'top' }}>
-    <div className="flex items-center gap-3 bg-white border border-gray-300 rounded-lg shadow-md px-4 py-2 text-sm max-w-[400px]">
+    <div className="flex items-center gap-3 bg-white border  border-gray-300 rounded-lg shadow-md px-4 py-2 text-sm max-w-[400px]">
       {editor.isActive('link') ? (
         <>
           <a 
