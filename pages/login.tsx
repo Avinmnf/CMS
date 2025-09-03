@@ -1,159 +1,136 @@
-'use client';
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import { useAuth } from "@/context/AuthContext";
 
 export default function AuthPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const { refreshUser } = useAuth();
 
-  const [activeForm, setActiveForm] = useState<'login' | 'signup'>('login');
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  // حالت login/signup بر اساس URL اولیه
+  const [isLogin, setIsLogin] = useState(true);
+
+  useEffect(() => {
+    if (pathname === "/signup") setIsLogin(false);
+    else setIsLogin(true);
+  }, [pathname]);
+
+  const [loginData, setLoginData] = useState({ email: "", password: "" });
+  const [signupData, setSignupData] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
-  const [loginError, setLoginError] = useState("");
+  const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({ name: "", email: "", password: "", imageUrl: "" });
-  const [signupError, setSignupError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const clipCollapsed = "polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)";  
-  const clipExpanded = "polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%)"; 
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError("");
-    setLoading(true);
-    try {
-      const res = await fetch("/api/login", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setLoginError(json.message || "ورود ناموفق بود");
-        setLoading(false);
-        return;
-      }
-      await refreshUser();
-      router.push("/dashboard");
-    } catch {
-      setLoginError("خطا در ارتباط با سرور");
-    } finally {
-      setLoading(false);
-    }
+  const handleLoginChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setLoginData({ ...loginData, [e.target.name]: e.target.value });
   };
 
   const handleSignupChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setSignupData({ ...signupData, [e.target.name]: e.target.value });
   };
+
+  const loginUser = async (data: { email: string; password: string }) => {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      credentials: "include",
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message || "Login failed");
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(""); setLoading(true);
+    try {
+      await loginUser(loginData);
+      await refreshUser();
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err.message || "خطا در ورود");
+    } finally { setLoading(false); }
+  };
+
   const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSignupError("");
-    setSuccess("");
-    if (!formData.name || !formData.email || !formData.password) {
-      setSignupError("لطفاً همه فیلد ها را پر کنید.");
-      return;
-    }
-    if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      setSignupError("ایمیل معتبر نیست.");
-      return;
-    }
+    setError(""); setLoading(true);
     try {
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(signupData),
+        credentials: "include",
       });
       const data = await res.json();
-      if (!res.ok) {
-        setSignupError(data.message || "خطایی رخ داد. دوباره تلاش کنید.");
-        return;
-      }
-      setSuccess("ثبت نام با موفقیت انجام شد!");
-      setFormData({ name: "", email: "", password: "", imageUrl: "" });
-      setTimeout(() => router.push("/dashboard"), 1300);
-    } catch {
-      setSignupError("خطایی رخ داد. دوباره تلاش کنید.");
-    }
+      if (!res.ok) throw new Error(data.message || "Signup failed");
+
+      await loginUser({ email: signupData.email, password: signupData.password });
+      await refreshUser();
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err.message || "خطا در ثبت نام");
+    } finally { setLoading(false); }
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden font-sans">
-      <div className="absolute inset-0 bg-blue-200" />
+    <div className="h-screen w-screen flex items-center justify-center bg-gray-100 font-sans overflow-hidden">
+      <div className="relative w-full max-w-4xl h-[500px] bg-white shadow-xl rounded-xl overflow-hidden flex">
 
-      <motion.div
-        className="absolute inset-0"
-        style={{ background: "#fff", zIndex: 5 }}
-        animate={{ clipPath: activeForm === 'signup' ? clipExpanded : clipCollapsed }}
-        transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-      />
-
-      <div className="relative z-20 flex h-full">
-        <div className="flex-1 flex items-center justify-center">
-          {activeForm === 'login' ? (
-            <div className="w-full max-w-md bg-white  rounded-2xl shadow-lg p-8">
-              <p className="text-gray-600 text-center mb-4">ورود به حساب کاربری</p>
-              {loginError && <div className="bg-red-100 text-red-600 px-4 py-2 rounded mb-4 text-sm">{loginError}</div>}
-              <form onSubmit={handleLogin} className="space-y-4">
-                <input type="email" placeholder="ایمیل" value={email} onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required />
-                <input type="password" placeholder="رمز عبور" value={password} onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required />
-                <div className="text-right">
-                  <button type="button" onClick={() => router.push('/forgot-password')}
-                    className="text-xs text-blue-600 hover:underline">فراموشی رمز عبور؟</button>
-                </div>
-                <button type="submit" disabled={loading}
-                  className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition disabled:opacity-50">
-                  {loading ? 'در حال ورود...' : 'ورود'}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
-              <h2 className="text-xl font-semibold mb-2 text-center">ساخت حساب کاربری</h2>
-              <p className="text-gray-600 text-center mb-4">برای شروع، ثبت‌ نام کنید</p>
-              {signupError && <div className="bg-red-100 text-red-600 px-4 py-2 rounded mb-4 text-sm">{signupError}</div>}
-              {success && <div className="bg-green-100 text-green-600 px-4 py-2 rounded mb-4 text-sm">{success}</div>}
+        {/* Signup */}
+        <div className="w-1/2 h-full flex items-center justify-center p-10">
+          {!isLogin && (
+            <div className="w-full">
+              <h2 className="text-2xl font-bold text-gray-600 mb-4">ساخت حساب کاربری </h2>
+              {error && <div className="bg-red-100 text-red-600 px-4 py-2 rounded mb-4 text-sm">{error}</div>}
               <form onSubmit={handleSignupSubmit} className="space-y-4">
-                <input name="name" type="text" placeholder="نام و نام خانوادگی" value={formData.name} onChange={handleSignupChange}
-                  className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <input name="email" type="email" placeholder="ایمیل" value={formData.email} onChange={handleSignupChange}
-                  className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <input name="password" type="password" placeholder="رمز عبور" value={formData.password} onChange={handleSignupChange}
-                  className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
-                  ثبت نام
+                <input name="name"  placeholder="نام و نام خانوادگی" value={signupData.name} onChange={handleSignupChange} required className="w-full border rounded px-3 py-2"/>
+                <input     name="email"  placeholder="ایمیل" value={signupData.email} onChange={handleSignupChange} required className="w-full border rounded px-3 py-2"/>
+                <input     name="password"  type="password" placeholder="رمز عبور" value={signupData.password} onChange={handleSignupChange} required className="w-full border rounded px-3 py-2"/>
+                <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-full">
+                  {loading ? "در حال ثبت نام..." : "ثبت نام "}
                 </button>
               </form>
-           
             </div>
           )}
         </div>
 
+        {/* Login */}
+        <div className="w-1/2 h-full flex items-center justify-center p-10">
+          {isLogin && (
+            <div className="w-full">
+              <h2 className="text-2xl font-bold text-gray-600 mb-4 p-4">ورود به حساب کاربری</h2>
+              {error && <div className="bg-red-100 text-red-600 px-4 py-2 rounded mb-4 text-sm">{error}</div>}
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <input    name="email"  placeholder="ایمیل" value={loginData.email} onChange={handleLoginChange} required className="w-full border rounded px-3 py-2"/>
+                <input     name="password"  type="password" placeholder="رمز عبور" value={loginData.password} onChange={handleLoginChange} required className="w-full border rounded px-3 py-2"/>
+                <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-full">
+                  {loading ? "در حال ورود..." : "ورود "}
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
 
-<div className="flex-1 flex flex-col items-center justify-center text-black">
-  <h2 className="text-2xl font-bold mb-6">MAMAD PANEL</h2>
-  {activeForm === 'login' ? (
-    <button
-      onClick={() => router.push('/signup')} 
-      className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg shadow hover:bg-blue-700 transition"
-    >
-      حساب کاربری ندارید؟ ثبت نام کنید
-    </button>
-  ) : (
-    <button
-      onClick={() => router.push('/login')} 
-      className="px-6 py-3 bg-white text-blue-600 font-medium rounded-lg shadow hover:bg-gray-100 transition"
-    >
-      وارد شوید
-    </button>
-  )}
-</div>
+        {/* پنل سبز متحرک */}
+     <motion.div
+  initial={false}
+  animate={{ x: isLogin ? "100%" : "0%" }}
+  transition={{ duration: 0.8, ease: "easeInOut" }} // سرعت متوسط و smooth
+  className="absolute top-0 left-0 w-1/2 h-full bg-blue-600 text-white flex flex-col items-center justify-center p-10 pointer-events-none"
+>
+  <h2 className="text-2xl font-bold mb-4">{isLogin ? "Welcome Back!" : "Hello, Friend!"}</h2>
+  <p className="text-center mb-6 text-sm opacity-90">{isLogin ? "Login with your info" : "Enter your details to start"}</p>
+  <button
+    onClick={() => setIsLogin(!isLogin)}
+    className="px-6 py-2 border border-white rounded-full hover:bg-white hover:text-blue-500 pointer-events-auto"
+  >
+    {isLogin ? "SIGN UP" : "SIGN IN"}
+  </button>
+</motion.div>
+
 
       </div>
     </div>
