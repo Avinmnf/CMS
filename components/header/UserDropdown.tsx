@@ -28,13 +28,14 @@ export default function UserDropdown() {
         onClick={() => setDropdownOpen(!dropdownOpen)}
         className="inline-flex justify-center items-center group"
       >
-        <Image
-          className="w-8 h-8 rounded-full"
-          src="/images/user-avatar.png"
-          alt="User"
-          width={300}
-          height={320}
-        />
+   <Image
+  className="w-8 h-8 rounded-full"
+  src={ "/uploads"} // مسیر درست فایل پیش‌فرض
+  alt={""}
+  width={40}
+  height={40}
+/>
+
         <div className="flex items-center truncate">
           <span className="truncate ml-2 text-sm font-medium group-hover:text-slate-800">
             {user?.name || 'مدیر'}

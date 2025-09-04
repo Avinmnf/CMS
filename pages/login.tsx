@@ -129,7 +129,7 @@ export default function AuthPage() {
     onClick={() => setIsLogin(!isLogin)}
     className="px-6 py-2 border border-white rounded-full hover:bg-white hover:text-blue-500 pointer-events-auto"
   >
-    {isLogin ? "SIGN UP" : "SIGN IN"}
+    {isLogin ? "ثبت نام " : " ورود"}
   </button>
 </motion.div>
 
