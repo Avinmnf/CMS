@@ -222,6 +222,16 @@
   margin-bottom: 0.25em;
 }
 
+.prose a {
+  color: #2563eb;            /* آبی */
+  text-decoration: underline; /* خط زیر */
+  cursor: pointer;
+}
+
+.prose a:hover {
+  color: #1d4ed8;            /* آبی تیره‌تر روی هاور */
+}
+
 
 
 /*
