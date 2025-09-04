@@ -1,39 +1,7 @@
-import { useEffect, useState } from 'react';
+// pages/admin/orders.tsx
+import { useState } from 'react';
 import AdminLayout from '@/layout/AdminLayout';
-
-type OrderItem = {
-  id: string;
-  quantity: number;
-  originalPrice: number;
-  finalPrice: number;
-  appliedDiscount?: { id: string; percentage: number } | null;
-  appliedCoupon?: { id: string; code: string; discountPercentage: number } | null;
-  variant: {
-    product: { title: string };
-    attributeValues: { value: string; attribute: { name: string } }[];
-  };
-};
-
-type Order = {
-  id: string;
-  customerName: string;
-  customerPhone: string;
-  address: string;
-  subtotal: number;
-  discountTotal: number;
-  totalPrice: number;
-  status: string;
-  createdAt: string;
-  coupon?: { id: string; code: string; discountPercentage: number } | null;
-  items: OrderItem[];
-};
-
-type GroupedOrders = {
-  customerName: string;
-  customerPhone: string;
-  orders: Order[];
-  allItems: OrderItem[];
-};
+import { useOrders, GroupedOrders, Order } from './api/orders/useOrders';
 
 const statusOptions = ['pending', 'processing', 'completed', 'cancelled'];
 const statusLabels: Record<string, string> = {
@@ -45,83 +13,8 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function AdminOrdersPage() {
-  const [statusGroups, setStatusGroups] = useState<Record<string, GroupedOrders[]>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
-
-  async function fetchOrders() {
-    setLoading(true);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_SERVER_URL}/getorders`); // updated route
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'خطا در دریافت سفارشات');
-
-      const orders: Order[] = json.orders;
-
-      const statusMap: Record<string, Map<string, GroupedOrders>> = {
-        pending: new Map(),
-        processing: new Map(),
-        completed: new Map(),
-        cancelled: new Map(),
-      };
-
-      orders.forEach((order) => {
-        const key = order.customerName + '|' + order.customerPhone;
-        const status = order.status;
-        if (!statusMap[status]) return;
-
-        if (!statusMap[status].has(key)) {
-          statusMap[status].set(key, {
-            customerName: order.customerName,
-            customerPhone: order.customerPhone,
-            orders: [],
-            allItems: [],
-          });
-        }
-
-        const group = statusMap[status].get(key)!;
-        group.orders.push(order);
-        group.allItems.push(...order.items);
-      });
-
-      const newStatusGroups: Record<string, GroupedOrders[]> = {};
-      Object.entries(statusMap).forEach(([status, map]) => {
-        newStatusGroups[status] = Array.from(map.values());
-      });
-
-      setStatusGroups(newStatusGroups);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message);
-      setStatusGroups({});
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleStatusChange(orderId: string, newStatus: string) {
-    setUpdatingOrderId(orderId);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_SERVER_URL}/updateorders`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: orderId, status: newStatus }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'خطا در بروزرسانی سفارش');
-      fetchOrders();
-    } catch (err: any) {
-      alert('خطا در بروزرسانی وضعیت سفارش: ' + err.message);
-    } finally {
-      setUpdatingOrderId(null);
-    }
-  }
-
-  useEffect(() => {
-    fetchOrders();
-  }, []);
+  const [selectedStatus, setSelectedStatus] = useState('all');
+  const { statusGroups, loading, error, updatingOrderId, updateOrderStatus } = useOrders();
 
   const filteredStatuses = selectedStatus === 'all' ? statusOptions : [selectedStatus];
 
@@ -153,7 +46,7 @@ export default function AdminOrdersPage() {
           <p className="text-red-600">{error}</p>
         ) : (
           filteredStatuses.map((status) => {
-            const groups = statusGroups[status] || [];
+            const groups: GroupedOrders[] = statusGroups[status] || [];
             if (groups.length === 0) return null;
 
             return (
@@ -169,11 +62,12 @@ export default function AdminOrdersPage() {
                       {group.customerName} - {group.customerPhone}
                     </h3>
 
-                    {group.orders.map((order) => (
+                    {group.orders.map((order: Order) => (
                       <div
                         key={order.id}
                         className="mb-4 p-3 border rounded bg-gray-50"
                       >
+                        {/* Order Header */}
                         <div className="flex justify-between items-center mb-2">
                           <div>
                             <strong>شناسه سفارش:</strong> {order.id}
@@ -185,7 +79,7 @@ export default function AdminOrdersPage() {
                             <select
                               id={`status-${order.id}`}
                               value={order.status}
-                              onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                              onChange={(e) => updateOrderStatus(order.id, e.target.value)}
                               disabled={updatingOrderId === order.id}
                               className="border rounded px-2 py-1"
                             >
@@ -198,16 +92,19 @@ export default function AdminOrdersPage() {
                           </div>
                         </div>
 
+                        {/* Address */}
                         <div className="mb-2">
                           <strong>آدرس:</strong> {order.address}
                         </div>
 
+                        {/* Coupon */}
                         {order.coupon && (
                           <div className="mb-2 text-green-700">
                             <strong>کوپن اعمال شده:</strong> {order.coupon.code} ({order.coupon.discountPercentage}%)
                           </div>
                         )}
 
+                        {/* Items Table */}
                         <table className="w-full border-collapse border border-gray-300 mb-2">
                           <thead>
                             <tr className="bg-gray-100">
@@ -243,6 +140,7 @@ export default function AdminOrdersPage() {
                           </tbody>
                         </table>
 
+                        {/* Totals */}
                         <div className="text-right font-semibold mt-2">
                           <div>مجموع: {order.subtotal.toLocaleString()}</div>
                           <div>تخفیف‌ها: {order.discountTotal.toLocaleString()}</div>
