@@ -1,126 +1,86 @@
-// hooks/useOrders.ts
-import { useState, useEffect } from 'react';
+import type { NextApiRequest, NextApiResponse } from "next";
 
-export type OrderItem = {
-  id: string;
-  quantity: number;
-  originalPrice: number;
-  finalPrice: number;
-  appliedDiscount?: { id: string; percentage: number } | null;
-  appliedCoupon?: { id: string; code: string; discountPercentage: number } | null;
-  variant: {
-    product: { title: string };
-    attributeValues: { value: string; attribute: { name: string } }[];
-  };
-};
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 
-export type Order = {
-  id: string;
-  customerName: string;
-  customerPhone: string;
-  address: string;
-  subtotal: number;
-  discountTotal: number;
-  totalPrice: number;
-  status: string;
-  createdAt: string;
-  coupon?: { id: string; code: string; discountPercentage: number } | null;
-  items: OrderItem[];
-};
-
-export type GroupedOrders = {
-  customerName: string;
-  customerPhone: string;
-  orders: Order[];
-  allItems: OrderItem[];
-};
-
-export function useOrders() {
-  const [statusGroups, setStatusGroups] = useState<Record<string, GroupedOrders[]>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
-
-  async function fetchOrders() {
-    setLoading(true);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_SERVER_URL}/getorders`); // updated route
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'خطا در دریافت سفارشات');
-
-      const orders: Order[] = json.orders;
-
-      const statusOptions = ['pending', 'processing', 'completed', 'cancelled'];
-      const statusMap: Record<string, Map<string, GroupedOrders>> = {
-        pending: new Map(),
-        processing: new Map(),
-        completed: new Map(),
-        cancelled: new Map(),
-      };
-
-      orders.forEach((order) => {
-        const key = order.customerName + '|' + order.customerPhone;
-        const status = order.status;
-        if (!statusMap[status]) return;
-
-        if (!statusMap[status].has(key)) {
-          statusMap[status].set(key, {
-            customerName: order.customerName,
-            customerPhone: order.customerPhone,
-            orders: [],
-            allItems: [],
-          });
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  try {
+    // ===== GET: List all orders =====
+    if (req.method === "GET") {
+      const gqlQuery = `
+        query {
+          orders {
+            id
+            customerName
+            customerPhone
+            address
+            status
+            subtotal
+            discountTotal
+            totalPrice
+            createdAt
+          }
         }
+      `;
 
-        const group = statusMap[status].get(key)!;
-        group.orders.push(order);
-        group.allItems.push(...order.items);
+      const response = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-apollo-operation-name": "GetOrders", // fixes CSRF block
+        },
+        body: JSON.stringify({ query: gqlQuery }),
       });
 
-      const newStatusGroups: Record<string, GroupedOrders[]> = {};
-      Object.entries(statusMap).forEach(([status, map]) => {
-        newStatusGroups[status] = Array.from(map.values());
-      });
+      const data = await response.json();
 
-      setStatusGroups(newStatusGroups);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message);
-      setStatusGroups({});
-    } finally {
-      setLoading(false);
+      if (data.errors) return res.status(400).json({ error: data.errors });
+
+      return res.status(200).json(data.data.orders);
     }
-  }
 
-  async function updateOrderStatus(orderId: string, newStatus: string) {
-    setUpdatingOrderId(orderId);
-    try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: orderId, status: newStatus }),
+    // ===== POST / PUT: Create or update order =====
+    if (["POST", "PUT"].includes(req.method || "")) {
+      const { id, customerName, customerPhone, address, status, items, couponId } = req.body;
+
+      if (!customerName || !customerPhone || !address || !items?.length) {
+        return res.status(400).json({ error: "Missing required order fields" });
+      }
+
+      const orderMutation = id
+        ? `
+          mutation UpdateOrder($id: ID!, $data: OrderUpdateInput!) {
+            updateOrder(where: { id: $id }, data: $data) { id status }
+          }
+        `
+        : `
+          mutation CreateOrder($data: OrderCreateInput!) {
+            createOrder(data: $data) { id status }
+          }
+        `;
+
+      const variables = id
+        ? { id, data: { customerName, customerPhone, address, status, items, couponId } }
+        : { data: { customerName, customerPhone, address, status, items, couponId } };
+
+      const response = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-apollo-operation-name": id ? "UpdateOrder" : "CreateOrder",
+        },
+        body: JSON.stringify({ query: orderMutation, variables }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'خطا در بروزرسانی سفارش');
 
-      await fetchOrders(); // refresh after update
-    } catch (err: any) {
-      alert('خطا در بروزرسانی وضعیت سفارش: ' + err.message);
-    } finally {
-      setUpdatingOrderId(null);
+      const result = await response.json();
+
+      if (result.errors) return res.status(400).json({ error: result.errors });
+
+      return res.status(200).json({ success: true, order: id ? result.data.updateOrder : result.data.createOrder });
     }
+
+    return res.status(405).json({ error: "Method not allowed" });
+  } catch (err) {
+    console.error("Orders API Error:", err);
+    return res.status(500).json({ error: "Server error", details: err });
   }
-
-  useEffect(() => {
-    fetchOrders();
-  }, []);
-
-  return {
-    statusGroups,
-    loading,
-    error,
-    updatingOrderId,
-    fetchOrders,
-    updateOrderStatus,
-  };
 }
