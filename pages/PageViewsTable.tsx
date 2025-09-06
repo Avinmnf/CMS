@@ -25,9 +25,9 @@ export default function PageViewsList() {
     setLoading(true);
     setError(null);
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_SERVER_URL || "http://localhost:3003";
-const res = await fetch(`${API_BASE}/get-pages-views`);
-      if (!res.ok) throw new Error(`Failed to fetch page views (${res.status})`);
+      const res = await fetch(`api/views/get-pages-views`);
+      if (!res.ok)
+        throw new Error(`Failed to fetch page views (${res.status})`);
       const data: PageView[] = await res.json();
 
       // group by URL
@@ -62,10 +62,17 @@ const res = await fetch(`${API_BASE}/get-pages-views`);
     fetchPageViews();
   }, []);
 
-  if (loading) return <p className="text-center py-6 text-gray-500 animate-pulse">Loading...</p>;
+  if (loading)
+    return (
+      <p className="text-center py-6 text-gray-500 animate-pulse">Loading...</p>
+    );
   if (error) return <p className="text-center py-6 text-red-600">{error}</p>;
   if (pageViews.length === 0)
-    return <p className="text-center py-6 text-gray-600">No page views recorded yet.</p>;
+    return (
+      <p className="text-center py-6 text-gray-600">
+        No page views recorded yet.
+      </p>
+    );
 
   return (
     <div className="overflow-x-auto p-4">

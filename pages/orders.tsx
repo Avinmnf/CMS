@@ -78,24 +78,24 @@ export default function AdminOrdersPage() {
         cancelled: new Map(),
       };
 
-orders.forEach((order) => {
-  const key = order.customerName + '|' + order.customerPhone;
-  const status = order.status;
-  if (!statusMap[status]) return;
+      orders.forEach((order) => {
+        const key = order.customerName + "|" + order.customerPhone;
+        const status = order.status;
+        if (!statusMap[status]) return;
 
-  if (!statusMap[status].has(key)) {
-    statusMap[status].set(key, {
-      customerName: order.customerName,
-      customerPhone: order.customerPhone,
-      orders: [],
-      allItems: [],
-    });
-  }
-  const group = statusMap[status].get(key)!;
-  group.orders.push(order);
-  // default items to empty array
-  group.allItems.push(...(order.items || []));
-});
+        if (!statusMap[status].has(key)) {
+          statusMap[status].set(key, {
+            customerName: order.customerName,
+            customerPhone: order.customerPhone,
+            orders: [],
+            allItems: [],
+          });
+        }
+        const group = statusMap[status].get(key)!;
+        group.orders.push(order);
+        // default items to empty array
+        group.allItems.push(...(order.items || []));
+      });
 
       const newStatusGroups: Record<string, GroupedOrders[]> = {};
       Object.entries(statusMap).forEach(([status, map]) => {
@@ -115,14 +115,11 @@ orders.forEach((order) => {
   async function handleStatusChange(orderId: string, newStatus: string) {
     setUpdatingOrderId(orderId);
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_SERVER_URL}/updateorders`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: orderId, status: newStatus }),
-        }
-      );
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: orderId, status: newStatus }),
+      });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "خطا در بروزرسانی سفارش");
       fetchOrders();

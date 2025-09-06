@@ -4,7 +4,6 @@ const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:300
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
-    // ===== GET: List all orders =====
     if (req.method === "GET") {
       const gqlQuery = `
         query {
@@ -26,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-apollo-operation-name": "GetOrders", // fixes CSRF block
+          "x-apollo-operation-name": "GetOrders", 
         },
         body: JSON.stringify({ query: gqlQuery }),
       });
@@ -38,7 +37,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json(data.data.orders);
     }
 
-    // ===== POST / PUT: Create or update order =====
     if (["POST", "PUT"].includes(req.method || "")) {
       const { id, customerName, customerPhone, address, status, items, couponId } = req.body;
 
