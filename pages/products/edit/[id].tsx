@@ -382,7 +382,7 @@ export default function EditProductPage() {
 
           {/* توضیحات اصلی */}
           <Label>توضیحات اصلی</Label>
-          <TiptapEditor content={content} onChange={setContent} />
+          <TiptapEditor value={content} onChange={setContent} />
 
           {/* دکمه ذخیره */}
           <button type="submit" disabled={loading} className="px-4 py-2 bg-green-500 text-white rounded">
@@ -408,13 +408,18 @@ export default function EditProductPage() {
       </form>
 
       {isModalOpen && (
-        <ImageSelector
-          folder={selectedFolder}
-          folders={folders}
-          selected={selectedImages}
-          onConfirm={handleConfirm}
-          onClose={() => setIsModalOpen(false)}
-        />
+    <ImageSelector
+      folders={folders}
+      selectedFolder={selectedFolder}
+      setSelectedFolder={setSelectedFolder}
+      selectedImages={selectedImages}
+      setSelectedImages={setSelectedImages}
+      setIsModalOpen={setIsModalOpen}
+      multiple={true}
+      onConfirm={handleConfirm}
+    />
+
+
       )}
     </AdminLayout>
   );
