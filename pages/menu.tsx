@@ -66,12 +66,14 @@ export default function MenuManager() {
       let updatedMenus: MenuItem[] = [];
 
       if (newParentId) {
+        // 📌 فقط روی زیرمنوهای همان والد تغییر اعمال شود
         updatedMenus = menus.map((m) =>
           m.parent?.id === newParentId && m.priority >= newPriority
             ? { ...m, priority: m.priority + 1 }
             : m
         );
       } else {
+        // 📌 فقط روی منوهای اصلی تغییر اعمال شود
         updatedMenus = menus.map((m) =>
           !m.parent && m.priority >= newPriority
             ? { ...m, priority: m.priority + 1 }
@@ -111,6 +113,7 @@ export default function MenuManager() {
       setSaving(false);
     }
   };
+
 
   const handleDeleteClick = (id: string) => {
     setDeleteId(id);
@@ -160,34 +163,27 @@ export default function MenuManager() {
     setStatus("");
 
     try {
-      const oldParentId = editMenu.parent?.id || null;
-      const oldPriority = editMenu.priority;
+      let updatedMenus: MenuItem[] = [];
 
-      let updatedMenus = menus.map((m) => {
-        if (m.id === editMenu.id) return m;
-
-        const mParentId = m.parent?.id || null;
-
-        if (mParentId === editParentId) {
-          if (oldParentId === editParentId) {
-            if (oldPriority < editPriority) {
-              if (m.priority > oldPriority && m.priority <= editPriority) {
-                return { ...m, priority: m.priority - 1 };
-              }
-            } else if (oldPriority > editPriority) {
-              if (m.priority >= editPriority && m.priority < oldPriority) {
-                return { ...m, priority: m.priority + 1 };
-              }
-            }
-          } else {
-            if (m.priority >= editPriority) {
-              return { ...m, priority: m.priority + 1 };
-            }
+      if (editParentId) {
+        // 📌 بروزرسانی فقط در محدوده زیرمنوهای همان والد
+        updatedMenus = menus.map((m) => {
+          if (m.id === editMenu.id) return m;
+          if (m.parent?.id === editParentId && m.priority >= editPriority) {
+            return { ...m, priority: m.priority + 1 };
           }
-        }
-
-        return m;
-      });
+          return m;
+        });
+      } else {
+        // 📌 بروزرسانی فقط در منوهای اصلی
+        updatedMenus = menus.map((m) => {
+          if (m.id === editMenu.id) return m;
+          if (!m.parent && m.priority >= editPriority) {
+            return { ...m, priority: m.priority + 1 };
+          }
+          return m;
+        });
+      }
 
       setMenus(updatedMenus);
 
@@ -209,11 +205,7 @@ export default function MenuManager() {
       setMenus((prev) =>
         prev
           .map((m) => (m.id === editMenu.id ? data.updateMenu : m))
-          .sort((a, b) =>
-            (a.parent?.id || null) === (b.parent?.id || null)
-              ? a.priority - b.priority
-              : 0
-          )
+          .sort((a, b) => a.priority - b.priority)
       );
       setEditMenu(null);
       setStatus("✅ ویرایش منو با موفقیت انجام شد.");
@@ -275,35 +267,17 @@ export default function MenuManager() {
               </div>
               <div>
                 <Label className="font-shabnam text-xl">اولویت</Label>
-                <Input
-                  type="number"
-                  value={newPriority}
-                  onChange={(e) => setNewPriority(parseInt(e.target.value) || 1)}
-                  disabled={saving}
-                />
+                <Input type="number" value={newPriority} onChange={(e) => setNewPriority(parseInt(e.target.value) || 1)} disabled={saving} />
               </div>
               <div>
                 <Label className="font-shabnam text-xl">انتخاب فهرست</Label>
-                <select
-                  className="w-full border rounded px-3 py-2"
-                  value={newParentId || ""}
-                  onChange={(e) => setNewParentId(e.target.value || null)}
-                  disabled={saving}
-                >
+                <select className="w-full border rounded px-3 py-2" value={newParentId || ""} onChange={(e) => setNewParentId(e.target.value || null)} disabled={saving}>
                   <option value="">فهرست اصلی</option>
-                  {mainMenus.map((menu) => (
-                    <option key={menu.id} value={menu.id}>
-                      {menu.title}
-                    </option>
-                  ))}
+                  {mainMenus.map((menu) => (<option key={menu.id} value={menu.id}>{menu.title}</option>))}
                 </select>
               </div>
               <div>
-                <button
-                  onClick={handleAddMenu}
-                  disabled={saving}
-                  className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
-                >
+                <button onClick={handleAddMenu} disabled={saving} className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50">
                   {saving ? "در حال ذخیره..." : "ذخیره منو"}
                 </button>
               </div>
@@ -322,27 +296,16 @@ export default function MenuManager() {
                     {mainMenus.map((menu, index) => (
                       <Draggable key={menu.id} draggableId={menu.id} index={index}>
                         {(provided) => (
-                          <li
-                            ref={provided.innerRef}
-                            {...provided.draggableProps}
-                            {...provided.dragHandleProps}
-                            className="border p-2 rounded bg-white shadow flex flex-col"
-                          >
+                          <li ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="border p-2 rounded bg-white shadow flex flex-col">
                             <div className="flex justify-between items-center">
                               <div className="flex items-center gap-2">
                                 <span className="cursor-grab">☰</span>
                                 <strong>{menu.title}</strong>
-                                <span className="ml-2 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600">
-                                  اولویت: {menu.priority}
-                                </span>
+                                <span className="ml-2 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600">اولویت: {menu.priority}</span>
                               </div>
                               <div className="flex gap-2">
-                                <button onClick={() => handleEditClick(menu)} className="text-blue-600 hover:text-blue-800 text-sm">
-                                  ویرایش
-                                </button>
-                                <button onClick={() => handleDeleteClick(menu.id)} className="text-red-600 hover:text-red-800 text-sm">
-                                  حذف
-                                </button>
+                                <button onClick={() => handleEditClick(menu)} className="text-blue-600 hover:text-blue-800 text-sm">ویرایش</button>
+                                <button onClick={() => handleDeleteClick(menu.id)} className="text-red-600 hover:text-red-800 text-sm">حذف</button>
                               </div>
                             </div>
                             {subMenus(menu.id).length > 0 && (
@@ -351,17 +314,11 @@ export default function MenuManager() {
                                   <li key={sub.id} className="flex justify-between items-center text-sm bg-gray-100 p-1 rounded">
                                     <div>
                                       <strong>{sub.title}</strong>
-                                      <span className="ml-2 px-1 py-0.5 text-xs rounded bg-gray-200 text-gray-700">
-                                        اولویت: {sub.priority}
-                                      </span>
+                                      <span className="ml-2 px-1 py-0.5 text-xs rounded bg-gray-200 text-gray-700">اولویت: {sub.priority}</span>
                                     </div>
                                     <div className="flex gap-2">
-                                      <button onClick={() => handleEditClick(sub)} className="text-blue-600 hover:text-blue-800 text-xs">
-                                        ویرایش
-                                      </button>
-                                      <button onClick={() => handleDeleteClick(sub.id)} className="text-red-600 hover:text-red-800 text-xs">
-                                        حذف
-                                      </button>
+                                      <button onClick={() => handleEditClick(sub)} className="text-blue-600 hover:text-blue-800 text-xs">ویرایش</button>
+                                      <button onClick={() => handleDeleteClick(sub.id)} className="text-red-600 hover:text-red-800 text-xs">حذف</button>
                                     </div>
                                   </li>
                                 ))}
@@ -382,10 +339,7 @@ export default function MenuManager() {
 
       {/* فرم ویرایش */}
       {editMenu && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-          onClick={() => setEditMenu(null)}
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" onClick={() => setEditMenu(null)}>
           <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 relative" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setEditMenu(null)} className="absolute top-2 left-2 text-gray-600 hover:text-red-600 text-xl">×</button>
             <h3 className="text-lg font-bold mb-4">ویرایش منو: {editMenu.title}</h3>
@@ -400,39 +354,23 @@ export default function MenuManager() {
               </div>
               <div>
                 <Label className="font-shabnam">اولویت</Label>
-                <Input
-                  type="number"
-                  value={editPriority}
-                  onChange={(e) => setEditPriority(parseInt(e.target.value) || 1)}
-                />
+                <Input type="number" value={editPriority} onChange={(e) => setEditPriority(parseInt(e.target.value) || 1)} />
               </div>
               <div>
                 <Label className="font-shabnam">والد</Label>
-                <select
-                  className="w-full border rounded px-3 py-2"
-                  value={editParentId || ""}
-                  onChange={(e) => setEditParentId(e.target.value || null)}
-                >
+                <select className="w-full border rounded px-3 py-2" value={editParentId || ""} onChange={(e) => setEditParentId(e.target.value || null)}>
                   <option value="">فهرست اصلی</option>
-                  {mainMenus
-                    .filter((m) => m.id !== editMenu.id)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.title}
-                      </option>
-                    ))}
+                  {mainMenus.map((m) => m.id !== editMenu.id && <option key={m.id} value={m.id}>{m.title}</option>)}
                 </select>
               </div>
-              <button onClick={handleSaveEdit} className="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700">
-                ذخیره تغییرات
-              </button>
+              <button onClick={handleSaveEdit} className="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700">ذخیره تغییرات</button>
             </div>
           </div>
         </div>
       )}
 
       {/* ConfirmModal */}
-      <ConfirmModal
+   <ConfirmModal
         isOpen={isModalOpen}
         message="آیا از حذف این منو مطمئن هستید؟"
         onConfirm={deleteMenu}
@@ -441,6 +379,9 @@ export default function MenuManager() {
           setDeleteId(null);
         }}
       />
+
+
+
     </AdminLayout>
   );
 }
