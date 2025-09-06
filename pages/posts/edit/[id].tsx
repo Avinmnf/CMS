@@ -227,6 +227,8 @@ export default function EditPost() {
         setStatus("✅ پست بروزرسانی شد!");
         setPostStatus(statusValue);
         if (statusValue === "published") setAllowScheduling(false);
+        setTimeout(() => router.push("/posts"), 1500);
+
       }
       setShowMessage(true);
     } catch (error) {
