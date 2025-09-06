@@ -40,25 +40,31 @@ export default function UsersTable() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
 
-  const fetchUsers = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/users");
-      const data: User[] = await res.json();
-      setUsers(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const updateUserInList = (updatedUser: User) => {
-  setUsers(prev =>
-    prev.map(u => (u.id === updatedUser.id ? updatedUser : u))
-  );
+ const fetchUsers = async () => {
+  setLoading(true);
+  try {
+    const res = await fetch("/api/users");
+    const data: User[] = await res.json();
+    // مرتب‌سازی از جدیدترین به قدیمی‌ترین
+    const sorted = data.sort(
+      (a, b) => new Date(b.createdAt || "").getTime() - new Date(a.createdAt || "").getTime()
+    );
+    setUsers(sorted);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setLoading(false);
+  }
 };
-
+const updateUserInList = (updatedUser: User) => {
+  setUsers(prev => {
+    const updated = prev.map(u => (u.id === updatedUser.id ? updatedUser : u));
+    // بعد از آپدیت هم مرتب نگه می‌داریم
+    return updated.sort(
+      (a, b) => new Date(b.createdAt || "").getTime() - new Date(a.createdAt || "").getTime()
+    );
+  });
+};
 
   useEffect(() => {
     fetchUsers();
