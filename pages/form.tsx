@@ -90,17 +90,16 @@ export default function DynamicForm() {
     <AdminLayout>
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* عنوان فرم */}
-<div className="mb-6 pb-4">
-  <label className="block mb-2 font-semibold text-gray-700">عنوان فرم</label>
-  <input
-    type="text"
-    value={title}
-    onChange={e => setTitle(e.target.value)}
-    placeholder="مثلاً فرم ثبت نام"
-    className={`${fieldClasses}`}
-  />
-</div>
-
+        <div>
+          <label className="block mb-2 font-semibold text-gray-700">عنوان فرم</label>
+          <input
+            type="text"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="مثلاً فرم ثبت نام"
+            className={`${fieldClasses} w-full`}
+          />
+        </div>
 
         {/* فیلدهای فرم */}
         {fields.map((field) => (
