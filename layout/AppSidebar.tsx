@@ -423,7 +423,7 @@ const AppSidebar: React.FC = () => {
   
  children: [
       { href: "/form", label: " ساخت فرم " },
-        { href: "/forms", label: "لیست فرم ها" },
+        { href: "/getforms", label: "لیست فرم ها" },
       ],
     },
 
