@@ -1,13 +1,18 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
+const GRAPHQL_URL =
+  process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     if (req.method === "GET") {
       const gqlQuery = `
         query {
           orders {
+            user { id }
             id
             customerName
             customerPhone
@@ -25,7 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-apollo-operation-name": "GetOrders", 
+          "x-apollo-operation-name": "GetOrders",
         },
         body: JSON.stringify({ query: gqlQuery }),
       });
@@ -33,12 +38,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const data = await response.json();
 
       if (data.errors) return res.status(400).json({ error: data.errors });
+      const orders = data.data.orders.map((o: any) => ({
+        ...o,
+        userId: o.user?.id,
+      }));
 
       return res.status(200).json(data.data.orders);
     }
 
     if (["POST", "PUT"].includes(req.method || "")) {
-      const { id, customerName, customerPhone, address, status, items, couponId } = req.body;
+      const {
+        id,
+        customerName,
+        customerPhone,
+        address,
+        status,
+        items,
+        couponId,
+      } = req.body;
 
       if (!customerName || !customerPhone || !address || !items?.length) {
         return res.status(400).json({ error: "Missing required order fields" });
@@ -57,8 +74,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         `;
 
       const variables = id
-        ? { id, data: { customerName, customerPhone, address, status, items, couponId } }
-        : { data: { customerName, customerPhone, address, status, items, couponId } };
+        ? {
+            id,
+            data: {
+              customerName,
+              customerPhone,
+              address,
+              status,
+              items,
+              couponId,
+            },
+          }
+        : {
+            data: {
+              customerName,
+              customerPhone,
+              address,
+              status,
+              items,
+              couponId,
+            },
+          };
 
       const response = await fetch(GRAPHQL_URL, {
         method: "POST",
@@ -73,7 +109,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (result.errors) return res.status(400).json({ error: result.errors });
 
-      return res.status(200).json({ success: true, order: id ? result.data.updateOrder : result.data.createOrder });
+      return res.status(200).json({
+        success: true,
+        order: id ? result.data.updateOrder : result.data.createOrder,
+      });
     }
 
     return res.status(405).json({ error: "Method not allowed" });

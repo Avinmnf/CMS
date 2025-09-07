@@ -1,42 +1,59 @@
 "use client";
-import React, { useState } from "react";
-const ChartTab: React.FC = () => {
-  const [selected, setSelected] = useState<
-    "optionOne" | "optionTwo" | "optionThree"
-  >("optionOne");
 
-  const getButtonClass = (option: "optionOne" | "optionTwo" | "optionThree") =>
+import React, { useMemo } from "react";
+
+export type Order = {
+  id: string;
+  userId: string;
+  createdAt: string;
+  totalPrice?: number;
+};
+
+type ChartTabProps = {
+  orders: Order[];
+  selected: "month" | "quarter" | "year";
+  onChange: (value: "month" | "quarter" | "year") => void;
+};
+
+const ChartTab: React.FC<ChartTabProps> = ({ orders, selected, onChange }) => {
+  const countOrdersInPeriod = (period: "month" | "quarter" | "year") => {
+    const now = new Date();
+    return orders.filter((order) => {
+      const created = new Date(order.createdAt);
+      if (period === "month") {
+        return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
+      }
+      if (period === "quarter") {
+        const currentQuarter = Math.floor(now.getMonth() / 3);
+        const orderQuarter = Math.floor(created.getMonth() / 3);
+        return orderQuarter === currentQuarter && created.getFullYear() === now.getFullYear();
+      }
+      if (period === "year") {
+        return created.getFullYear() === now.getFullYear();
+      }
+      return false;
+    }).length;
+  };
+
+  const monthCount = useMemo(() => countOrdersInPeriod("month"), [orders]);
+  const quarterCount = useMemo(() => countOrdersInPeriod("quarter"), [orders]);
+  const yearCount = useMemo(() => countOrdersInPeriod("year"), [orders]);
+
+  const getButtonClass = (option: "month" | "quarter" | "year") =>
     selected === option
       ? "shadow-theme-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800"
       : "text-gray-500 dark:text-gray-400";
 
   return (
     <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900">
-      <button
-        onClick={() => setSelected("optionOne")}
-        className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900   dark:hover:text-white ${getButtonClass(
-          "optionOne"
-        )}`}
-      >
-        ماهانه
+      <button onClick={() => onChange("month")} className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white ${getButtonClass("month")}`}>
+        ماهانه ({monthCount})
       </button>
-
-      <button
-        onClick={() => setSelected("optionTwo")}
-        className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900   dark:hover:text-white ${getButtonClass(
-          "optionTwo"
-        )}`}
-      >
-        سه ماهه
+      <button onClick={() => onChange("quarter")} className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white ${getButtonClass("quarter")}`}>
+        سه ماهه ({quarterCount})
       </button>
-
-      <button
-        onClick={() => setSelected("optionThree")}
-        className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900   dark:hover:text-white ${getButtonClass(
-          "optionThree"
-        )}`}
-      >
-        سالانه
+      <button onClick={() => onChange("year")} className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white ${getButtonClass("year")}`}>
+        سالانه ({yearCount})
       </button>
     </div>
   );

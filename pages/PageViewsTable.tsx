@@ -20,14 +20,15 @@ export default function PageViewsList() {
   const [pageViews, setPageViews] = useState<PageViewGrouped[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
 
   const fetchPageViews = async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`api/views/get-pages-views`);
-      if (!res.ok)
-        throw new Error(`Failed to fetch page views (${res.status})`);
+      if (!res.ok) throw new Error(`Failed to fetch page views (${res.status})`);
       const data: PageView[] = await res.json();
 
       // group by URL
@@ -35,7 +36,6 @@ export default function PageViewsList() {
       data.forEach((pv) => {
         if (grouped[pv.url]) {
           grouped[pv.url].views += 1;
-          // keep the latest viewedAt
           if (new Date(pv.viewedAt) > new Date(grouped[pv.url].lastViewed)) {
             grouped[pv.url].lastViewed = pv.viewedAt;
           }
@@ -55,6 +55,7 @@ export default function PageViewsList() {
       setError(err.message || "Something went wrong");
     } finally {
       setLoading(false);
+      setCurrentPage(1); // reset to first page on refresh
     }
   };
 
@@ -74,20 +75,25 @@ export default function PageViewsList() {
       </p>
     );
 
+  // Pagination logic
+  const totalPages = Math.ceil(pageViews.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentViews = pageViews.slice(startIndex, startIndex + itemsPerPage);
+
   return (
     <div className="overflow-x-auto p-4">
       <h2 className="text-2xl font-bold mb-4">Page Views</h2>
       <table className="min-w-full bg-white border border-gray-300 rounded-lg">
         <thead>
           <tr className="bg-gray-100">
-            <th className="py-2 px-4 border-b">Title</th>
-            <th className="py-2 px-4 border-b">URL</th>
-            <th className="py-2 px-4 border-b">Views</th>
-            <th className="py-2 px-4 border-b">Last Viewed</th>
+            <th className="py-2 px-4 border-b">عنوان صفحه</th>
+            <th className="py-2 px-4 border-b">آدرس</th>
+            <th className="py-2 px-4 border-b">بازدید</th>
+            <th className="py-2 px-4 border-b">آخرین بازدید</th>
           </tr>
         </thead>
         <tbody>
-          {pageViews.map((pv) => (
+          {currentViews.map((pv) => (
             <tr key={pv.url} className="hover:bg-gray-50">
               <td className="py-2 px-4 border-b">{pv.title || "-"}</td>
               <td className="py-2 px-4 border-b">{pv.url}</td>
@@ -99,12 +105,23 @@ export default function PageViewsList() {
           ))}
         </tbody>
       </table>
-      <button
-        onClick={fetchPageViews}
-        className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
-      >
-        Refresh
-      </button>
+
+      {/* Pagination */}
+      <div className="flex justify-center items-center mt-4 gap-2">
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+          <button
+            key={num}
+            onClick={() => setCurrentPage(num)}
+            className={`px-2 rounded border ${
+              currentPage === num
+                ? "bg-[#D3D9F9] text-gray-700 "
+                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
+            }`}
+          >
+            {num}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

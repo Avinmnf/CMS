@@ -9,11 +9,21 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import RecentOrders from "@/components/ecommerce/RecentOrders";
 import PageViewsTable from "./PageViewsTable";
 import { EcommerceMetrics } from "@/components/ecommerce/EcommerceMetrics";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+
+export type Order = {
+  id: string;
+  userId: string;
+  totalPrice: number;
+  createdAt: string;
+};
 
 export default function DashboardPage() {
   const { user, isLoggedIn, isLoading } = useAuth();
   const router = useRouter();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [chartFilter, setChartFilter] = useState<"month" | "quarter" | "year">("month");
 
   useEffect(() => {
     if (!isLoading && !isLoggedIn) {
@@ -21,7 +31,36 @@ export default function DashboardPage() {
     }
   }, [isLoading, isLoggedIn, router]);
 
-  if (isLoading) {
+  useEffect(() => {
+    async function fetchOrders() {
+      if (!user) return;
+      try {
+        const res = await fetch("/api/orders/useorders");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "خطا در دریافت سفارشات");
+
+        const userOrders: Order[] = data
+          .filter((o: any) => o.userId === user.id)
+          .map((o: any) => ({
+            id: o.id,
+            userId: o.userId,
+            createdAt: o.createdAt,
+            totalPrice: o.totalPrice,
+          }));
+
+        setOrders(userOrders);
+      } catch (err) {
+        console.error(err);
+        setOrders([]);
+      } finally {
+        setOrdersLoading(false);
+      }
+    }
+
+    fetchOrders();
+  }, [user]);
+
+  if (isLoading || ordersLoading) {
     return (
       <div className="flex justify-center items-center min-h-screen text-xl">
         در حال بارگذاری...
@@ -29,9 +68,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (!isLoggedIn || !user) {
-    return null;
-  }
+  if (!isLoggedIn || !user) return null;
 
   return (
     <AdminLayout>
@@ -48,13 +85,18 @@ export default function DashboardPage() {
         <div className="mt-10">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-gray-700">گزارش فروش</h2>
-            <ChartTab />
+            <ChartTab 
+              orders={orders} 
+              selected={chartFilter} 
+              onChange={setChartFilter} 
+            />
           </div>
-          <LineChartOne />
+          <LineChartOne orders={orders} filter={chartFilter} />
           <div className="mt-10">
             <EcommerceMetrics />
           </div>
         </div>
+
         <div className="mt-10">
           <RecentOrders />
         </div>
@@ -65,3 +107,4 @@ export default function DashboardPage() {
     </AdminLayout>
   );
 }
+  
