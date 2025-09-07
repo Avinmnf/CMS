@@ -4,7 +4,9 @@ import React, { useMemo } from "react";
 import { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
 
-const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false });
+const ReactApexChart = dynamic(() => import("react-apexcharts"), {
+  ssr: false,
+});
 
 export type Order = {
   id: string;
@@ -30,18 +32,19 @@ export default function LineChartOne({ orders, filter }: LineChartOneProps) {
       const year = date.getFullYear();
       const currentYear = now.getFullYear();
 
-      if (filter === "month" && year === currentYear && monthIndex === now.getMonth()) {
-        months[monthIndex] += 1;
-        revenue[monthIndex] += order.totalPrice;
-      } else if (filter === "quarter" && year === currentYear) {
+if (filter === "month" && year === currentYear) {
+  months[monthIndex] += 1;
+  revenue[monthIndex] += order.totalPrice || 0;
+}
+ else if (filter === "quarter" && year === currentYear) {
         const currentQuarter = Math.floor(now.getMonth() / 3);
         if (Math.floor(monthIndex / 3) === currentQuarter) {
           months[monthIndex] += 1;
-          revenue[monthIndex] += order.totalPrice;
+          revenue[monthIndex] += order.totalPrice || 0;
         }
       } else if (filter === "year" && year === currentYear) {
         months[monthIndex] += 1;
-        revenue[monthIndex] += order.totalPrice;
+        revenue[monthIndex] += order.totalPrice || 0;
       }
     });
 
@@ -51,16 +54,42 @@ export default function LineChartOne({ orders, filter }: LineChartOneProps) {
   const options: ApexOptions = {
     legend: { show: false },
     colors: ["#465FFF", "#9CB9FF"],
-    chart: { fontFamily: "Outfit, sans-serif", height: 310, type: "line", toolbar: { show: false } },
+    chart: {
+      fontFamily: "Outfit, sans-serif",
+      height: 310,
+      type: "line",
+      toolbar: { show: false },
+    },
     stroke: { curve: "straight", width: 2 },
     fill: { type: "gradient", gradient: { opacityFrom: 0.55, opacityTo: 0 } },
-    markers: { size: 0, strokeColors: "#fff", strokeWidth: 2, hover: { size: 6 } },
-    grid: { xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } } },
+    markers: {
+      size: 0,
+      strokeColors: "#fff",
+      strokeWidth: 2,
+      hover: { size: 6 },
+    },
+    grid: {
+      xaxis: { lines: { show: false } },
+      yaxis: { lines: { show: true } },
+    },
     dataLabels: { enabled: false },
     tooltip: { enabled: true },
     xaxis: {
       type: "category",
-      categories: ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"],
+      categories: [
+        "فروردین",
+        "اردیبهشت",
+        "خرداد",
+        "تیر",
+        "مرداد",
+        "شهریور",
+        "مهر",
+        "آبان",
+        "آذر",
+        "دی",
+        "بهمن",
+        "اسفند",
+      ],
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
@@ -75,7 +104,12 @@ export default function LineChartOne({ orders, filter }: LineChartOneProps) {
   return (
     <div className="max-w-full overflow-x-hideen custom-scrollbar">
       <div id="chartEight" className="min-w-[1000px]">
-        <ReactApexChart options={options} series={series} type="area" height={310} />
+        <ReactApexChart
+          options={options}
+          series={series}
+          type="area"
+          height={310}
+        />
       </div>
     </div>
   );

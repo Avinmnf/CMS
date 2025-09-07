@@ -34,10 +34,14 @@ const ChartTab: React.FC<ChartTabProps> = ({ orders, selected, onChange }) => {
       return false;
     }).length;
   };
+const counts = useMemo(() => ({
+  month: countOrdersInPeriod("month"),
+  quarter: countOrdersInPeriod("quarter"),
+  year: countOrdersInPeriod("year"),
+}), [orders]);
 
-  const monthCount = useMemo(() => countOrdersInPeriod("month"), [orders]);
-  const quarterCount = useMemo(() => countOrdersInPeriod("quarter"), [orders]);
-  const yearCount = useMemo(() => countOrdersInPeriod("year"), [orders]);
+// use counts.month, counts.quarter, counts.year in buttons
+
 
   const getButtonClass = (option: "month" | "quarter" | "year") =>
     selected === option
@@ -47,13 +51,13 @@ const ChartTab: React.FC<ChartTabProps> = ({ orders, selected, onChange }) => {
   return (
     <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900">
       <button onClick={() => onChange("month")} className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white ${getButtonClass("month")}`}>
-        ماهانه ({monthCount})
+        ماهانه ({counts.month})
       </button>
       <button onClick={() => onChange("quarter")} className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white ${getButtonClass("quarter")}`}>
-        سه ماهه ({quarterCount})
+        سه ماهه ({counts.quarter})
       </button>
       <button onClick={() => onChange("year")} className={`px-3 py-2 font-medium w-full rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white ${getButtonClass("year")}`}>
-        سالانه ({yearCount})
+        سالانه ({counts.year})
       </button>
     </div>
   );
