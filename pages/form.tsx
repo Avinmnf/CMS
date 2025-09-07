@@ -7,16 +7,17 @@ type Field = {
   label: string;
   type: 'text' | 'number' | 'email' | '' | 'textarea';
   content?: string;
+  parentId?: string | null;
 };
 
 export default function DynamicForm() {
+  const [title, setTitle] = useState('');
+  // شروع با 3 فیلد خالی
   const [fields, setFields] = useState<Field[]>([
     { id: crypto.randomUUID(), label: '', type: 'text' },
-    { id: crypto.randomUUID(), label: '', type: 'email' },
-    { id: crypto.randomUUID(), label: '', type: 'number' },
-    { id: crypto.randomUUID(), label: '', type: '' },
+    { id: crypto.randomUUID(), label: '', type: 'text' },
+    { id: crypto.randomUUID(), label: '', type: 'text' },
   ]);
-
   const [textareaValue, setTextareaValue] = useState('');
 
   const addField = () => {
@@ -33,21 +34,12 @@ export default function DynamicForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     const validFields: Field[] = fields
-      .map(f => {
-        if (!f.label.trim() && f.type !== 'textarea') return null;
-        return { ...f, type: f.type || '' };
-      })
+      .map(f => (!f.label.trim() && f.type !== 'textarea' ? null : { ...f, type: f.type || '' }))
       .filter((f): f is Field => f !== null);
 
     if (textareaValue.trim() !== '') {
-      validFields.push({
-        id: crypto.randomUUID(),
-        label: '',
-        type: 'textarea',
-        content: textareaValue,
-      });
+      validFields.push({ id: crypto.randomUUID(), label: '', type: 'textarea', content: textareaValue });
     }
 
     if (validFields.length === 0) {
@@ -59,13 +51,17 @@ export default function DynamicForm() {
       const res = await fetch('/api/form', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields: validFields }),
+        body: JSON.stringify({ title: title.trim() || 'فرم بدون عنوان', fields: validFields }),
       });
-
       const data = await res.json();
       if (data.success) {
-        alert('ذخیره شد!');
-        setFields(fields.map(f => ({ ...f, label: '' })));
+        alert('فرم ذخیره شد!✅');
+        setTitle('');
+        setFields([
+          { id: crypto.randomUUID(), label: '', type: 'text' },
+          { id: crypto.randomUUID(), label: '', type: 'text' },
+          { id: crypto.randomUUID(), label: '', type: 'text' },
+        ]);
         setTextareaValue('');
       } else {
         alert('خطا در ذخیره سازی');
@@ -77,66 +73,88 @@ export default function DynamicForm() {
     }
   };
 
+  const fieldClasses =
+    'border border-gray-300 p-2 rounded-md flex-1 focus:outline-none focus:ring-2 focus:ring-blue-400';
+  const selectClasses =
+    'border border-gray-300 p-2 rounded-md w-36 focus:outline-none focus:ring-2 focus:ring-blue-400';
+  const buttonClasses =
+    'px-3 py-1 rounded-md text-white transition-colors';
+
   return (
     <AdminLayout>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* عنوان فرم */}
+        <div>
+          <label className="block mb-2 font-semibold text-gray-700">عنوان فرم</label>
+          <input
+            type="text"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="مثلاً فرم ثبت نام"
+            className={`${fieldClasses} w-full`}
+          />
+        </div>
 
+        <hr className="my-4 border-gray-300" />
+
+        {/* فیلدهای فرم */}
         {fields.map((field) => (
           <div key={field.id} className="flex gap-2 items-start">
             <input
               type="text"
-              placeholder="Label"
+              placeholder="عنوان"
               value={field.label}
               onChange={e => handleChange(field.id, 'label', e.target.value)}
-              className="border p-2 rounded flex-1"
+              className={fieldClasses}
             />
 
             <select
               value={field.type}
               onChange={e => handleChange(field.id, 'type', e.target.value)}
-              className="border p-2 rounded w-36"
+              className={selectClasses}
             >
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="email">Email</option>
+              <option value="text">متن</option>
+              <option value="number">شماره</option>
+              <option value="email">ایمیل</option>
               <option value="">-----</option>
             </select>
 
             <button
               type="button"
               onClick={() => removeField(field.id)}
-              className="px-2 py-1 bg-red-500 text-white rounded"
+              className={`${buttonClasses} bg-red-500 hover:bg-red-600`}
             >
               حذف
             </button>
           </div>
         ))}
 
-        <div className="flex gap-2 items-start">
-          <label className="flex-1">
-            <div>متن</div>
-            <textarea
-              placeholder="متن خود را وارد کنید"
-              className="border p-2 rounded w-full h-24 mt-1"
-              value={textareaValue}
-              onChange={e => setTextareaValue(e.target.value)}
-            />
-          </label>
+        <button
+          type="button"
+          onClick={addField}
+          className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+        >
+          افزودن فیلد جدید
+        </button>
+
+        {/* Textarea */}
+        <div>
+          <label className="block mb-2 font-semibold text-gray-700">متن</label>
+          <textarea
+            placeholder="متن خود را وارد کنید"
+            className={`${fieldClasses} w-full h-24`}
+            value={textareaValue}
+            onChange={e => setTextareaValue(e.target.value)}
+          />
         </div>
 
-        <div className="flex gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={addField}
-            className="px-4 py-2 bg-blue-500 text-white rounded"
-          >
-            افزودن فیلد جدید
-          </button>
+        {/* دکمه‌ها */}
+        <div className="flex gap-3 flex-wrap">
           <button
             type="submit"
-            className="px-4 py-2 bg-green-500 text-white rounded"
+            className="px-4 py-2 bg-green-700 text-white rounded-md hover:bg-green-600 transition-colors"
           >
-            ذخیره
+            ذخیره فرم
           </button>
         </div>
       </form>
