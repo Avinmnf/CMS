@@ -36,7 +36,6 @@ export default function AddProduct() {
   const [seoTitle, setSeoTitle] = useState('');
   const [description, setDescription] = useState('');
   const [content, setContent] = useState('');
-  const [slug, setSlug] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -44,7 +43,7 @@ export default function AddProduct() {
   const [productSlug, setProductSlug] = useState('');
   const [status, setStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
-
+const [slug, setSlug] = useState("");
   const [selectedAttrValues, setSelectedAttrValues] = useState<Record<string, Set<string>>>({});
   const [variants, setVariants] = useState<Variant[]>([]);
   const [defaultVariantPrice, setDefaultVariantPrice] = useState<number | ''>('');
@@ -106,14 +105,14 @@ useEffect(() => {
 
       return existing || {
         attributeValueIds: combo,
-        price: '',
-        stock: '',
+        price: defaultVariantPrice !== '' ? Number(defaultVariantPrice) : '',
+        stock: defaultVariantStock !== '' ? Number(defaultVariantStock) : '',
       };
     });
 
     return updated;
   });
-}, [selectedAttrValues]);
+}, [selectedAttrValues, defaultVariantPrice, defaultVariantStock]);
 
 
 
@@ -230,55 +229,79 @@ useEffect(() => {
   }
 
 
-  async function submitProduct() {
-    if (!title.trim()) return alert('عنوان را وارد کنید');
-    if (!selectedCategoryId) return alert('دسته بندی انتخاب کنید');
-    if (variants.length === 0) return alert('شناسه و مشخصه انتخاب کنید');
-    if (variants.some(v => v.price === '' || v.stock === '')) return alert('قیمت و موجودی را وارد کنید');
+async function submitProduct() {
+  if (!title.trim()) return alert("عنوان را وارد کنید");
+  if (!selectedCategoryId) return alert("دسته بندی انتخاب کنید");
 
-    const initialStocks = variants.map(v => Number(v.stock));
+  // آماده کردن وریانت‌ها
+  let finalVariants: Variant[] = [];
 
-    const productData = {
-      title,
-      slug: productSlug || title.toLowerCase().replace(/\s+/g, '-'),
-      description,
-      content,
-      seoTitle,
-      seoDescription,
-      status,
-      publishDate: status === 'scheduled' && publishDate ? publishDate.toISOString() : null,
-      categoryId: selectedCategoryId,
-      variants,
-      initialStocks,
-      imageUrl,
-      galleryUrls,
-    };
-
-
-    try {
-      const res = await fetch('/api/product-test/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: productData }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      setMessage('محصول جدید با موفقیت اضافه شد! انتقال به صفحه اصلی...');
-      setTimeout(() => {
-        router.push('/products');
-      }, 2000);
-      // reset form
-      setTitle('');
-      setProductSlug('');
-      setDescription('');
-      setStatus('draft');
-      setContent('');
-      setSelectedCategoryId('');
-      setSelectedAttrValues({});
-      setVariants([]);
-    } catch (err: any) {
-      alert('Error adding product: ' + err.message);
+  if (variants.length > 0) {
+    // بررسی وریانت‌ها
+    if (variants.some(v => v.price === "" || v.stock === "")) {
+      return alert("قیمت و موجودی همه وریانت‌ها را وارد کنید");
     }
+    finalVariants = variants.map(v => ({
+      attributeValueIds: v.attributeValueIds,
+      price: Number(v.price),
+      stock: Number(v.stock),
+    }));
+  } else if (selectedCategory?.title === 'بدون دسته بندی') {
+    // وریانت پیش‌فرض برای دسته بدون وریانت
+    finalVariants = [{
+      attributeValueIds: [],
+      price: defaultVariantPrice === '' ? 0 : Number(defaultVariantPrice),
+      stock: defaultVariantStock === '' ? 0 : Number(defaultVariantStock),
+    }];
+  } else {
+    return alert("برای این دسته‌بندی وریانت ایجاد نشده است");
   }
+
+  const productData: any = {
+    title,
+    slug: slug || title.toLowerCase().replace(/\s+/g, "-"),
+    description,
+    content,
+    seoTitle,
+    seoDescription,
+    status,
+    publishDate: status === "scheduled" && publishDate ? publishDate.toISOString() : null,
+    categoryId: selectedCategoryId,
+    imageUrl,
+    galleryUrls,
+    variants: finalVariants,
+    initialStocks: finalVariants.map(v => v.stock),
+  };
+
+  try {
+    const res = await fetch("/api/product-test/products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: productData }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+
+    setMessage("محصول جدید با موفقیت اضافه شد! انتقال به صفحه اصلی...");
+    setTimeout(() => {
+      router.push("/products");
+    }, 2000);
+
+    // reset form
+    setTitle("");
+    setSlug("");
+    setDescription("");
+    setStatus("draft");
+    setContent("");
+    setSelectedCategoryId("");
+    setSelectedAttrValues({});
+    setVariants([]);
+    setDefaultVariantPrice('');
+    setDefaultVariantStock('');
+  } catch (err: any) {
+    alert("Error adding product: " + err.message);
+  }
+}
+
 
 
   const selectedCategory = categories.find(cat => cat.id === selectedCategoryId);
@@ -366,6 +389,34 @@ useEffect(() => {
                 ))}
               </div>
             )}
+
+            {/* Default Price and Stock فقط برای دسته‌بندی بدون دسته‌بندی */}
+{selectedCategory?.title === 'بدون دسته بندی' && (
+  <div className="mt-6 flex items-center space-x-4">
+    <Input
+      type="number"
+      value={defaultVariantPrice}
+      onChange={e =>
+        setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))
+      }
+      placeholder="قیمت پایه"
+      className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
+    />
+    {defaultVariantPrice !== '' && (
+      <p className="mt-1 text-sm text-gray-600">قیمت: {defaultVariantPrice.toLocaleString()} تومان</p>
+    )}
+    <Input
+      type="number"
+      value={defaultVariantStock}
+      onChange={e =>
+        setDefaultVariantStock(e.target.value === '' ? '' : Number(e.target.value))
+      }
+      placeholder="موجودی پایه"
+      className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
+    />
+  </div>
+)}
+
 
             {/* Default Price and Stock */}
             {variants.length > 0 && (
