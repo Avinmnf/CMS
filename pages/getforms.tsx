@@ -45,7 +45,7 @@ export default function FormsPage() {
     }
   };
 
-  // حذف آیتم با تایید مرورگر و API
+  // حذف آیتم
   const handleDeleteItem = async (formId: string, itemId: string) => {
     const confirmed = window.confirm("آیا از حذف این آیتم مطمئن هستید؟");
     if (!confirmed) return;
@@ -55,16 +55,35 @@ export default function FormsPage() {
       const data = await res.json();
 
       if (data.success) {
-        // حذف از state محلی بعد از موفقیت API
         setForms((prev) =>
-          prev.map((form) => {
-            if (form.id !== formId) return form;
-            const filteredItems = form.items.filter((item) => item.id !== itemId);
-            return { ...form, items: filteredItems };
-          })
+          prev.map((form) =>
+            form.id !== formId
+              ? form
+              : { ...form, items: form.items.filter((item) => item.id !== itemId) }
+          )
         );
       } else {
         alert("خطا در حذف آیتم: " + (data.error || "نامشخص"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("خطا در اتصال به سرور");
+    }
+  };
+
+  // حذف کل فرم
+  const handleDeleteForm = async (formId: string) => {
+    const confirmed = window.confirm("آیا از حذف کل این فرم مطمئن هستید؟");
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`/api/form?formId=${formId}`, { method: "DELETE" });
+      const data = await res.json();
+
+      if (data.success) {
+        setForms((prev) => prev.filter((form) => form.id !== formId));
+      } else {
+        alert("خطا در حذف فرم: " + (data.error || "نامشخص"));
       }
     } catch (err) {
       console.error(err);
@@ -79,17 +98,14 @@ export default function FormsPage() {
       <div key={item.id} style={{ marginLeft: level * 20 }}>
         <div className="p-3 border rounded-lg bg-gray-50 mb-2 flex justify-between items-start">
           <div>
-            <span className="font-medium text-gray-700">{item.label || "بدون برچسب"}</span>
+            <span className="font-medium text-gray-700">
+              {item.label || "بدون برچسب"}
+            </span>
 
             {item.type && !hiddenTypes.includes(item.type) && (
               <span className="ml-2 px-2 py-0.5 text-xs rounded bg-blue-100 text-blue-600">
                 {item.type}
               </span>
-            )}
-
-            {item.content && (
-              <div className="text-gray-600 text-sm whitespace-pre-line">
-              </div>
             )}
           </div>
 
@@ -97,13 +113,15 @@ export default function FormsPage() {
             type="button"
             onClick={() => handleDeleteItem(formId, item.id)}
             className="text-red-500 hover:text-red-700"
-            title="حذف کادر اصلی"
+            title="حذف آیتم"
           >
             <FaTrash />
           </button>
         </div>
 
-        {item.children && item.children.length > 0 && renderItems(item.children, formId, level + 1)}
+        {item.children &&
+          item.children.length > 0 &&
+          renderItems(item.children, formId, level + 1)}
       </div>
     ));
   };
@@ -128,12 +146,25 @@ export default function FormsPage() {
               key={form.id}
               className="bg-white shadow rounded-2xl p-5 border border-gray-200 hover:shadow-lg transition"
             >
-              <div className="mb-4 border-b pb-2">
+              <div className="mb-4 border-b pb-2 flex justify-between items-center">
                 <p className="font-semibold text-lg text-blue-600">{form.title}</p>
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteForm(form.id)}
+                  className="text-red-500 hover:text-red-700"
+                  title="حذف فرم"
+                >
+                  <FaTrash />
+                </button>
               </div>
 
-              {form.items.length > 0 ? renderItems(form.items, form.id, 0) : (
-                <div className="text-gray-500 text-center">این فرم هنوز آیتمی ندارد.</div>
+              {form.items.length > 0 ? (
+                renderItems(form.items, form.id, 0)
+              ) : (
+                <div className="text-gray-500 text-center">
+                  این فرم هنوز آیتمی ندارد.
+                </div>
               )}
             </div>
           ))}

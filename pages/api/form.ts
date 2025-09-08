@@ -5,7 +5,8 @@ const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:300
 
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const token = req.cookies["cms_token"];
+    const token = req.cookies['keystonejs-session'];
+
 
   try {
     // ==========================
@@ -51,34 +52,55 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 // DELETE → حذف FormItem
 // ==========================
 if (req.method === "DELETE") {
-  const { itemId } = req.query;
-  if (!itemId) {
-    return res.status(400).json({ error: "شناسه آیتم الزامی است" });
-  }
+  const { itemId, formId } = req.query;
 
-  const mutation = `
-    mutation DeleteFormItem($where: FormItemWhereUniqueInput!) {
-      deleteFormItem(where: $where) {
-        id
+  // حذف آیتم
+  if (itemId) {
+    const mutation = `
+      mutation DeleteFormItem($where: FormItemWhereUniqueInput!) {
+        deleteFormItem(where: $where) { id }
       }
-    }
-  `;
-
-  const gqlRes = await fetch(GRAPHQL_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ query: mutation, variables: { where: { id: itemId } } }),
-  });
-
-  const result = await gqlRes.json();
-  if (result.errors) {
-    return res.status(500).json({ error: result.errors });
+    `;
+    const gqlRes = await fetch(GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: `keystonejs-session=${token}`,
+      },
+      body: JSON.stringify({
+        query: mutation,
+        variables: { where: { id: itemId } },
+      }),
+    });
+    const result = await gqlRes.json();
+    if (result.errors) return res.status(500).json({ error: result.errors });
+    return res.status(200).json({ success: true, deletedId: result.data.deleteFormItem.id });
   }
 
-  return res.status(200).json({ success: true, deletedId: result.data.deleteFormItem.id });
+  // حذف کل فرم
+  if (formId) {
+    const mutation = `
+      mutation DeleteForm($where: FormWhereUniqueInput!) {
+        deleteForm(where: $where) { id }
+      }
+    `;
+    const gqlRes = await fetch(GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: `keystonejs-session=${token}`,
+      },
+      body: JSON.stringify({
+        query: mutation,
+        variables: { where: { id: formId } },
+      }),
+    });
+    const result = await gqlRes.json();
+    if (result.errors) return res.status(500).json({ error: result.errors });
+    return res.status(200).json({ success: true, deletedId: result.data.deleteForm.id });
+  }
+
+  return res.status(400).json({ error: "شناسه آیتم یا فرم الزامی است" });
 }
 
 
