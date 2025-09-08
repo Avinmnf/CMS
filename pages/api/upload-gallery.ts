@@ -29,40 +29,48 @@ export const config = {
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  console.log('--- upload-gallery called ---')
+  console.log('Method:', req.method)
+
   if (req.method !== 'POST') {
+    console.log('Invalid method')
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
   try {
-    await runMiddleware(req, res, upload.single('file'));
+    await runMiddleware(req, res, upload.single('file'))
+    console.log('Middleware done')
 
-    const file = (req as any).file;
+    const file = (req as any).file
+    console.log('File object:', file)
+
     if (!file) {
-      return res.status(400).json({ error: 'No file uploaded' });
+      console.log('No file uploaded')
+      return res.status(400).json({ error: 'No file uploaded' })
     }
 
-    // نام فایل را امن می‌کنیم
-    const originalExt = path.extname(file.originalname) || '.jpg';
-    const baseName = path.basename(file.originalname, originalExt);
-    const sanitizedBase = sanitizeFileName(baseName);
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const finalFileName = `${sanitizedBase}-${uniqueSuffix}${originalExt}`;
+    const originalExt = path.extname(file.originalname) || '.jpg'
+    const baseName = path.basename(file.originalname, originalExt)
+    const sanitizedBase = sanitizeFileName(baseName)
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9)
+    const finalFileName = `${sanitizedBase}-${uniqueSuffix}${originalExt}`
 
-    // فولدر در MinIO
-    const folder = (req as any).body.folder || 'gallery';
-    const objectName = `${folder}/${finalFileName}`;
-    const bucketName = process.env.NEXT_PUBLIC_MINIO_BUCKET!;
-    // آپلود به MinIO
-    await minioClient.putObject(bucketName, objectName, file.buffer, file.size);
+    const folder = (req as any).body.folder || 'gallery'
+    const objectName = `${folder}/${finalFileName}`
 
-    // استفاده از متغیر محیطی برای URL
-    const cdnUrl = process.env.NEXT_PUBLIC_CDN_URL || '';
-    const fileUrl = `${cdnUrl.replace(/\/$/, '')}/${objectName}`;
+    console.log('Uploading to MinIO:', objectName)
 
-    return res.status(200).json({ url: fileUrl, fileName: finalFileName });
+    await minioClient.putObject("uploads", objectName, file.buffer, file.size)
+    console.log('Upload done')
+
+    const cdnUrl = process.env.NEXT_PUBLIC_CDN_URL || ''
+    const fileUrl = `${cdnUrl.replace(/\/$/, '')}/${objectName}`
+
+    console.log('File URL:', fileUrl)
+    return res.status(200).json({ url: fileUrl, fileName: finalFileName })
   } catch (error) {
     console.error('Upload error:', error)
-  return res.status(500).json({ error: 'File upload failed', detail: error })
-
+    return res.status(500).json({ error: 'File upload failed', detail: error })
   }
 }
+
