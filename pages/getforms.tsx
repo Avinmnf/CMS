@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
-import { FaTrash } from "react-icons/fa";
+import { FaTrash, FaEdit, FaSave, FaTimes } from "react-icons/fa";
 
 type FormItem = {
   id: string;
@@ -21,6 +21,15 @@ export default function FormsPage() {
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [editingFormId, setEditingFormId] = useState<string | null>(null);
+  const [editFormTitle, setEditFormTitle] = useState<string>("");
+
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingItemData, setEditingItemData] = useState<{ label: string; content: string }>({
+    label: "",
+    content: "",
+  });
 
   useEffect(() => {
     fetchForms();
@@ -45,41 +54,11 @@ export default function FormsPage() {
     }
   };
 
-  // حذف آیتم
-  const handleDeleteItem = async (formId: string, itemId: string) => {
-    const confirmed = window.confirm("آیا از حذف این آیتم مطمئن هستید؟");
-    if (!confirmed) return;
-
-    try {
-      const res = await fetch(`/api/form?itemId=${itemId}`, { method: "DELETE" });
-      const data = await res.json();
-
-      if (data.success) {
-        setForms((prev) =>
-          prev.map((form) =>
-            form.id !== formId
-              ? form
-              : { ...form, items: form.items.filter((item) => item.id !== itemId) }
-          )
-        );
-      } else {
-        alert("خطا در حذف آیتم: " + (data.error || "نامشخص"));
-      }
-    } catch (err) {
-      console.error(err);
-      alert("خطا در اتصال به سرور");
-    }
-  };
-
-  // حذف کل فرم
   const handleDeleteForm = async (formId: string) => {
-    const confirmed = window.confirm("آیا از حذف کل این فرم مطمئن هستید؟");
-    if (!confirmed) return;
-
+    if (!window.confirm("آیا از حذف کل این فرم مطمئن هستید؟")) return;
     try {
       const res = await fetch(`/api/form?formId=${formId}`, { method: "DELETE" });
       const data = await res.json();
-
       if (data.success) {
         setForms((prev) => prev.filter((form) => form.id !== formId));
       } else {
@@ -91,40 +70,156 @@ export default function FormsPage() {
     }
   };
 
-  const renderItems = (items: FormItem[], formId: string, level = 0) => {
-    const hiddenTypes = ["number", "text", "textarea", "email"];
+  const handleDeleteItem = async (formId: string, itemId: string) => {
+    if (!window.confirm("آیا از حذف این آیتم مطمئن هستید؟")) return;
+    try {
+      const res = await fetch(`/api/form?itemId=${itemId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.success) {
+        setForms((prev) =>
+          prev.map((form) =>
+            form.id !== formId ? form : { ...form, items: form.items.filter((item) => item.id !== itemId) }
+          )
+        );
+        setEditingItemId(null);
+      } else {
+        alert("خطا در حذف آیتم: " + (data.error || "نامشخص"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("خطا در اتصال به سرور");
+    }
+  };
 
-    return items.map((item) => (
+  const startEditForm = (formId: string, title: string) => {
+    setEditingFormId(formId);
+    setEditFormTitle(title);
+  };
+
+  const saveFormTitle = async (formId: string) => {
+    try {
+      const res = await fetch("/api/form", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ formId, title: editFormTitle }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setForms((prev) =>
+          prev.map((f) => (f.id === formId ? { ...f, title: editFormTitle } : f))
+        );
+        setEditingFormId(null);
+      } else {
+        alert("خطا در ویرایش فرم: " + (data.error || "نامشخص"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("خطا در اتصال به سرور");
+    }
+  };
+
+  const startEditItem = (item: FormItem) => {
+    setEditingItemId(item.id);
+    setEditingItemData({ label: item.label || "", content: item.content || "" });
+  };
+
+  const saveItem = async (formId: string, itemId: string) => {
+    if (!editingItemId || editingItemId !== itemId) return;
+    const itemData = editingItemData;
+    try {
+      const res = await fetch("/api/form", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId, label: itemData.label, content: itemData.content }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setForms((prev) =>
+          prev.map((form) => ({
+            ...form,
+            items: form.items.map((i) =>
+              i.id === itemId ? { ...i, label: itemData.label, content: itemData.content } : i
+            ),
+          }))
+        );
+        setEditingItemId(null);
+      } else {
+        alert("خطا در ویرایش آیتم: " + (data.error || "نامشخص"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("خطا در اتصال به سرور");
+    }
+  };
+
+const renderItems = (items: FormItem[], formId: string, level = 0) => {
+  return items.map((item) => {
+    const isEditing = editingItemId === item.id;
+
+    return (
       <div key={item.id} style={{ marginLeft: level * 20 }}>
         <div className="p-3 border rounded-lg bg-gray-50 mb-2 flex justify-between items-start">
           <div>
-            <span className="font-medium text-gray-700">
-              {item.label || "بدون برچسب"}
-            </span>
-
-            {item.type && !hiddenTypes.includes(item.type) && (
-              <span className="ml-2 px-2 py-0.5 text-xs rounded bg-blue-100 text-blue-600">
-                {item.type}
-              </span>
+            {isEditing ? (
+              <div className="flex flex-col gap-1">
+                {/* فقط فیلد label قابل ویرایش است */}
+                <input
+                  type="text"
+                  value={editingItemData.label}
+                  onChange={(e) =>
+                    setEditingItemData((prev) => ({ ...prev, label: e.target.value }))
+                  }
+                  className="border px-2 py-1 rounded"
+                />
+              </div>
+            ) : (
+              <>
+                <span className="font-medium text-gray-700">{item.label || "بدون برچسب"}</span>
+              </>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleDeleteItem(formId, item.id)}
-            className="text-red-500 hover:text-red-700"
-            title="حذف آیتم"
-          >
-            <FaTrash />
-          </button>
+          <div className="flex gap-2">
+            {isEditing ? (
+              <>
+                <button
+                  onClick={() => saveItem(formId, item.id)}
+                  className="text-green-500 hover:text-green-700"
+                >
+                  <FaSave />
+                </button>
+                <button
+                  onClick={() => setEditingItemId(null)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <FaTimes />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => startEditItem(item)}
+                  className="text-blue-500 hover:text-blue-700"
+                >
+                  <FaEdit />
+                </button>
+                <button
+                  onClick={() => handleDeleteItem(formId, item.id)}
+                  className="text-red-500 hover:text-red-700"
+                >
+                  <FaTrash />
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        {item.children &&
-          item.children.length > 0 &&
-          renderItems(item.children, formId, level + 1)}
+        {item.children && item.children.length > 0 && renderItems(item.children, formId, level + 1)}
       </div>
-    ));
-  };
+    );
+  });
+};
+
 
   return (
     <AdminLayout>
@@ -141,33 +236,64 @@ export default function FormsPage() {
 
       {!loading && !error && forms.length > 0 && (
         <div className="space-y-6">
-          {forms.map((form) => (
-            <div
-              key={form.id}
-              className="bg-white shadow rounded-2xl p-5 border border-gray-200 hover:shadow-lg transition"
-            >
-              <div className="mb-4 border-b pb-2 flex justify-between items-center">
-                <p className="font-semibold text-lg text-blue-600">{form.title}</p>
-
-                <button
-                  type="button"
-                  onClick={() => handleDeleteForm(form.id)}
-                  className="text-red-500 hover:text-red-700"
-                  title="حذف فرم"
-                >
-                  <FaTrash />
-                </button>
-              </div>
-
-              {form.items.length > 0 ? (
-                renderItems(form.items, form.id, 0)
-              ) : (
-                <div className="text-gray-500 text-center">
-                  این فرم هنوز آیتمی ندارد.
+          {forms.map((form) => {
+            const isEditingForm = editingFormId === form.id;
+            return (
+              <div
+                key={form.id}
+                className="bg-white shadow rounded-2xl p-5 border border-gray-200 hover:shadow-lg transition"
+              >
+                <div className="mb-4 border-b pb-2 flex justify-between items-center">
+                  {isEditingForm ? (
+                    <div className="flex gap-2 items-center">
+                      <input
+                        type="text"
+                        value={editFormTitle}
+                        onChange={(e) => setEditFormTitle(e.target.value)}
+                        className="border px-2 py-1 rounded"
+                      />
+                      <button
+                        onClick={() => saveFormTitle(form.id)}
+                        className="text-green-500 hover:text-green-700"
+                      >
+                        <FaSave />
+                      </button>
+                      <button
+                        onClick={() => setEditingFormId(null)}
+                        className="text-gray-500 hover:text-gray-700"
+                      >
+                        <FaTimes />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between w-full items-center">
+                      <p className="font-semibold text-lg text-blue-600">{form.title}</p>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => startEditForm(form.id, form.title)}
+                          className="text-blue-500 hover:text-blue-700"
+                        >
+                          <FaEdit />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteForm(form.id)}
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          <FaTrash />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          ))}
+
+                {form.items.length > 0 ? (
+                  renderItems(form.items, form.id, 0)
+                ) : (
+                  <div className="text-gray-500 text-center">این فرم هنوز آیتمی ندارد.</div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </AdminLayout>

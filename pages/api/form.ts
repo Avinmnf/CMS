@@ -211,6 +211,54 @@ if (req.method === "DELETE") {
         data: { formId, formTitle: formResult.data.createForm.title, items: results },
       });
     }
+    // قبل از return 405
+if (req.method === "PUT") {
+  const { formId, title, itemId, label, content } = req.body;
+
+  // ویرایش فرم
+  if (formId && title !== undefined) {
+    const mutation = `
+      mutation UpdateForm($where: FormWhereUniqueInput!, $data: FormUpdateInput!) {
+        updateForm(where: $where, data: $data) { id title }
+      }
+    `;
+    const gqlRes = await fetch(GRAPHQL_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ query: mutation, variables: { where: { id: formId }, data: { title } } }),
+    });
+    const result = await gqlRes.json();
+    if (result.errors) return res.status(500).json({ success: false, error: result.errors });
+    return res.status(200).json({ success: true, data: result.data.updateForm });
+  }
+
+  // ویرایش آیتم
+  if (itemId && (label !== undefined || content !== undefined)) {
+    const mutation = `
+      mutation UpdateFormItem($where: FormItemWhereUniqueInput!, $data: FormItemUpdateInput!) {
+        updateFormItem(where: $where, data: $data) { id title label content }
+      }
+    `;
+    const dataInput: Record<string, any> = {};
+    if (label !== undefined) dataInput.label = label;
+    if (content !== undefined) dataInput.content = content;
+
+    const gqlRes = await fetch(GRAPHQL_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ query: mutation, variables: { where: { id: itemId }, data: dataInput } }),
+    });
+    const result = await gqlRes.json();
+    if (result.errors) return res.status(500).json({ success: false, error: result.errors });
+    return res.status(200).json({ success: true, data: result.data.updateFormItem });
+  }
+
+  return res.status(400).json({ error: "اطلاعات کافی برای ویرایش ارسال نشده است" });
+}
+
+// اینجا return 405
+return res.status(405).json({ error: "Method not allowed" });
+
 
     return res.status(405).json({ error: "Method not allowed" });
   } catch (err) {
