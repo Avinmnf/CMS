@@ -1,55 +1,41 @@
-import type { NextApiRequest, NextApiResponse } from 'next'
-import fs from 'fs'
-import path from 'path'
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { minioClient } from '@/lib/minioclient';
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method Not Allowed' })
+    return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const BUCKET = process.env.MINIO_BUCKET || 'uploads';
+  const cdnUrl = process.env.NEXT_PUBLIC_CDN_URL?.replace(/\/$/, '') || '';
+
   try {
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads')
+    const folderQuery = req.query.folder as string | undefined;
+    const images: { id: string; url: string }[] = [];
 
-    if (!fs.existsSync(uploadsDir)) {
-      return res.status(200).json({ images: [] })
-    }
+    // List objects from MinIO
+    const stream = minioClient.listObjectsV2(BUCKET, '', true);
 
-    const folder = req.query.folder as string | undefined
+    for await (const obj of stream) {
+      // obj.name: "folder/file.jpg"
+      const parts = obj.name.split('/');
+      const folder = parts[0];
+      const fileName = parts.slice(1).join('/');
 
-    let images: { id: string; url: string }[] = []
-
-    if (folder) {
-      // List images in specific folder
-      const folderPath = path.join(uploadsDir, folder)
-      if (!fs.existsSync(folderPath)) {
-        return res.status(404).json({ error: 'Folder not found' })
-      }
-      const files = fs.readdirSync(folderPath)
-      images = files
-      .filter(file => /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i.test(file))
-      .map(file => ({ id: file, url: `/uploads/${folder}/${file}` }));
-    
-    } else {
-      // List all images in all folders inside uploads
-      const entries = fs.readdirSync(uploadsDir, { withFileTypes: true });
-    
-      for (const entry of entries) {
-        if (entry.isDirectory()) {
-          const folderPath = path.join(uploadsDir, entry.name);
-          const files = fs.readdirSync(folderPath);
-          const folderImages = files
-            .filter(file => /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i.test(file))
-            .map(file => ({ id: file, url: `/uploads/${entry.name}/${file}` }));
-    
-          images.push(...folderImages);
+      // Filter by folder if query provided
+      if (!folderQuery || folderQuery === folder) {
+        if (fileName.match(/\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i)) {
+          images.push({
+            id: fileName,
+            url: `${cdnUrl}/${BUCKET}/${obj.name}`,
+          });
         }
       }
     }
-    
 
-    return res.status(200).json({ images })
+    return res.status(200).json({ images });
   } catch (error) {
-    console.error('Gallery API error:', error)
-    return res.status(500).json({ error: 'Failed to read gallery' })
+    console.error('Gallery API error:', error);
+    return res.status(500).json({ error: 'Failed to read gallery from MinIO', detail: error });
   }
 }

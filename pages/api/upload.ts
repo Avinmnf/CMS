@@ -2,26 +2,10 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import nextConnect from 'next-connect';
 import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
+import { minioClient } from '@/lib/minioclient';
 
-// مسیر ذخیره‌سازی
-const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-// پیکربندی multer
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (_req, file, cb) => {
-    const uniqueName = `${Date.now()}-${file.originalname}`;
-    cb(null, uniqueName);
-  },
-});
-
-const upload = multer({ storage });
+// Multer memory storage
+const upload = multer({ storage: multer.memoryStorage() });
 
 // اضافه کردن تایپ فایل به req
 interface NextApiRequestWithFile extends NextApiRequest {
@@ -46,13 +30,29 @@ const apiRoute = nextConnect({
 
 apiRoute.use(upload.single('image'));
 
-apiRoute.post((req: NextApiRequestWithFile, res: NextApiResponse) => {
+apiRoute.post(async (req: NextApiRequestWithFile, res: NextApiResponse) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded' });
   }
 
-  const imageUrl = `/uploads/${req.file.filename}`;
-  res.status(200).json({ url: imageUrl });
+  try {
+    const bucket = process.env.MINIO_BUCKET || 'uploads';
+    const ext = path.extname(req.file.originalname) || '.jpg';
+    const baseName = path.basename(req.file.originalname, ext).replace(/[^a-zA-Z0-9_\-]/g, '_');
+    const uniqueName = `${baseName}-${Date.now()}${ext}`;
+    const objectName = `${uniqueName}`;
+
+    // آپلود به MinIO
+    await minioClient.putObject(bucket, objectName, req.file.buffer, req.file.size);
+
+    const cdnUrl = (process.env.NEXT_PUBLIC_CDN_URL || '').replace(/\/$/, '');
+    const fileUrl = `${cdnUrl}/${bucket}/${objectName}`;
+
+    res.status(200).json({ url: fileUrl, fileName: uniqueName });
+  } catch (error) {
+    console.error('Upload to CDN failed:', error);
+    res.status(500).json({ error: 'File upload failed', detail: error });
+  }
 });
 
 export const config = {
