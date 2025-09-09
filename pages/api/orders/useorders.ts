@@ -10,21 +10,38 @@ export default async function handler(
   try {
     if (req.method === "GET") {
       const gqlQuery = `
-        query {
-          orders {
-            user { id }
+       query {
+        orders {
+          id
+          customerName
+          customerPhone
+          address
+          status
+          subtotal
+          discountTotal
+          totalPrice
+          createdAt
+          coupon { id code discountPercentage }
+          items {
             id
-            customerName
-            customerPhone
-            address
-            status
-            subtotal
-            discountTotal
-            totalPrice
-            createdAt
+            quantity
+            originalPrice
+            finalPrice
+            appliedDiscount { id percentage }
+            appliedCoupon { id code discountPercentage }
+            variant {
+              id
+              product { id title }
+              attributeValues {
+                id
+                value
+                attribute { name }
+              }
+            }
           }
         }
-      `;
+      }
+    `;
 
       const response = await fetch(GRAPHQL_URL, {
         method: "POST",

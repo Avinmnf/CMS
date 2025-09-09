@@ -36,7 +36,22 @@ type Category = {
     values: { id: string; value: string }[];
   }[];
 };
-
+export type ProductInputField = {
+  id: string; // always exists when fetched
+  key: string;
+  label: string;
+  placeholder?: string;
+  fieldType: "text" | "textarea" | "number" | "url" | "select";
+  required: "required" | "optional";
+};
+export type ProductInputFieldInput = {
+  id?: string; // optional when creating/updating
+  key: string;
+  label: string;
+  placeholder?: string;
+  fieldType: "text" | "textarea" | "number" | "url" | "select";
+  required: "required" | "optional";
+};
 export default function EditProductPage() {
   const router = useRouter();
   const { id: productId } = router.query;
@@ -82,6 +97,9 @@ export default function EditProductPage() {
     (cat) => cat.id === selectedCategoryId
   );
 
+  // input fields 
+    const [inputFields, setInputFields] = useState<ProductInputFieldInput[]>([]);
+  
   useEffect(() => {
     fetch("/api/product-test/categories")
       .then((res) => res.json())
@@ -121,6 +139,7 @@ export default function EditProductPage() {
       setGalleryUrls(product.galleryUrls || []);
       setSelectedCategoryId(product.category?.id || "");
       setProductDiscounts(product.discounts || []);
+      setInputFields(product.inputFields ?? []);
 
       const attrMap: Record<string, Set<string>> = {};
       product.variants?.forEach((variant: any) => {
