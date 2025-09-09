@@ -431,7 +431,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed flex flex-col top-0 p-2 right-0 dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen bg-gray-400 transition-all duration-300 ease-in-out z-50 border-gray-200 
+      className={`fixed flex overflow-auto flex-col top-0 p-2 right-0 dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen bg-gray-400 transition-all duration-300 ease-in-out z-50 border-gray-200 
         ${
           isExpanded || isMobileOpen
             ? "w-[250px]"

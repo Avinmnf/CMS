@@ -385,29 +385,29 @@ export default function AddProduct() {
             </div>
 
             {/* Category */}
-            <div className="mt-6">
-              <label className="block mb-1 font-semibold">Category</label>
+              <Label className="mb-1.5 block text-gray-700 dark:text-gray-400 font-bold text-md">دسته بندی محصول</Label>
               <select
                 value={selectedCategoryId}
                 onChange={(e) => setSelectedCategoryId(e.target.value)}
                 className="border border-gray-300 rounded-md px-3 py-2 w-full max-w-xs focus:outline-none focus:ring-1 ring-blue-300"
               >
-                <option value="">-- Select Category --</option>
+                <option value="">انتخاب دسته بندی</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.title}
                   </option>
                 ))}
               </select>
-            </div>
 
             {/* Attributes */}
             {selectedCategory && (
-              <div className="mt-8">
-                <h2 className="text-xl font-semibold mb-4">Attributes</h2>
+              <div>
+                <div className="border-b">
+                <Label className="mb-1.5 block text-gray-700 dark:text-gray-400 font-bold text-lg pb-2">متغیر ها</Label>
+                </div>
                 {selectedCategory.attributes.map((attr) => (
                   <div key={attr.id} className="mb-6">
-                    <p className="font-medium mb-2">{attr.name}</p>
+                    <p className="font-semibold text-gray-700 my-4">{attr.name}</p>
                     <div className="flex flex-wrap gap-4">
                       {attr.values.map((val) => (
                         <label
@@ -433,7 +433,7 @@ export default function AddProduct() {
 
             {/* Default Price and Stock فقط برای دسته‌بندی بدون دسته‌بندی */}
             {selectedCategory?.title === "بدون دسته بندی" && (
-              <div className="mt-6 flex items-center space-x-4">
+              <div className=" flex items-center space-x-4">
                 <Input
                   type="number"
                   value={defaultVariantPrice}
@@ -502,7 +502,7 @@ export default function AddProduct() {
 
             {/* Variants Table */}
             {variants.length > 0 && (
-              <div className="mt-8 overflow-x-auto">
+              <div className=" overflow-x-auto">
                 <table className="w-full border-collapse border border-gray-300">
                   <thead>
                     <tr className="bg-gray-100">
@@ -566,12 +566,6 @@ export default function AddProduct() {
               </div>
             </Label>
             {/* Submit Button */}
-            <button
-              onClick={submitProduct}
-              className="mt-10 w-full mx-auto block center max-w-xs bg-blue-800 text-white py-3 rounded-md hover:bg-blue-700"
-            >
-              ذخیره محصول
-            </button>
           </ComponentCard>
         </div>
         {/* Sidebar */}
@@ -659,91 +653,153 @@ export default function AddProduct() {
           </div>
 
           {/*creating input fields*/}
-          <div className="border p-2 py-4 rounded-xl">
+          <div className="border p-5 rounded-xl mt-6">
+            <Label className="mb-2 text-lg font-semibold text-gray-700">
+              فرم محصول
+            </Label>
             {inputFields.map((field, index) => (
-              <div
-                key={field.id || index}
-                className="mb-2 items-center"
-              >
-                {/* Label */}
-                <Input
-                  placeholder="عنوان فیلد (label)"
-                  value={field.label}
-                  onChange={(e) =>
-                    setInputFields((prev) => {
-                      const updated = [...prev];
-                      updated[index].label = e.target.value;
-                      return updated;
-                    })
-                  }
-                />
+              <div key={field.id || index} className="mb-2 rounded-2xl">
+                <div className="">
+                  {/* Delete button */}
+                  <button
+                  className="w-1/4"
+                    type="button"
+                    onClick={() =>
+                      setInputFields((prev) =>
+                        prev.filter((_, i) => i !== index)
+                      )
+                    }
+                  >
+                    <svg
+                      className="w-5 h-5 ml-2 "
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <g id="SVGRepo_bgCarrier" strokeWidth={0}></g>
+                      <g
+                        id="SVGRepo_tracerCarrier"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      ></g>
+                      <g id="SVGRepo_iconCarrier">
+                        <path
+                          d="M15 12H9"
+                          stroke="#1C274C"
+                          strokeWidth={1.5}
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M7 3.33782C8.47087 2.48697 10.1786 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 10.1786 2.48697 8.47087 3.33782 7"
+                          stroke="#1C274C"
+                          strokeWidth={1.5}
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    </svg>
+                  </button>
+                  {/* Label */}
+                  <Input
+                    className="w-3/4"
+                    placeholder="عنوان فیلد (label)"
+                    value={field.label}
+                    onChange={(e) =>
+                      setInputFields((prev) => {
+                        const updated = [...prev];
+                        updated[index].label = e.target.value;
+                        return updated;
+                      })
+                    }
+                  />
+                </div>
+                <div className="mt-2">
+                  {/* Field type */}
+                  <select
+                    className="w-1/2 text-lg border p-1 border-gray-200 rounded-md"
+                    value={field.fieldType}
+                    onChange={(e) =>
+                      setInputFields((prev) => {
+                        const updated = [...prev];
+                        updated[index].fieldType = e.target
+                          .value as ProductInputFieldInput["fieldType"];
+                        return updated;
+                      })
+                    }
+                  >
+                    <option value="text">تکست</option>
+                    <option value="textarea">متن</option>
+                    <option value="number">شماره</option>
+                    <option value="url">آدرس صفحه</option>
+                    <option value="select">موردی</option>
+                  </select>
 
-                {/* Field type */}
-                <select
-                  value={field.fieldType}
-                  onChange={(e) =>
-                    setInputFields((prev) => {
-                      const updated = [...prev];
-                      updated[index].fieldType = e.target
-                        .value as ProductInputFieldInput["fieldType"];
-                      return updated;
-                    })
-                  }
-                >
-                  <option value="text">Text</option>
-                  <option value="textarea">Textarea</option>
-                  <option value="number">Number</option>
-                  <option value="url">URL</option>
-                  <option value="select">Select</option>
-                </select>
-
-                {/* Required / Optional */}
-                <select
-                  value={field.required}
-                  onChange={(e) =>
-                    setInputFields((prev) => {
-                      const updated = [...prev];
-                      updated[index].required = e.target.value as
-                        | "required"
-                        | "optional";
-                      return updated;
-                    })
-                  }
-                >
-                  <option value="required">Required</option>
-                  <option value="optional">Optional</option>
-                </select>
-
-                {/* Delete button */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setInputFields((prev) => prev.filter((_, i) => i !== index))
-                  }
-                  className="text-red-500"
-                >
-                  حذف
-                </button>
+                  {/* Required / Optional */}
+                  <select
+                    className="w-1/2 text-lg border p-1 border-gray-200 rounded-md"
+                    value={field.required}
+                    onChange={(e) =>
+                      setInputFields((prev) => {
+                        const updated = [...prev];
+                        updated[index].required = e.target.value as
+                          | "required"
+                          | "optional";
+                        return updated;
+                      })
+                    }
+                  >
+                    <option value="required">الزامی</option>
+                    <option value="optional">انتخابی</option>
+                  </select>
+                </div>
               </div>
             ))}
 
             {/* Add new field */}
-            <button
-              type="button"
-              onClick={() =>
-                setInputFields((prev) => [
-                  ...prev,
-                  {
-                    label: "",
-                    fieldType: "text",
-                    required: "optional",
-                  },
-                ])
-              }
-              className="mt-2 bg-blue-500 text-white px-3 py-1 rounded"
-            >
-              افزودن فیلد جدید
-            </button>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() =>
+                  setInputFields((prev) => [
+                    ...prev,
+                    {
+                      label: "",
+                      fieldType: "text",
+                      required: "optional",
+                    },
+                  ])
+                }
+                className="mt-3 w-full mx-auto flex items-center justify-center max-w-xs bg-[#3566AB] text-white px-3 py-2 rounded"
+              >
+                <svg
+                  className="w-5 h-5 ml-2"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g id="SVGRepo_bgCarrier" strokeWidth={0}></g>
+                  <g
+                    id="SVGRepo_tracerCarrier"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  ></g>
+                  <g id="SVGRepo_iconCarrier">
+                    <path
+                      d="M15 12L12 12M12 12L9 12M12 12L12 9M12 12L12 15"
+                      stroke="#ffffff"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M7 3.33782C8.47087 2.48697 10.1786 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 10.1786 2.48697 8.47087 3.33782 7"
+                      stroke="#ffffff"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                    />
+                  </g>
+                </svg>
+                <span>افزودن فیلد جدید</span>
+              </button>
+            </div>
           </div>
 
           {/* Post status (draft/published/scheduled) select */}
@@ -842,6 +898,12 @@ export default function AddProduct() {
                 <span className="text-gray-700 text-base">منتشر شده</span>
               </label>
             </div>
+            <button
+              onClick={submitProduct}
+              className="mt-10 w-full mx-auto block center max-w-xs bg-[#3566AB] text-white py-3 rounded-md hover:bg-blue-950"
+            >
+              ذخیره محصول
+            </button>
           </div>
         </div>
         {/* Notifications */}
