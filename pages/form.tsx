@@ -18,12 +18,13 @@ export default function DynamicForm() {
     { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
   ]);
 
-  // مقدارهایی که کاربر frontend وارد می‌کنه
   const [userValues, setUserValues] = useState<Record<string, string>>({});
   const [textareaValue, setTextareaValue] = useState('');
 
-  const addField = () => setFields([...fields, { id: crypto.randomUUID(), label: '', type: '', content: '' }]);
+  const addField = () =>
+    setFields([...fields, { id: crypto.randomUUID(), label: '', type: '', content: '' }]);
   const removeField = (id: string) => setFields(fields.filter(f => f.id !== id));
+
   const handleChange = (id: string, key: 'label' | 'type', value: string) => {
     setFields(fields.map(f => (f.id === id ? { ...f, [key]: value } : f)));
   };
@@ -35,10 +36,8 @@ export default function DynamicForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // برای CMS
     const validFields: Field[] = fields.filter(f => f.label.trim() || f.type === 'textarea');
 
-    // اگر بخوای برای frontend هم submit داشته باشی:
     const submission = validFields.map(f => ({
       ...f,
       content: userValues[f.id] || '', // مقدار وارد شده توسط کاربر
@@ -124,7 +123,7 @@ export default function DynamicForm() {
                 value={userValues[field.id] || ''}
                 onChange={e => handleUserValueChange(field.id, e.target.value)}
                 className={fieldClasses}
-                disabled={true} // CMS نمی‌تواند چیزی وارد کند
+                disabled
               />
             )}
 
@@ -155,7 +154,7 @@ export default function DynamicForm() {
             className={`${fieldClasses} w-full h-24`}
             value={textareaValue}
             onChange={e => setTextareaValue(e.target.value)}
-            disabled={true} // CMS نمی‌تواند چیزی وارد کند
+            disabled
           />
         </div>
 
@@ -169,6 +168,30 @@ export default function DynamicForm() {
           </button>
         </div>
       </form>
+
+      {/* نمایش مقادیر وارد شده توسط کاربر */}
+      {Object.keys(userValues).length > 0 || textareaValue ? (
+        <div className="mt-6 p-4 border rounded-lg bg-gray-50">
+          <h2 className="font-bold mb-2 text-lg">مقادیر وارد شده توسط کاربر</h2>
+          <div className="space-y-2">
+            {fields.map(field => {
+              if (!userValues[field.id]) return null;
+              return (
+                <div key={field.id} className="flex justify-between border-b pb-1">
+                  <span className="font-medium">{field.label || 'بدون عنوان'}</span>
+                  <span>{userValues[field.id]}</span>
+                </div>
+              );
+            })}
+            {textareaValue && (
+              <div className="flex justify-between border-b pb-1">
+                <span className="font-medium">متن</span>
+                <span>{textareaValue}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
     </AdminLayout>
   );
 }
