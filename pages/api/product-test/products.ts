@@ -495,9 +495,9 @@ export async function createProductInputField(
       }
     `,
     variables: {
-      id,
       data: {
-        label: f.label,
+        product: { connect: { id: productId } },
+        label: f.label ?? "",
         placeholder: f.placeholder ?? "",
         fieldType: f.fieldType,
         required: f.required,
