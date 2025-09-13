@@ -113,6 +113,12 @@ export default function EditProductPage() {
         setSelectedFolder(data.folders?.[0] ?? "");
       });
   }, []);
+const normalizedFields = inputFields.map(f => ({
+  ...f,
+  required: f.required === "optional" ? "optional" : "required",
+  fieldType: f.fieldType || "text",
+  label: f.label || "Field",
+}));
 
   useEffect(() => {
     if (!productId) return;
@@ -138,8 +144,17 @@ export default function EditProductPage() {
       setGalleryUrls(product.galleryUrls || []);
       setSelectedCategoryId(product.category?.id || "");
       setProductDiscounts(product.discounts || []);
-      setInputFields(product.inputFields ?? []);
+setInputFields(
+  (product.inputFields ?? []).map((f: any) => ({
+    id: f.id,
+    label: f.label || "",        // ← make sure label is defined
+    placeholder: f.placeholder || "",
+    fieldType: f.fieldType || "text",
+required: f.required === "optional" ? "optional" : "required",
+  }))
+);
 
+console.log(product.inputFields)
       const attrMap: Record<string, Set<string>> = {};
       product.variants?.forEach((variant: any) => {
         variant.attributeValues.forEach((av: any) => {
@@ -284,7 +299,7 @@ export default function EditProductPage() {
               discounts: v.discounts || [],
             })),
             discounts: productDiscounts,
-            inputFields,
+            inputFields: normalizedFields,
           },
         }),
       });

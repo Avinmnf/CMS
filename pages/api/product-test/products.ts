@@ -91,31 +91,38 @@ export default async function handler(
 // ================== GET ==================
 async function handleGetRequest(res: NextApiResponse) {
   const query = `
-    query {
-      products {
+  query {
+    products {
+      id
+      title
+      slug
+      description
+      seoTitle
+      seoDescription
+      status
+      content
+      imageUrl
+      galleryUrls
+      createdAt
+      category { id title }
+      discounts { id title percentage startDate endDate active }
+      variants {
         id
-        title
-        slug
-        description
-        seoTitle
-        seoDescription
-        status
-        content
-        imageUrl
-        galleryUrls
-        createdAt
-        category { id title }
+        attributeValues { id value attribute { id name } }
+        prices { amount priceType createdAt }
+        stockTransactions { quantity date type }
         discounts { id title percentage startDate endDate active }
-        variants {
-          id
-          attributeValues { id value attribute { id name } }
-          prices { amount priceType createdAt }
-          stockTransactions { quantity date type }
-          discounts { id title percentage startDate endDate active }
-        }
+      }
+      inputFields {
+        id
+        label
+        placeholder
+        fieldType
+        required
       }
     }
-  `;
+  }
+`;
 
   const response = await fetch(GRAPHQL_URL, {
     method: "POST",
@@ -253,7 +260,7 @@ async function handleCreateOrUpdateRequest(
 
     const productId =
       method === "POST" ? productJson.data.createProduct.id : id!;
-await handleProductInputFields(method, productId, inputFields);
+    await handleProductInputFields(method, productId, inputFields);
 
     // 2) Variants
     for (let i = 0; i < variants.length; i++) {
@@ -277,7 +284,6 @@ await handleProductInputFields(method, productId, inputFields);
       } successfully`,
       productId,
     });
-    
   } catch (error) {
     console.error("Error in product operation:", error);
     const msg = error instanceof Error ? error.message : "Unknown error";
@@ -489,8 +495,8 @@ export async function createProductInputField(
       }
     `,
     variables: {
+      id,
       data: {
-        product: { connect: { id: productId } },
         label: f.label,
         placeholder: f.placeholder ?? "",
         fieldType: f.fieldType,
@@ -516,7 +522,10 @@ export async function updateProductInputField(
   const mutation = {
     query: `
       mutation UpdatePIF($id: ID!, $data: ProductInputFieldUpdateInput!) {
-        updateProductInputField(where: { id: $id }, data: $data) { id }
+        updateProductInputField(where: { id: $id }, data: $data) { 
+        id
+        label
+        }
       }
     `,
     variables: {
