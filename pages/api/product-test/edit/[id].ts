@@ -32,7 +32,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             variants { 
               id
               attributeValues { id value attribute { id name } }
-              price
+              prices
               stock
               discounts { id title percentage startDate endDate active }
             }
