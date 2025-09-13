@@ -11,9 +11,54 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     // ==========================
-    // GET → گرفتن لیست Form ها و آیتم‌ها
+    // GET → گرفتن فرم‌ها و مقادیر کاربران
     // ==========================
     if (req.method === "GET") {
+      const { submissions, formId } = req.query;
+
+      // اگر درخواست برای دریافت مقادیر کاربران است
+      if (submissions === "true") {
+        if (!formId) return res.status(400).json({ error: "formId الزامی است" });
+
+        const query = `
+          query FormSubmissions($where: FormWhereUniqueInput!) {
+            form(where: $where) {
+              id
+              submissions {
+                id
+                data
+              }
+            }
+          }
+        `;
+
+        const gqlRes = await fetch(GRAPHQL_URL!, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ query, variables: { where: { id: formId } } }),
+        });
+
+        const result = await gqlRes.json();
+        if (result.errors) {
+          console.error("GraphQL GET submissions errors:", result.errors);
+          return res.status(500).json({ success: false, error: result.errors });
+        }
+
+        const submissionsData = result.data.form.submissions.map((s: any) => {
+          try {
+            return JSON.parse(s.data);
+          } catch {
+            return s.data;
+          }
+        });
+
+        return res.status(200).json({ success: true, submissions: submissionsData });
+      }
+
+      // دریافت لیست فرم‌ها و آیتم‌ها
       const query = `
         query {
           forms(orderBy: { id: desc }) {
@@ -42,7 +87,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const result = await gqlRes.json();
       if (result.errors) {
-        console.error("GraphQL GET errors:", JSON.stringify(result.errors, null, 2));
+        console.error("GraphQL GET errors:", result.errors);
         return res.status(500).json({ success: false, error: result.errors });
       }
 
@@ -72,7 +117,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         const result = await gqlRes.json();
         if (result.errors) {
-          console.error("GraphQL DELETE item errors:", JSON.stringify(result.errors, null, 2));
+          console.error("GraphQL DELETE item errors:", result.errors);
           return res.status(500).json({ error: result.errors });
         }
         return res.status(200).json({ success: true, deletedId: result.data.deleteFormItem.id });
@@ -95,7 +140,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         const result = await gqlRes.json();
         if (result.errors) {
-          console.error("GraphQL DELETE form errors:", JSON.stringify(result.errors, null, 2));
+          console.error("GraphQL DELETE form errors:", result.errors);
           return res.status(500).json({ error: result.errors });
         }
         return res.status(200).json({ success: true, deletedId: result.data.deleteForm.id });
@@ -145,7 +190,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const formResult = await formRes.json();
       if (formResult.errors) {
-        console.error("GraphQL CREATE form errors:", JSON.stringify(formResult.errors, null, 2));
+        console.error("GraphQL CREATE form errors:", formResult.errors);
         return res.status(500).json({ error: formResult.errors });
       }
 
@@ -160,14 +205,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           label: f.label?.trim() || "",
         };
 
-        if (f.type === "textarea") {
-          dataInput.type = "textarea";
-          dataInput.content = f.content || "";
-        }
-
-        if (f.parentId) {
-          dataInput.parent = { connect: { id: f.parentId } };
-        }
+        if (f.type === "textarea") dataInput.content = f.content || "";
+        if (f.parentId) dataInput.parent = { connect: { id: f.parentId } };
 
         const mutation = `
           mutation CreateFormItem($data: FormItemCreateInput!) {
@@ -194,7 +233,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         const result = await gqlRes.json();
         if (result.errors) {
-          console.error("GraphQL CREATE item errors:", JSON.stringify(result.errors, null, 2));
+          console.error("GraphQL CREATE item errors:", result.errors);
           return res.status(500).json({ error: result.errors });
         }
 
@@ -226,10 +265,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           body: JSON.stringify({ query: mutation, variables: { where: { id: formId }, data: { title } } }),
         });
         const result = await gqlRes.json();
-        if (result.errors) {
-          console.error("GraphQL UPDATE form errors:", JSON.stringify(result.errors, null, 2));
-          return res.status(500).json({ success: false, error: result.errors });
-        }
+        if (result.errors) return res.status(500).json({ success: false, error: result.errors });
         return res.status(200).json({ success: true, data: result.data.updateForm });
       }
 
@@ -250,10 +286,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           body: JSON.stringify({ query: mutation, variables: { where: { id: itemId }, data: dataInput } }),
         });
         const result = await gqlRes.json();
-        if (result.errors) {
-          console.error("GraphQL UPDATE item errors:", JSON.stringify(result.errors, null, 2));
-          return res.status(500).json({ success: false, error: result.errors });
-        }
+        if (result.errors) return res.status(500).json({ success: false, error: result.errors });
         return res.status(200).json({ success: true, data: result.data.updateFormItem });
       }
 

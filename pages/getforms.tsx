@@ -26,9 +26,10 @@ export default function FormsPage() {
   const [editFormTitle, setEditFormTitle] = useState<string>("");
 
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  const [editingItemData, setEditingItemData] = useState<{ label: string }>({
-    label: "",
-  });
+  const [editingItemData, setEditingItemData] = useState<{ label: string }>({ label: "" });
+
+  // مقادیر وارد شده توسط کاربران برای هر فرم
+  const [formSubmissions, setFormSubmissions] = useState<Record<string, Record<string, string>[]>>({});
 
   useEffect(() => {
     fetchForms();
@@ -63,13 +64,19 @@ export default function FormsPage() {
     }
   };
 
+  // حذف فرم
   const handleDeleteForm = async (formId: string) => {
     if (!window.confirm("آیا از حذف کل این فرم مطمئن هستید؟")) return;
     try {
-      const res = await fetch(`/api/form?formId=${formId}`, { method: "DELETE" });
+      const res = await fetch(`/api/form?formId=${encodeURIComponent(formId)}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         setForms((prev) => prev.filter((form) => form.id !== formId));
+        setFormSubmissions((prev) => {
+          const copy = { ...prev };
+          delete copy[formId];
+          return copy;
+        });
       } else {
         alert("خطا در حذف فرم: " + (data.error || "نامشخص"));
       }
@@ -79,10 +86,11 @@ export default function FormsPage() {
     }
   };
 
+  // حذف آیتم
   const handleDeleteItem = async (formId: string, itemId: string) => {
     if (!window.confirm("آیا از حذف این آیتم مطمئن هستید؟")) return;
     try {
-      const res = await fetch(`/api/form?itemId=${itemId}`, { method: "DELETE" });
+      const res = await fetch(`/api/form?itemId=${encodeURIComponent(itemId)}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         setForms((prev) =>
@@ -129,7 +137,7 @@ export default function FormsPage() {
 
   const startEditItem = (item: FormItem) => {
     setEditingItemId(item.id);
-    setEditingItemData({ label: item.label }); // فقط label قابل ویرایش
+    setEditingItemData({ label: item.label });
   };
 
   const saveItem = async (formId: string, itemId: string) => {
@@ -154,6 +162,28 @@ export default function FormsPage() {
         setEditingItemId(null);
       } else {
         alert("خطا در ویرایش آیتم: " + (data.error || "نامشخص"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("خطا در اتصال به سرور");
+    }
+  };
+
+  // دریافت مقادیر کاربران برای یک فرم — اصلاح شده با POST و encode
+  const fetchFormSubmissions = async (formId: string) => {
+    if (!formId) return;
+    try {
+    const res = await fetch("/api/submissions", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ formId }),
+});
+
+      const data = await res.json();
+      if (data.success) {
+        setFormSubmissions(prev => ({ ...prev, [formId]: data.submissions }));
+      } else {
+        alert("خطا در گرفتن مقادیر کاربران: " + (data.error || "نامشخص"));
       }
     } catch (err) {
       console.error(err);
@@ -295,6 +325,12 @@ export default function FormsPage() {
                         >
                           <FaTrash />
                         </button>
+                        <button
+                          onClick={() => fetchFormSubmissions(form.id)}
+                          className="text-purple-500 hover:text-purple-700"
+                        >
+                          نمایش مقادیر کاربران
+                        </button>
                       </div>
                     </div>
                   )}
@@ -304,6 +340,24 @@ export default function FormsPage() {
                   renderItems(form.items, form.id, 0)
                 ) : (
                   <div className="text-gray-500 text-center">این فرم هنوز آیتمی ندارد.</div>
+                )}
+
+                {/* نمایش مقادیر کاربران */}
+                {formSubmissions[form.id] && formSubmissions[form.id].length > 0 && (
+                  <div className="mt-4 p-4 border rounded-lg bg-gray-50">
+                    <h3 className="font-bold mb-2 text-gray-700">مقادیر کاربران</h3>
+                    {formSubmissions[form.id].map((submission, index) => (
+                      <div key={index} className="mb-2">
+                        <p className="font-semibold">کاربر {index + 1}:</p>
+                        {Object.entries(submission).map(([key, value]) => (
+                          <div key={key} className="flex justify-between border-b py-1">
+                            <span className="text-gray-600">{key}</span>
+                            <span className="text-gray-800">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             );
