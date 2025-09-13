@@ -1,13 +1,13 @@
-"use client";
+'use client';
 import { useEffect, useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
 import { FaTrash, FaEdit, FaSave, FaTimes } from "react-icons/fa";
 
 type FormItem = {
   id: string;
-  label?: string;
-  type?: string;
-  content?: string;
+  label: string;
+  type: string;
+  content: string; // همیشه string، غیرقابل ادیت
   children?: FormItem[];
 };
 
@@ -26,9 +26,8 @@ export default function FormsPage() {
   const [editFormTitle, setEditFormTitle] = useState<string>("");
 
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  const [editingItemData, setEditingItemData] = useState<{ label: string; content: string }>({
+  const [editingItemData, setEditingItemData] = useState<{ label: string }>({
     label: "",
-    content: "",
   });
 
   useEffect(() => {
@@ -42,7 +41,17 @@ export default function FormsPage() {
       const res = await fetch("/api/form", { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
-        setForms(data.data);
+        const normalized: FormData[] = data.data.map((form: any) => ({
+          ...form,
+          items: form.items.map((i: any) => ({
+            id: i.id,
+            label: i.label || "",
+            type: i.type || "text",
+            content: i.content || "",
+            children: i.children || [],
+          })),
+        }));
+        setForms(normalized);
       } else {
         setError("خطا در گرفتن فرم‌ها");
       }
@@ -120,7 +129,7 @@ export default function FormsPage() {
 
   const startEditItem = (item: FormItem) => {
     setEditingItemId(item.id);
-    setEditingItemData({ label: item.label || "", content: item.content || "" });
+    setEditingItemData({ label: item.label }); // فقط label قابل ویرایش
   };
 
   const saveItem = async (formId: string, itemId: string) => {
@@ -130,7 +139,7 @@ export default function FormsPage() {
       const res = await fetch("/api/form", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ itemId, label: itemData.label, content: itemData.content }),
+        body: JSON.stringify({ itemId, label: itemData.label }),
       });
       const data = await res.json();
       if (data.success) {
@@ -138,7 +147,7 @@ export default function FormsPage() {
           prev.map((form) => ({
             ...form,
             items: form.items.map((i) =>
-              i.id === itemId ? { ...i, label: itemData.label, content: itemData.content } : i
+              i.id === itemId ? { ...i, label: itemData.label } : i
             ),
           }))
         );
@@ -152,74 +161,79 @@ export default function FormsPage() {
     }
   };
 
-const renderItems = (items: FormItem[], formId: string, level = 0) => {
-  return items.map((item) => {
-    const isEditing = editingItemId === item.id;
+  const renderItems = (items: FormItem[], formId: string, level = 0) => {
+    return items.map((item) => {
+      const isEditing = editingItemId === item.id;
 
-    return (
-      <div key={item.id} style={{ marginLeft: level * 20 }}>
-        <div className="p-3 border rounded-lg bg-gray-50 mb-2 flex justify-between items-start">
-          <div>
-            {isEditing ? (
-              <div className="flex flex-col gap-1">
-                {/* فقط فیلد label قابل ویرایش است */}
-                <input
-                  type="text"
-                  value={editingItemData.label}
-                  onChange={(e) =>
-                    setEditingItemData((prev) => ({ ...prev, label: e.target.value }))
-                  }
-                  className="border px-2 py-1 rounded"
-                />
-              </div>
-            ) : (
-              <>
-                <span className="font-medium text-gray-700">{item.label || "بدون برچسب"}</span>
-              </>
-            )}
+      return (
+        <div key={item.id} style={{ marginLeft: level * 20 }}>
+          <div className="p-3 border rounded-lg bg-gray-50 mb-2 flex justify-between items-start">
+            <div>
+              {isEditing ? (
+                <div className="flex flex-col gap-1">
+                  <input
+                    type="text"
+                    value={editingItemData.label}
+                    onChange={(e) =>
+                      setEditingItemData((prev) => ({ ...prev, label: e.target.value }))
+                    }
+                    className="border px-2 py-1 rounded mb-1"
+                  />
+                  <input
+                    type="text"
+                    value={item.content}
+                    className="border px-2 py-1 rounded bg-gray-100 cursor-not-allowed"
+                    disabled
+                  />
+                </div>
+              ) : (
+                <>
+                  <span className="font-medium text-gray-700">{item.label}</span>{" "}
+                  <span className="text-gray-600">{item.content || "—"}</span>
+                </>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              {isEditing ? (
+                <>
+                  <button
+                    onClick={() => saveItem(formId, item.id)}
+                    className="text-green-500 hover:text-green-700"
+                  >
+                    <FaSave />
+                  </button>
+                  <button
+                    onClick={() => setEditingItemId(null)}
+                    className="text-gray-500 hover:text-gray-700"
+                  >
+                    <FaTimes />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => startEditItem(item)}
+                    className="text-blue-500 hover:text-blue-700"
+                  >
+                    <FaEdit />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteItem(formId, item.id)}
+                    className="text-red-500 hover:text-red-700"
+                  >
+                    <FaTrash />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
-          <div className="flex gap-2">
-            {isEditing ? (
-              <>
-                <button
-                  onClick={() => saveItem(formId, item.id)}
-                  className="text-green-500 hover:text-green-700"
-                >
-                  <FaSave />
-                </button>
-                <button
-                  onClick={() => setEditingItemId(null)}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  <FaTimes />
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => startEditItem(item)}
-                  className="text-blue-500 hover:text-blue-700"
-                >
-                  <FaEdit />
-                </button>
-                <button
-                  onClick={() => handleDeleteItem(formId, item.id)}
-                  className="text-red-500 hover:text-red-700"
-                >
-                  <FaTrash />
-                </button>
-              </>
-            )}
-          </div>
+          {item.children && item.children.length > 0 && renderItems(item.children, formId, level + 1)}
         </div>
-
-        {item.children && item.children.length > 0 && renderItems(item.children, formId, level + 1)}
-      </div>
-    );
-  });
-};
-
+      );
+    });
+  };
 
   return (
     <AdminLayout>
