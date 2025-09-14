@@ -179,26 +179,31 @@ const saveItem = async (formId: string, itemId: string) => {
 };
 
 
-  const fetchFormSubmissions = async (formId: string) => {
-    if (!formId) return;
-    try {
-      const res = await fetch("/api/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ formId }),
-      });
+const fetchFormSubmissions = async (formId: string) => {
+  if (!formId) return;
+  try {
+    const res = await fetch("/api/submissions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ formId }),
+    });
 
-      const data = await res.json();
-      if (data.success) {
-        setFormSubmissions(prev => ({ ...prev, [formId]: data.submissions }));
-      } else {
-        alert("خطا در گرفتن مقادیر کاربران: " + (data.error || "نامشخص"));
-      }
-    } catch (err) {
-      console.error(err);
-      alert("خطا در اتصال به سرور");
+    const data = await res.json();
+    if (data.success) {
+      console.log("📥 داده‌های خام:", data);
+
+      // موقت برای تست
+      alert("📌 داده‌های کاربران:\n" + JSON.stringify(data.submissions, null, 2));
+
+      setFormSubmissions(prev => ({ ...prev, [formId]: data.submissions }));
+    } else {
+      alert("خطا در گرفتن مقادیر کاربران: " + (data.error || "نامشخص"));
     }
-  };
+  } catch (err) {
+    console.error(err);
+    alert("خطا در اتصال به سرور");
+  }
+};
 
 const renderItems = (items: FormItem[], formId: string, level = 0) => {
   return items.map((item) => {
