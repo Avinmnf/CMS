@@ -6,59 +6,62 @@ type Field = {
   id: string;
   label: string;
   type: 'text' | 'number' | 'email' | '' | 'textarea';
-  content: string;
+  content?: string;
   parentId?: string | null;
 };
 
 export default function DynamicForm() {
   const [title, setTitle] = useState('');
+  // شروع با 3 فیلد خالی
   const [fields, setFields] = useState<Field[]>([
-    { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
-    { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
-    { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
+    { id: crypto.randomUUID(), label: '', type: 'text' },
+    { id: crypto.randomUUID(), label: '', type: 'text' },
+    { id: crypto.randomUUID(), label: '', type: 'text' },
   ]);
-
-  const [userValues, setUserValues] = useState<Record<string, string>>({});
   const [textareaValue, setTextareaValue] = useState('');
 
-  const addField = () =>
-    setFields([...fields, { id: crypto.randomUUID(), label: '', type: '', content: '' }]);
-  const removeField = (id: string) => setFields(fields.filter(f => f.id !== id));
-
-  const handleChange = (id: string, key: 'label' | 'type', value: string) => {
-    setFields(fields.map(f => (f.id === id ? { ...f, [key]: value } : f)));
+  const addField = () => {
+    setFields([...fields, { id: crypto.randomUUID(), label: '', type: '' }]);
   };
 
-  const handleUserValueChange = (id: string, value: string) => {
-    setUserValues(prev => ({ ...prev, [id]: value }));
+  const removeField = (id: string) => {
+    setFields(fields.filter(f => f.id !== id));
+  };
+
+  const handleChange = (id: string, key: 'label' | 'type', value: string) => {
+    setFields(fields.map(f => f.id === id ? { ...f, [key]: value } : f));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validFields: Field[] = fields
+      .map(f => (!f.label.trim() && f.type !== 'textarea' ? null : { ...f, type: f.type || '' }))
+      .filter((f): f is Field => f !== null);
 
-    const validFields: Field[] = fields.filter(f => f.label.trim() || f.type === 'textarea');
+    if (textareaValue.trim() !== '') {
+      validFields.push({ id: crypto.randomUUID(), label: '', type: 'textarea', content: textareaValue });
+    }
 
-    const submission = validFields.map(f => ({
-      ...f,
-      content: userValues[f.id] || '', // مقدار وارد شده توسط کاربر
-    }));
+    if (validFields.length === 0) {
+      alert('لطفاً حداقل یک فیلد با مقدار وارد کنید.');
+      return;
+    }
 
     try {
       const res = await fetch('/api/form', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim() || 'فرم بدون عنوان', fields: submission }),
+        body: JSON.stringify({ title: title.trim() || 'فرم بدون عنوان', fields: validFields }),
       });
       const data = await res.json();
       if (data.success) {
         alert('فرم ذخیره شد!✅');
         setTitle('');
         setFields([
-          { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
-          { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
-          { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
+          { id: crypto.randomUUID(), label: '', type: 'text' },
+          { id: crypto.randomUUID(), label: '', type: 'text' },
+          { id: crypto.randomUUID(), label: '', type: 'text' },
         ]);
-        setUserValues({});
         setTextareaValue('');
       } else {
         alert('خطا در ذخیره سازی');
@@ -70,9 +73,12 @@ export default function DynamicForm() {
     }
   };
 
-  const fieldClasses = 'border border-gray-300 p-2 rounded-md flex-1 focus:outline-none focus:ring-2 focus:ring-blue-400';
-  const selectClasses = 'border border-gray-300 p-2 rounded-md w-36 focus:outline-none focus:ring-2 focus:ring-blue-400';
-  const buttonClasses = 'px-3 py-1 rounded-md text-white transition-colors';
+  const fieldClasses =
+    'border border-gray-300 p-2 rounded-md flex-1 focus:outline-none focus:ring-2 focus:ring-blue-400';
+  const selectClasses =
+    'border border-gray-300 p-2 rounded-md w-36 focus:outline-none focus:ring-2 focus:ring-blue-400';
+  const buttonClasses =
+    'px-3 py-1 rounded-md text-white transition-colors';
 
   return (
     <AdminLayout>
@@ -92,9 +98,8 @@ export default function DynamicForm() {
         <hr className="my-4 border-gray-300" />
 
         {/* فیلدهای فرم */}
-        {fields.map(field => (
+        {fields.map((field) => (
           <div key={field.id} className="flex gap-2 items-start">
-            {/* عنوان */}
             <input
               type="text"
               placeholder="عنوان"
@@ -103,7 +108,6 @@ export default function DynamicForm() {
               className={fieldClasses}
             />
 
-            {/* نوع */}
             <select
               value={field.type}
               onChange={e => handleChange(field.id, 'type', e.target.value)}
@@ -115,18 +119,6 @@ export default function DynamicForm() {
               <option value="">-----</option>
             </select>
 
-            {/* مقدار فقط frontend */}
-            {field.type !== 'textarea' && (
-              <input
-                type={field.type || 'text'}
-                placeholder="مقدار"
-                value={userValues[field.id] || ''}
-                onChange={e => handleUserValueChange(field.id, e.target.value)}
-                className={fieldClasses}
-                disabled
-              />
-            )}
-
             <button
               type="button"
               onClick={() => removeField(field.id)}
@@ -137,7 +129,6 @@ export default function DynamicForm() {
           </div>
         ))}
 
-        {/* دکمه افزودن فیلد */}
         <button
           type="button"
           onClick={addField}
@@ -154,44 +145,19 @@ export default function DynamicForm() {
             className={`${fieldClasses} w-full h-24`}
             value={textareaValue}
             onChange={e => setTextareaValue(e.target.value)}
-            disabled
           />
         </div>
 
-        {/* دکمه ذخیره */}
+        {/* دکمه‌ها */}
         <div className="flex gap-3 flex-wrap">
           <button
             type="submit"
-            className="px-4 py-2 bg-green-700 text-white rounded-md hover:bg-green-600 transition-colors"
+            className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors"
           >
             ذخیره فرم
           </button>
         </div>
       </form>
-
-      {/* نمایش مقادیر وارد شده توسط کاربر */}
-      {Object.keys(userValues).length > 0 || textareaValue ? (
-        <div className="mt-6 p-4 border rounded-lg bg-gray-50">
-          <h2 className="font-bold mb-2 text-lg">مقادیر وارد شده توسط کاربر</h2>
-          <div className="space-y-2">
-            {fields.map(field => {
-              if (!userValues[field.id]) return null;
-              return (
-                <div key={field.id} className="flex justify-between border-b pb-1">
-                  <span className="font-medium">{field.label || 'بدون عنوان'}</span>
-                  <span>{userValues[field.id]}</span>
-                </div>
-              );
-            })}
-            {textareaValue && (
-              <div className="flex justify-between border-b pb-1">
-                <span className="font-medium">متن</span>
-                <span>{textareaValue}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
     </AdminLayout>
   );
 }
