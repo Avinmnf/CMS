@@ -270,25 +270,33 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       // ویرایش آیتم
-      if (itemId && (label !== undefined || content !== undefined)) {
-        const mutation = `
-          mutation UpdateFormItem($where: FormItemWhereUniqueInput!, $data: FormItemUpdateInput!) {
-            updateFormItem(where: $where, data: $data) { id title label content }
-          }
-        `;
-        const dataInput: Record<string, any> = {};
-        if (label !== undefined) dataInput.label = label;
-        if (content !== undefined) dataInput.content = content;
+if (itemId && (label !== undefined || content !== undefined)) {
+  const mutation = `
+    mutation UpdateFormItem($where: FormItemWhereUniqueInput!, $data: FormItemUpdateInput!) {
+      updateFormItem(where: $where, data: $data) { id title label content }
+    }
+  `;
+  
+  const dataInput: Record<string, any> = {};
+  if (label !== undefined) dataInput.title = label; // <-- تغییر label به title
+  if (content !== undefined) dataInput.content = content;
 
-        const gqlRes = await fetch(GRAPHQL_URL!, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ query: mutation, variables: { where: { id: itemId }, data: dataInput } }),
-        });
-        const result = await gqlRes.json();
-        if (result.errors) return res.status(500).json({ success: false, error: result.errors });
-        return res.status(200).json({ success: true, data: result.data.updateFormItem });
-      }
+  console.log("Updating item:", { itemId, dataInput });
+  const gqlRes = await fetch(GRAPHQL_URL!, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ query: mutation, variables: { where: { id: itemId }, data: dataInput } }),
+  });
+
+  const result = await gqlRes.json();
+  if (result.errors) {
+    console.error("GraphQL UPDATE item errors:", result.errors);
+    return res.status(500).json({ success: false, error: result.errors });
+  }
+  console.log("Item updated:", result.data.updateFormItem);
+  return res.status(200).json({ success: true, data: result.data.updateFormItem });
+}
+
 
       return res.status(400).json({ error: "اطلاعات کافی برای ویرایش ارسال نشده است" });
     }

@@ -140,47 +140,47 @@ export default function FormsPage() {
     setEditingItemData({ label: item.label, content: item.content }); // اصلاح شد
   };
 
-  const saveItem = async (formId: string, itemId: string) => {
-    if (!editingItemId || editingItemId !== itemId) return;
-    const itemData = editingItemData;
+const saveItem = async (formId: string, itemId: string) => {
+  if (!editingItemId || editingItemId !== itemId) return;
 
-    try {
-      const res = await fetch("/api/form", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ itemId, label: itemData.label, content: itemData.content }),
-      });
-      const data = await res.json();
+  try {
+    const res = await fetch("/api/form", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        itemId,
+        label: editingItemData.label,
+        content: editingItemData.content,
+      }),
+    });
+    const data = await res.json();
 
-      if (data.success) {
-        setForms((prev) =>
-          prev.map((form) =>
-            form.id === formId
-              ? {
-                  ...form,
-                  items: form.items.map((i) =>
-                    i.id === itemId
-                      ? {
-                          ...i,
-                          label: itemData.label,
-                          content: itemData.content, // فقط مقدار جدید بذار
-                        }
-                      : i
-                  ),
-                }
-              : form
-          )
-        );
-        setEditingItemId(null);
-        setEditingItemData({ label: "", content: "" });
-      } else {
-        alert("خطا در ویرایش آیتم: " + (data.error || "نامشخص"));
-      }
-    } catch (err) {
-      console.error(err);
-      alert("خطا در اتصال به سرور");
+    if (data.success) {
+      setForms(prev =>
+        prev.map(form =>
+          form.id === formId
+            ? {
+                ...form,
+                items: form.items.map(i =>
+                  i.id === itemId
+                    ? { ...i, label: editingItemData.label, content: editingItemData.content, title: editingItemData.label }
+                    : i
+                ),
+              }
+            : form
+        )
+      );
+      setEditingItemId(null);
+      setEditingItemData({ label: "", content: "" });
+    } else {
+      alert("خطا در ویرایش آیتم: " + (data.error || "نامشخص"));
     }
-  };
+  } catch (err) {
+    console.error(err);
+    alert("خطا در اتصال به سرور");
+  }
+};
+
 
   const fetchFormSubmissions = async (formId: string) => {
     if (!formId) return;
