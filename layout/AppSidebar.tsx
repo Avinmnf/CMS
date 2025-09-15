@@ -261,6 +261,10 @@ const AppSidebar: React.FC = () => {
           />
         </svg>
       ),
+      children: [
+        { href: "/orders", label: "همه سفارشات" },
+        { href: "/orderitems", label: "جزئیات سفارشات" },
+      ],
     },
     {
       href: "/coupons",
@@ -402,31 +406,58 @@ const AppSidebar: React.FC = () => {
         </svg>
       ),
     },
-   {
-  href: "/form",
-  label: "فرم ساز",
-  icon: (
-<svg
-  className="w-5 ml-2"
-  fill="none"
-  stroke="currentColor"
-  viewBox="0 0 24 24"
-  xmlns="http://www.w3.org/2000/svg"
->
-  <rect x="3" y="4" width="18" height="16" rx="2" ry="2" strokeWidth={2} />
-  <line x1="7" y1="8" x2="17" y2="8" strokeWidth={2} strokeLinecap="round" />
-  <line x1="7" y1="12" x2="17" y2="12" strokeWidth={2} strokeLinecap="round" />
-  <line x1="7" y1="16" x2="12" y2="16" strokeWidth={2} strokeLinecap="round" />
-</svg>
+    {
+      href: "/form",
+      label: "فرم ساز",
+      icon: (
+        <svg
+          className="w-5 ml-2"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <rect
+            x="3"
+            y="4"
+            width="18"
+            height="16"
+            rx="2"
+            ry="2"
+            strokeWidth={2}
+          />
+          <line
+            x1="7"
+            y1="8"
+            x2="17"
+            y2="8"
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+          <line
+            x1="7"
+            y1="12"
+            x2="17"
+            y2="12"
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+          <line
+            x1="7"
+            y1="16"
+            x2="12"
+            y2="16"
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
 
-  ),
-  
- children: [
-      { href: "/form", label: " ساخت فرم " },
+      children: [
+        { href: "/form", label: " ساخت فرم " },
         { href: "/getforms", label: "لیست فرم ها" },
       ],
     },
-
   ];
 
   return (
