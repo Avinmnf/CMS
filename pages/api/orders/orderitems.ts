@@ -13,7 +13,7 @@ export default async function handler(
     }
 
     const gqlQuery = `
-      query GetAllOrderItems {
+        query GetAllOrderItems {
         orderItems {
           id
           quantity
@@ -21,7 +21,9 @@ export default async function handler(
           finalPrice
           status
           adminStatus
+          delayed
           completionTime
+          deadline
           order {
             id
             customerName
@@ -30,20 +32,11 @@ export default async function handler(
           }
           variant {
             id
-            product {
-              id
-              title
-            }
-            attributeValues {
-              value
-              attribute { name }
-            }
+            product { id title }
+            attributeValues { value attribute { name } }
           }
-          inputValues {
-            id
-            value
-            field { label }
-          }
+          inputValues { id value field { label } }
+          user { id name }
         }
       }
     `;

@@ -3,17 +3,31 @@ import type { NextApiRequest, NextApiResponse } from "next";
 const GRAPHQL_URL =
   process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  try {
-    if (req.method !== "PUT") {
-      return res.status(405).json({ error: "Method not allowed" });
-    }
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "PUT") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
 
-    const { itemId, adminStatus, completionTime } = req.body;
+  try {
+    const { itemId, adminStatus, completionTime, deadline } = req.body;
     if (!itemId) return res.status(400).json({ error: "Missing itemId" });
+
+    // Build payload
+    const dataPayload: Record<string, any> = {};
+    if (adminStatus) dataPayload.adminStatus = adminStatus;
+    if (completionTime) dataPayload.completionTime = completionTime;
+    if (deadline) dataPayload.deadline = deadline;
+
+    // Compute delayed: if deadline exists and completionTime (or now) > deadline
+    if (deadline || completionTime) {
+      const now = new Date();
+      const compTime = completionTime ? new Date(completionTime) : null;
+      const dl = deadline ? new Date(deadline) : null;
+
+      if (dl) {
+        dataPayload.delayed = compTime ? compTime > dl : now > dl;
+      }
+    }
 
     const gqlMutation = `
       mutation UpdateOrderItem($itemId: ID!, $data: OrderItemUpdateInput!) {
@@ -21,22 +35,16 @@ export default async function handler(
           id
           adminStatus
           completionTime
+          deadline
+          delayed
         }
       }
     `;
 
-    const variables = {
-      itemId,
-      data: {
-        ...(adminStatus && { adminStatus }),
-        ...(completionTime && { completionTime }),
-      },
-    };
-
     const response = await fetch(GRAPHQL_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: gqlMutation, variables }),
+      body: JSON.stringify({ query: gqlMutation, variables: { itemId, data: dataPayload } }),
     });
 
     const data = await response.json();
