@@ -1,0 +1,294 @@
+"use client";
+import { useState } from "react";
+import AdminLayout from "@/layout/AdminLayout";
+
+type DataKey =
+  | "pages"
+  | "posts"
+  | "category"
+  | "products"
+  | "productCategory"
+  | "users"
+  | "organizational"
+  | "personalProfile"
+  | "image"
+  | "tag"
+  | "linksCount";
+
+type ModalItem = {
+  id: string;
+  title?: string;
+  name?: string;
+  includeInSitemap: boolean;
+};
+
+export default function SitemapForm() {
+  const [checkboxData, setCheckboxData] = useState<
+    Record<Exclude<DataKey, "linksCount">, boolean>
+  >({
+    pages: false,
+    posts: false,
+    category: false,
+    products: false,
+    productCategory: false,
+    users: false,
+    organizational: false,
+    personalProfile: false,
+    image: false,
+    tag: false,
+  });
+
+  const [linksCount, setLinksCount] = useState<number>(200);
+
+  // ----------------- مودال -----------------
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalItems, setModalItems] = useState<ModalItem[]>([]);
+  const [currentKey, setCurrentKey] = useState<Exclude<DataKey, "linksCount"> | null>(null);
+
+  const openModal = async (key: Exclude<DataKey, "linksCount">, title: string) => {
+    setModalTitle(title);
+    setCurrentKey(key);
+    setModalOpen(true);
+
+    const listKey = mapKeyToList(key);
+    if (!listKey) return;
+
+    const res = await fetch(`/api/sitemap?listKey=${listKey}`);
+    const data = await res.json();
+    if (data.success && Array.isArray(data.data)) {
+      setModalItems(
+        data.data.map((item: any) => ({
+          id: item.id,
+          title: item.title,
+          name: item.name,
+          includeInSitemap: checkboxData[key],
+        }))
+      );
+    } else {
+      setModalItems([]);
+    }
+  };
+
+  const toggleItemCheckbox = (id: string) => {
+    setModalItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, includeInSitemap: !item.includeInSitemap } : item
+      )
+    );
+  };
+
+  const saveModalChanges = () => {
+    // ذخیره تغییرات مودال در checkbox اصلی
+    if (currentKey) {
+      const anyChecked = modalItems.some((item) => item.includeInSitemap);
+      setCheckboxData((prev) => ({ ...prev, [currentKey]: anyChecked }));
+    }
+    setModalOpen(false);
+  };
+  // ----------------------------------------
+
+  const handleCheckbox = (key: Exclude<DataKey, "linksCount">) => {
+    setCheckboxData((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleInput = (value: number) => {
+    setLinksCount(isNaN(value) ? 0 : value);
+  };
+
+  const sections: {
+    title: string;
+    items: { label: string; key: Exclude<DataKey, "linksCount"> }[];
+  }[] = [
+    { title: "تنظیمات سایت مپ برگه‌ها", items: [{ label: "صفحات سایت", key: "pages" }] },
+    {
+      title: "تنظیمات سایت مپ مقالات",
+      items: [
+        { label: "مقالات سایت", key: "posts" },
+        { label: "دسته‌بندی مقالات", key: "category" },
+        { label: "تگ مقالات", key: "tag" },
+      ],
+    },
+    {
+      title: "تنظیمات سایت مپ محصولات",
+      items: [
+        { label: "محصولات", key: "products" },
+        { label: "دسته‌بندی محصولات", key: "productCategory" },
+      ],
+    },
+    { title: "تنظیمات سایت مپ کاربران", items: [{ label: "نویسندگان", key: "users" }] },
+    {
+      title: "تنظیمات سایت مپ کسب و کار",
+      items: [
+        { label: "سازمانی", key: "organizational" },
+        { label: "شخصی", key: "personalProfile" },
+      ],
+    },
+    { title: "تصاویر سایت مپ", items: [{ label: "نمایش تصاویر سایت مپ", key: "image" }] },
+  ];
+
+  const mapKeyToList = (key: Exclude<DataKey, "linksCount">) => {
+    switch (key) {
+      case "pages":
+        return "pages";
+      case "posts":
+        return "posts";
+      case "category":
+        return "categories";
+      case "products":
+        return "products";
+      case "productCategory":
+        return "productCategories";
+      case "users":
+        return "users";
+      case "organizational":
+        return "organizational";
+      case "personalProfile":
+        return "personalProfiles";
+      case "image":
+        return "images";
+      case "tag":
+        return "tags";
+      default:
+        return "";
+    }
+  };
+
+  const handleSave = async () => {
+    const updates: any[] = [];
+
+    for (const section of sections) {
+      for (const item of section.items) {
+        const listKey = mapKeyToList(item.key);
+        if (!listKey) continue;
+
+        const resGet = await fetch(`/api/sitemap?listKey=${listKey}`);
+        const dataGet = await resGet.json();
+        if (!dataGet.success || !dataGet.data || dataGet.data.length === 0) continue;
+
+        const isChecked = checkboxData[item.key];
+
+        dataGet.data.forEach((d: any) => {
+          updates.push({
+            listKey,
+            itemId: d.id,
+            includeInSitemap: isChecked,
+            isIndexed: isChecked,
+          });
+        });
+      }
+    }
+
+    if (updates.length === 0) {
+      alert("هیچ آیتمی برای بروزرسانی وجود ندارد.");
+      return;
+    }
+
+    const res = await fetch("/api/sitemap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+
+    const result = await res.json();
+    console.log("Sitemap saved:", result);
+    alert("تنظیمات سایت مپ ذخیره شد");
+  };
+
+  return (
+    <AdminLayout>
+      <div className="p-6 space-y-6 flex flex-col items-start">
+        <h1 className="text-2xl font-bold mb-4 text-gray-800">تنظیمات سایت مپ</h1>
+
+        {sections.map((section) => (
+          <div
+            key={section.title}
+            className="p-4 border rounded-lg shadow-sm bg-white w-full max-w-md mr-4"
+          >
+            <h2 className="text-lg font-semibold text-gray-700 mr-4">{section.title}</h2>
+            <div className="flex flex-row gap-1 mt-2 flex-wrap">
+              {section.items.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center p-2 border rounded min-w-[160px] gap-2"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checkboxData[item.key]}
+                    onChange={() => handleCheckbox(item.key)}
+                    className="w-5 h-5 accent-blue-500"
+                  />
+                  <span className="text-gray-800">{item.label}</span>
+                  <button
+                    type="button"
+                    onClick={() => openModal(item.key, item.label)}
+                    className="text-blue-500 hover:text-blue-700"
+                  >
+                    ✏️
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div className="p-4 border rounded-lg shadow-sm bg-white w-full max-w-md">
+          <h2 className="text-lg font-semibold text-gray-700">تعداد پیوندها در نقشه سایت</h2>
+          <input
+            type="number"
+            value={linksCount}
+            onChange={(e) => handleInput(parseInt(e.target.value))}
+            className="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400 mt-2"
+          />
+        </div>
+
+        <button
+          onClick={handleSave}
+          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+        >
+          ذخیره تغییرات
+        </button>
+      </div>
+
+      {/* مودال */}
+      {modalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-[600px] max-h-[80vh] overflow-y-auto">
+            <h3 className="text-xl font-bold mb-4">{modalTitle}</h3>
+            {modalItems.length > 0 ? (
+              <ul className="space-y-2">
+                {modalItems.map((item) => (
+                  <li key={item.id} className="p-2 border rounded flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={!!item.includeInSitemap}
+                      onChange={() => toggleItemCheckbox(item.id)}
+                      className="w-4 h-4 accent-blue-500"
+                    />
+                    <span>{item.title || item.name || item.id}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-gray-500">هیچ آیتمی پیدا نشد.</p>
+            )}
+            <div className="mt-4 flex justify-between">
+              <button
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+              >
+                بستن
+              </button>
+              <button
+                onClick={saveModalChanges}
+                className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+              >
+                ذخیره تغییرات
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </AdminLayout>
+  );
+}
