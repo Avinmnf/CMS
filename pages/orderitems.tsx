@@ -275,7 +275,6 @@ export default function OrderItemsPage() {
                       ))}
                     </div>
                   )}
-
                   <p>
                     وضعیت ادمین:{" "}
                     <span
@@ -286,7 +285,6 @@ export default function OrderItemsPage() {
                       {item.adminStatus ? STATUS_LABELS[item.adminStatus] : "—"}
                     </span>
                   </p>
-
                   {/* Admin dropdown */}
                   <select
                     value={item.adminStatus || "pending"}
