@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 
-const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
+const GRAPHQL_URL =
+  process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:3000/api/graphql';
 if (!GRAPHQL_URL) throw new Error('Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined');
 
 export default async function seoProfileHandler(req: NextApiRequest, res: NextApiResponse) {
@@ -10,11 +11,12 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
     switch (method) {
       case 'GET': {
         const { type } = req.query;
+
         const query =
           type === 'personal'
             ? `
               query {
-                personalProfiles {
+                personalProfiles(take: 1) {
                   id
                   fullName
                   email
@@ -31,7 +33,7 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
             `
             : `
               query {
-                organizationals {
+                organizationals(take: 1) {
                   id
                   type
                   fullName
@@ -66,19 +68,25 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
           return res.status(500).json({ message: 'خطای سرور GraphQL', errors: data.errors });
         }
 
-        const result = type === 'personal' ? data.data.personalProfiles?.[0] : data.data.organizationals?.[0];
-        return res.status(200).json(result ?? null);
+        // حتما JSON با key مشخص برگردونیم
+        const result =
+          type === 'personal'
+            ? { personalProfiles: data.data.personalProfiles || [] }
+            : { organizationals: data.data.organizationals || [] };
+
+        return res.status(200).json(result);
       }
 
       case 'POST':
-      case 'PATCH': {
+      case 'PUT': {
         const { id, type, ...fields } = req.body;
-        const isEdit = method === 'PATCH';
+        const isEdit = method === 'PUT';
 
-        // بررسی فیلدهای الزامی PersonalProfile
         if (type === 'personal') {
           if (!fields.fullName || !fields.email) {
-            return res.status(400).json({ message: 'فیلد fullName و email برای PersonalProfile الزامی هستند' });
+            return res
+              .status(400)
+              .json({ message: 'فیلد fullName و email برای PersonalProfile الزامی هستند' });
           }
         }
 
@@ -179,7 +187,7 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
 
         const data = await response.json();
         if (data.errors) {
-          console.error('GraphQL POST/PATCH Errors:', data.errors);
+          console.error('GraphQL POST/PUT Errors:', data.errors);
           return res.status(500).json({ message: 'خطای سرور GraphQL', errors: data.errors });
         }
 
@@ -192,39 +200,7 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
             ? 'updateOrganizational'
             : 'createOrganizational';
 
-        return res.status(isEdit ? 200 : 201).json(data.data[resultKey]);
-      }
-
-      case 'DELETE': {
-        const { id, type } = req.query;
-        if (!id) return res.status(400).json({ message: 'ID الزامی است برای حذف' });
-
-        const mutation =
-          type === 'personal'
-            ? `
-              mutation DeletePersonalProfile($id: ID!) {
-                deletePersonalProfile(where: { id: $id }) { id }
-              }
-            `
-            : `
-              mutation DeleteOrganizational($id: ID!) {
-                deleteOrganizational(where: { id: $id }) { id }
-              }
-            `;
-
-        const response = await fetch(GRAPHQL_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: mutation, variables: { id } }),
-        });
-
-        const data = await response.json();
-        if (data.errors) {
-          console.error('GraphQL DELETE Errors:', data.errors);
-          return res.status(500).json({ message: 'خطای سرور GraphQL', errors: data.errors });
-        }
-
-        return res.status(200).json({ message: 'حذف با موفقیت انجام شد' });
+        return res.status(isEdit ? 200 : 201).json({ data: data.data[resultKey] });
       }
 
       default:

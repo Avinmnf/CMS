@@ -1,5 +1,5 @@
-"use client";
-import { useState } from "react";
+'use client';
+import { useState, useEffect } from "react";
 import AdminLayout from "@/layout/AdminLayout";
 
 type DataKey =
@@ -19,32 +19,65 @@ type ModalItem = {
   id: string;
   title?: string;
   name?: string;
-  includeInSitemap: boolean;
+  excludeFromSitemap: boolean;
 };
 
 export default function SitemapForm() {
-  const [checkboxData, setCheckboxData] = useState<
-    Record<Exclude<DataKey, "linksCount">, boolean>
-  >({
-    pages: false,
-    posts: false,
-    category: false,
-    products: false,
-    productCategory: false,
-    users: false,
-    organizational: false,
-    personalProfile: false,
-    image: false,
-    tag: false,
-  });
+const [checkboxData, setCheckboxData] = useState<
+  Record<Exclude<DataKey, "linksCount">, boolean>
+>({
+  pages: false,
+  posts: false,
+  category: false,
+  products: false,
+  productCategory: false,
+  users: false,
+  organizational: false,
+  personalProfile: false,
+  image: false,
+  tag: false,
+});
+
 
   const [linksCount, setLinksCount] = useState<number>(200);
 
-  // ----------------- مودال -----------------
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTitle, setModalTitle] = useState("");
   const [modalItems, setModalItems] = useState<ModalItem[]>([]);
   const [currentKey, setCurrentKey] = useState<Exclude<DataKey, "linksCount"> | null>(null);
+
+  // ----------------- تعریف mapKeyToList قبل از استفاده -----------------
+  const mapKeyToList = (key: Exclude<DataKey, "linksCount">) => {
+    switch (key) {
+      case "pages": return "pages";
+      case "posts": return "posts";
+      case "category": return "categories";
+      case "products": return "products";
+      case "productCategory": return "productCategories";
+      case "users": return "users"; 
+      case "organizational": return "organizationals";
+      case "personalProfile": return "personalProfiles";
+      case "image": return "images";
+      case "tag": return "tags";
+      default: return "";
+    }
+  };
+  // -------------------------------------------------------------------
+
+  useEffect(() => {
+    const fetchLinksCount = async () => {
+      try {
+        const res = await fetch("/api/sitemap?listKey=linksCount");
+        const data = await res.json();
+        if (data.success && data.data && typeof data.data.linksCount === "number") {
+          setLinksCount(data.data.linksCount);
+        }
+      } catch (err) {
+        console.error("Error fetching linksCount:", err);
+      }
+    };
+    fetchLinksCount();
+  }, []);
 
   const openModal = async (key: Exclude<DataKey, "linksCount">, title: string) => {
     setModalTitle(title);
@@ -57,13 +90,22 @@ export default function SitemapForm() {
     const res = await fetch(`/api/sitemap?listKey=${listKey}`);
     const data = await res.json();
     if (data.success && Array.isArray(data.data)) {
+      let items = data.data;
+      if (key === "users") {
+        items = items.filter((u: any) => u.role?.name === "author");
+      }
+
+      // وضعیت قبلی exclude حفظ شود
       setModalItems(
-        data.data.map((item: any) => ({
-          id: item.id,
-          title: item.title,
-          name: item.name,
-          includeInSitemap: checkboxData[key],
-        }))
+        items.map((item: any) => {
+          const prev = modalItems.find((m) => m.id === item.id);
+          return {
+            id: item.id,
+            title: item.title,
+            name: item.name,
+            excludeFromSitemap: prev ? prev.excludeFromSitemap : false,
+          };
+        })
       );
     } else {
       setModalItems([]);
@@ -73,20 +115,21 @@ export default function SitemapForm() {
   const toggleItemCheckbox = (id: string) => {
     setModalItems((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, includeInSitemap: !item.includeInSitemap } : item
+        item.id === id
+          ? { ...item, excludeFromSitemap: !item.excludeFromSitemap }
+          : item
       )
     );
   };
 
   const saveModalChanges = () => {
-    // ذخیره تغییرات مودال در checkbox اصلی
     if (currentKey) {
-      const anyChecked = modalItems.some((item) => item.includeInSitemap);
-      setCheckboxData((prev) => ({ ...prev, [currentKey]: anyChecked }));
+      // وقتی مودال ذخیره شد، بررسی کن اگر همه exclude شده‌اند، تیک کلی false شود
+      const anyIncluded = modalItems.some(item => !item.excludeFromSitemap);
+      setCheckboxData((prev) => ({ ...prev, [currentKey]: anyIncluded }));
     }
     setModalOpen(false);
   };
-  // ----------------------------------------
 
   const handleCheckbox = (key: Exclude<DataKey, "linksCount">) => {
     setCheckboxData((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -127,33 +170,6 @@ export default function SitemapForm() {
     { title: "تصاویر سایت مپ", items: [{ label: "نمایش تصاویر سایت مپ", key: "image" }] },
   ];
 
-  const mapKeyToList = (key: Exclude<DataKey, "linksCount">) => {
-    switch (key) {
-      case "pages":
-        return "pages";
-      case "posts":
-        return "posts";
-      case "category":
-        return "categories";
-      case "products":
-        return "products";
-      case "productCategory":
-        return "productCategories";
-      case "users":
-        return "users";
-      case "organizational":
-        return "organizational";
-      case "personalProfile":
-        return "personalProfiles";
-      case "image":
-        return "images";
-      case "tag":
-        return "tags";
-      default:
-        return "";
-    }
-  };
-
   const handleSave = async () => {
     const updates: any[] = [];
 
@@ -166,18 +182,26 @@ export default function SitemapForm() {
         const dataGet = await resGet.json();
         if (!dataGet.success || !dataGet.data || dataGet.data.length === 0) continue;
 
-        const isChecked = checkboxData[item.key];
+        const itemsToUpdate = dataGet.data.map((d: any) => {
+          const modalItem = modalItems.find((m) => m.id === d.id);
+          return {
+            id: d.id,
+            includeInSitemap: modalItem ? !modalItem.excludeFromSitemap : true,
+          };
+        });
 
-        dataGet.data.forEach((d: any) => {
+        itemsToUpdate.forEach((d: any) => {
           updates.push({
             listKey,
             itemId: d.id,
-            includeInSitemap: isChecked,
-            isIndexed: isChecked,
+            includeInSitemap: d.includeInSitemap,
+            isIndexed: d.includeInSitemap,
           });
         });
       }
     }
+
+    updates.push({ listKey: "linksCount", value: linksCount });
 
     if (updates.length === 0) {
       alert("هیچ آیتمی برای بروزرسانی وجود ندارد.");
@@ -250,7 +274,6 @@ export default function SitemapForm() {
         </button>
       </div>
 
-      {/* مودال */}
       {modalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-[600px] max-h-[80vh] overflow-y-auto">
@@ -261,7 +284,7 @@ export default function SitemapForm() {
                   <li key={item.id} className="p-2 border rounded flex items-center gap-2">
                     <input
                       type="checkbox"
-                      checked={!!item.includeInSitemap}
+                      checked={!!item.excludeFromSitemap}
                       onChange={() => toggleItemCheckbox(item.id)}
                       className="w-4 h-4 accent-blue-500"
                     />

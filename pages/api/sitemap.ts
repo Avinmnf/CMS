@@ -1,4 +1,3 @@
-// pages/api/sitemap.ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const GRAPHQL_URL =
@@ -7,10 +6,143 @@ const GRAPHQL_URL =
 const capitalize = (str: string) =>
   str.charAt(0).toUpperCase() + str.slice(1);
 
+const toBoolean = (val: any) => val === true || val === "true";
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const token = req.cookies["keystonejs-session"];
 
   try {
+    // ==========================
+    // بخش نقش نویسنده (authorRole)
+    // ==========================
+    if (req.method === "POST" && req.query.initAuthor === "true") {
+      try {
+        const getRoleQuery = `
+          query {
+            role(where: { name: "author" }) {
+              id
+              name
+            }
+          }
+        `;
+
+        const roleRes = await fetch(GRAPHQL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: getRoleQuery }),
+        });
+        const roleData = await roleRes.json();
+
+        if (!roleData.data?.role) {
+          return res.status(404).json({ error: "نقش author پیدا نشد" });
+        }
+
+        const authorRole = roleData.data.role;
+
+        const allowedPermissions = ["readPosts", "createPosts"];
+        const getPermissionsQuery = `
+          query {
+            permissions(where: { name: { in: ${JSON.stringify(
+              allowedPermissions
+            )} } }) {
+              id
+              name
+            }
+          }
+        `;
+
+        const permRes = await fetch(GRAPHQL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: getPermissionsQuery }),
+        });
+        const permData = await permRes.json();
+
+        const authorPermissions = permData.data?.permissions || [];
+
+        const updateRoleMutation = `
+          mutation UpdateRole($where: RoleWhereUniqueInput!, $data: RoleUpdateInput!) {
+            updateRole(where: $where, data: $data) {
+              id
+              name
+              permissions {
+                id
+                name
+              }
+            }
+          }
+        `;
+
+        const updateRes = await fetch(GRAPHQL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: updateRoleMutation,
+            variables: {
+              where: { id: authorRole.id },
+              data: {
+                permissions: {
+                  set: authorPermissions.map((p: any) => ({ id: p.id })),
+                },
+              },
+            },
+          }),
+        });
+        const updateData = await updateRes.json();
+
+        return res.status(200).json({
+          success: true,
+          role: updateData.data?.updateRole,
+        });
+      } catch (err: any) {
+        console.error("Author role init error:", err);
+        return res
+          .status(500)
+          .json({ error: "خطا در مقداردهی نقش نویسنده", details: err?.message });
+      }
+    }
+
+    // ==========================
+    // GET → دریافت linksCount
+    // ==========================
+    if (req.method === "GET" && req.query.listKey === "linksCount") {
+      try {
+        const query = `
+          query {
+            siteSettings(where: { id: "singleton" }) {
+              linksCount
+            }
+            siteLinksCounts {
+              id
+              name
+              count
+            }
+          }
+        `;
+
+        const gqlRes = await fetch(GRAPHQL_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ query }),
+        });
+
+        const result = await gqlRes.json();
+        if (result.errors) return res.status(500).json({ error: result.errors });
+
+        return res.status(200).json({ 
+          success: true, 
+          data: result.data.siteSettings,
+          siteLinksCount: result.data.siteLinksCounts?.[0] || { count: 200 } // اضافه کردن SiteLinksCount با مقدار پیش‌فرض
+        });
+      } catch (err) {
+        console.error("Error fetching linksCount:", err);
+        return res.status(500).json({ error: "خطا در دریافت linksCount" });
+      }
+    }
+
     // ==========================
     // GET → دریافت همه آیتم‌ها بر اساس listKey
     // ==========================
@@ -26,7 +158,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         "images",
         "productCategories",
         "products",
-        "organizational",
+        "organizationals",
         "personalProfiles",
         "pages",
         "users",
@@ -38,21 +170,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       const fieldsByList: Record<string, string[]> = {
-        posts: ["id", "title", "includeInSitemap", "isIndexed"],
-        categories: ["id", "title", "includeInSitemap", "isIndexed"],
-        images: ["id", "includeInSitemap", "isIndexed"],
-        productCategories: ["id", "title", "includeInSitemap", "isIndexed"],
-        products: ["id", "title", "includeInSitemap", "isIndexed"],
-        organizational: ["id", "includeInSitemap", "isIndexed"],
-        personalProfiles: ["id", "includeInSitemap", "isIndexed"],
-        pages: ["id", "title", "includeInSitemap", "isIndexed"],
-        users: ["id", "name", "includeInSitemap", "isIndexed"],
-        tags: ["id", "name", "includeInSitemap", "isIndexed"],
+        posts: ["id", "title"],
+        categories: ["id", "title"],
+        images: ["id"],
+        productCategories: ["id", "title"],
+        products: ["id", "title"],
+        organizationals: ["id"],
+        personalProfiles: ["id"],
+        pages: ["id", "title"],
+        users: ["id", "name", "email", "role { name }"],
+        tags: ["id", "name"],
       };
+
+      let whereClause = "";
+      if (listKey === "users") {
+        whereClause = `(where: { role: { name: { equals: "author" } } })`;
+      }
 
       const query = `
         query GetItems {
-          ${listKey} {
+          ${listKey}${whereClause} {
             ${fieldsByList[listKey].join("\n")}
           }
         }
@@ -70,18 +207,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const result = await gqlRes.json();
       if (result.errors) return res.status(500).json({ error: result.errors });
 
-      return res.status(200).json({ success: true, data: result.data[listKey] });
+      let items = result.data[listKey];
+
+      if (listKey === "users") {
+        items = items.filter((u: any) => u.role?.name === "author");
+      }
+
+      return res.status(200).json({ success: true, data: items });
     }
 
     // ==========================
-    // POST → آپدیت includeInSitemap / isIndexed
+    // POST → آپدیت includeInSitemap / isIndexed / linksCount
     // ==========================
     if (req.method === "POST") {
       const updates: {
         listKey: string;
-        itemId: string;
-        includeInSitemap: boolean;
-        isIndexed: boolean;
+        itemId?: string;
+        includeInSitemap?: boolean | string;
+        isIndexed?: boolean | string;
+        value?: number;
       }[] = req.body;
 
       if (!Array.isArray(updates) || updates.length === 0) {
@@ -91,6 +235,39 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const results = [];
 
       for (const u of updates) {
+        if (u.listKey === "linksCount" && u.value !== undefined) {
+      const mutation = `
+  mutation UpdateSettings($data: SiteLinksCountUpdateInput!) {
+    updateSiteLinksCount(where: { id: "singleton" }, data: $data) {
+      id
+      count
+    }
+  }
+`;
+
+
+          try {
+            const gqlRes = await fetch(GRAPHQL_URL, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: JSON.stringify({
+                query: mutation,
+                variables: { data: { linksCount: u.value } },
+              }),
+            });
+
+            const result = await gqlRes.json();
+            results.push(result.data.updateSiteSettings);
+          } catch (err) {
+            console.error("Error updating linksCount:", err);
+          }
+
+          continue;
+        }
+
         if (!u.listKey || !u.itemId) continue;
 
         const capitalizedKey =
@@ -102,20 +279,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             ? "Category"
             : u.listKey === "tags"
             ? "Tag"
-         :u.listKey==="posts"
-         ? "Post"
-         :u.listKey==="organizationals"
-          ? "Organizational" 
-          :u.listKey==="products"
-          ? "Product"
-         : capitalize(u.listKey);
+            : u.listKey === "posts"
+            ? "Post"
+            : u.listKey === "organizationals"
+            ? "Organizational"
+            : u.listKey === "products"
+            ? "Product"
+            : capitalize(u.listKey);
 
         const mutation = `
           mutation UpdateItem($where: ${capitalizedKey}WhereUniqueInput!, $data: ${capitalizedKey}UpdateInput!) {
             update${capitalizedKey}(where: $where, data: $data) {
               id
-              includeInSitemap
-              isIndexed
             }
           }
         `;
@@ -123,8 +298,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const variables = {
           where: { id: u.itemId },
           data: {
-            includeInSitemap: !!u.includeInSitemap,
-            isIndexed: !!u.isIndexed,
+            ...(u.listKey !== "users" && {
+              includeInSitemap: toBoolean(u.includeInSitemap),
+              isIndexed: toBoolean(u.isIndexed),
+            }),
           },
         };
 

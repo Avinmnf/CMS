@@ -9,6 +9,11 @@ import Heading from '@tiptap/extension-heading';
 import { TextSize } from '../extensions/TextStyle';
 import { CustomBold } from '../extensions/CustomBold';
 import ResizableImage from '../extensions/ResizableImage';
+import BulletList from '@tiptap/extension-bullet-list';
+import OrderedList from '@tiptap/extension-ordered-list';
+import ListItem from '@tiptap/extension-list-item';
+
+
 
 import {
   Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Heading1,
@@ -23,16 +28,20 @@ interface TiptapEditorProps {
 
 export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({ bold: false, bulletList: false, orderedList: false }),
-      CustomBold,
-      Heading.configure({ levels: [1,2,3,4] }),
-      Underline,
-      ResizableImage,
-      TextSize,
-      Link.configure({ openOnClick: false }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-    ],
+extensions: [
+  StarterKit.configure({ bold: false }), // بقیه امکانات فعال
+  BulletList,
+  OrderedList,
+  ListItem,
+  CustomBold,
+  Heading.configure({ levels: [1,2,3,4] }),
+  Underline,
+  ResizableImage,
+  TextSize,
+  Link.configure({ openOnClick: false }),
+  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+],
+
     content: value,
     onUpdate: ({ editor }) => { onChange?.(editor.getHTML()); },
     editorProps: {
