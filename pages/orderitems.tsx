@@ -167,7 +167,6 @@ export default function OrderItemsPage() {
   if (error) return <p className="text-red-500">خطا: {error}</p>;
   if (items.length === 0) return <p>هیچ سفارشی یافت نشد</p>;
 
-
   const groupOrders = (orderItems: OrderItem[]) => {
     const ordersMap = orderItems.reduce((acc, item) => {
       if (!acc[item.order.id])
@@ -268,14 +267,14 @@ export default function OrderItemsPage() {
                   {item.inputValues.length > 0 && (
                     <div className="mt-2 space-y-1">
                       <p className="font-semibold">مقادیر ارسال شده:</p>
-                      {item.inputValues.map((input) => (
-                        <p key={input.id} className="text-gray-700 text-sm">
-                          {input.field.label}: {input.value || "—"}
-                        </p>
+                      {item.inputValues?.map((input) => (
+                        <div key={input.id}>
+                          <strong>{input.field?.label ?? "—"}</strong>:{" "}
+                          {input.value || "—"}
+                        </div>
                       ))}
                     </div>
                   )}
-
                   <p>
                     وضعیت ادمین:{" "}
                     <span
@@ -286,7 +285,6 @@ export default function OrderItemsPage() {
                       {item.adminStatus ? STATUS_LABELS[item.adminStatus] : "—"}
                     </span>
                   </p>
-
                   {/* Admin dropdown */}
                   <select
                     value={item.adminStatus || "pending"}
