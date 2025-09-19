@@ -1,11 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { createDiscount, updateDiscount, deleteDiscount } from "./discountService";
+import {
+  createDiscount,
+  updateDiscount,
+  deleteDiscount,
+} from "./discountService";
 
 const GRAPHQL_URL =
   process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
 if (!GRAPHQL_URL) {
-  throw new Error("Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined");
+  throw new Error(
+    "Environment variable NEXT_PUBLIC_GRAPHQL_URL is not defined"
+  );
 }
 
 // ================== Types ==================
@@ -25,7 +31,21 @@ type VariantInput = {
   stock: number;
   discounts?: DiscountInput[];
 };
+export type ProductInputField = {
+  id: string; // always exists when fetched
+  label: string;
+  placeholder?: string;
+  fieldType: "text" | "textarea" | "number" | "url" | "select";
+  required: "required" | "optional";
+};
 
+export type ProductInputFieldInput = {
+  id?: string; // optional when creating
+  label: string;
+  placeholder?: string;
+  fieldType: "text" | "textarea" | "number" | "url" | "select";
+  required: "required" | "optional";
+};
 type ProductInput = {
   id?: string;
   title: string;
@@ -41,10 +61,14 @@ type ProductInput = {
   imageUrl?: string;
   galleryUrls?: string[];
   discounts?: DiscountInput[];
+  inputFields?: ProductInputFieldInput[];
 };
 
 // ================== API Handler ==================
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     switch (req.method) {
       case "GET":
@@ -67,31 +91,38 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 // ================== GET ==================
 async function handleGetRequest(res: NextApiResponse) {
   const query = `
-    query {
-      products {
+  query {
+    products {
+      id
+      title
+      slug
+      description
+      seoTitle
+      seoDescription
+      status
+      content
+      imageUrl
+      galleryUrls
+      createdAt
+      category { id title }
+      discounts { id title percentage startDate endDate active }
+      variants {
         id
-        title
-        slug
-        description
-        seoTitle
-        seoDescription
-        status
-        content
-        imageUrl
-        galleryUrls
-        createdAt
-        category { id title }
+        attributeValues { id value attribute { id name } }
+        prices { amount priceType createdAt }
+        stockTransactions { quantity date type }
         discounts { id title percentage startDate endDate active }
-        variants {
-          id
-          attributeValues { id value attribute { id name } }
-          prices { amount priceType createdAt }
-          stockTransactions { quantity date type }
-          discounts { id title percentage startDate endDate active }
-        }
+      }
+      inputFields {
+        id
+        label
+        placeholder
+        fieldType
+        required
       }
     }
-  `;
+  }
+`;
 
   const response = await fetch(GRAPHQL_URL, {
     method: "POST",
@@ -131,7 +162,10 @@ async function handleGetRequest(res: NextApiResponse) {
 }
 
 // ================== CREATE / UPDATE ==================
-async function handleCreateOrUpdateRequest(req: NextApiRequest, res: NextApiResponse) {
+async function handleCreateOrUpdateRequest(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   const method = req.method as "POST" | "PUT";
   const body: { data: ProductInput } = req.body;
   const data = body?.data;
@@ -155,10 +189,13 @@ async function handleCreateOrUpdateRequest(req: NextApiRequest, res: NextApiResp
     imageUrl,
     galleryUrls,
     discounts = [],
+    inputFields = [],
   } = data;
 
   if (!title || !Array.isArray(variants) || variants.length === 0) {
-    return res.status(400).json({ error: "Missing required fields or empty variants" });
+    return res
+      .status(400)
+      .json({ error: "Missing required fields or empty variants" });
   }
 
   try {
@@ -182,7 +219,9 @@ async function handleCreateOrUpdateRequest(req: NextApiRequest, res: NextApiResp
                 seoTitle,
                 seoDescription,
                 status,
-                ...(categoryId && { category: { connect: { id: categoryId } } }),
+                ...(categoryId && {
+                  category: { connect: { id: categoryId } },
+                }),
                 content,
                 imageUrl,
                 galleryUrls,
@@ -197,7 +236,9 @@ async function handleCreateOrUpdateRequest(req: NextApiRequest, res: NextApiResp
                 seoTitle,
                 seoDescription,
                 status,
-                ...(categoryId && { category: { connect: { id: categoryId } } }),
+                ...(categoryId && {
+                  category: { connect: { id: categoryId } },
+                }),
                 content,
                 imageUrl,
                 galleryUrls,
@@ -217,11 +258,18 @@ async function handleCreateOrUpdateRequest(req: NextApiRequest, res: NextApiResp
       return res.status(400).json({ error: productJson.errors[0].message });
     }
 
-    const productId = method === "POST" ? productJson.data.createProduct.id : id!;
+    const productId =
+      method === "POST" ? productJson.data.createProduct.id : id!;
+    await handleProductInputFields(method, productId, inputFields);
 
     // 2) Variants
     for (let i = 0; i < variants.length; i++) {
-      await handleVariant(method, productId, variants[i], initialStocks[i] ?? variants[i].stock ?? 0);
+      await handleVariant(
+        method,
+        productId,
+        variants[i],
+        initialStocks[i] ?? variants[i].stock ?? 0
+      );
     }
 
     // 3) Discounts
@@ -231,7 +279,9 @@ async function handleCreateOrUpdateRequest(req: NextApiRequest, res: NextApiResp
 
     return res.status(method === "POST" ? 201 : 200).json({
       success: true,
-      message: `Product ${method === "POST" ? "created" : "updated"} successfully`,
+      message: `Product ${
+        method === "POST" ? "created" : "updated"
+      } successfully`,
       productId,
     });
   } catch (error) {
@@ -262,13 +312,17 @@ async function handleVariant(
       ? {
           data: {
             product: { connect: { id: productId } },
-            attributeValues: { connect: (variant.attributeValueIds || []).map((id) => ({ id })) },
+            attributeValues: {
+              connect: (variant.attributeValueIds || []).map((id) => ({ id })),
+            },
           },
         }
       : {
           id: variant.id!,
           data: {
-            attributeValues: { set: (variant.attributeValueIds || []).map((id) => ({ id })) },
+            attributeValues: {
+              set: (variant.attributeValueIds || []).map((id) => ({ id })),
+            },
           },
         },
   };
@@ -285,7 +339,9 @@ async function handleVariant(
     throw new Error(variantJson.errors[0].message);
   }
 
-  const variantId = shouldCreate ? variantJson.data.createVariant.id : variant.id!;
+  const variantId = shouldCreate
+    ? variantJson.data.createVariant.id
+    : variant.id!;
 
   // ---------------- Price ----------------
   if (variant.price !== undefined) {
@@ -350,7 +406,10 @@ async function upsertStock(variantId: string, newQty: number) {
   });
   const json = await res.json();
   const transactions = json.data?.variant?.stockTransactions || [];
-  const currentStock = transactions.reduce((sum: number, tx: any) => sum + tx.quantity, 0);
+  const currentStock = transactions.reduce(
+    (sum: number, tx: any) => sum + tx.quantity,
+    0
+  );
 
   // فقط اگه تفاوت وجود داشته باشه، ثبت کن
   const diff = newQty - currentStock;
@@ -358,8 +417,156 @@ async function upsertStock(variantId: string, newQty: number) {
     await createStockTransaction(variantId, diff);
   }
 }
+export async function handleProductInputFields(
+  method: "POST" | "PUT",
+  productId: string,
+  fields: ProductInputFieldInput[]
+) {
+  const existing: ProductInputField[] =
+    method === "PUT" ? await getExistingProductFields(productId) : [];
 
+  const existingById = new Map(existing.map((f) => [f.id, f]));
+  const toUpdateIds = new Set<string>();
+  const createQueue: ProductInputFieldInput[] = [];
 
+  for (const f of fields) {
+    if (f.id && existingById.has(f.id)) {
+      // Update existing
+      toUpdateIds.add(f.id);
+      await updateProductInputField(f.id, f);
+    } else {
+      // New field
+      createQueue.push(f);
+    }
+  }
+
+  // Create new fields
+  for (const f of createQueue) {
+    await createProductInputField(productId, f);
+  }
+
+  // Delete removed fields
+  const removed = existing.filter((f) => !toUpdateIds.has(f.id));
+  for (const r of removed) {
+    await deleteProductInputField(r.id);
+  }
+}
+
+// --------------------- GET EXISTING FIELDS ---------------------
+export async function getExistingProductFields(
+  productId: string
+): Promise<ProductInputField[]> {
+  const query = {
+    query: `
+      query GetProductFields($id: ID!) {
+        product(where: { id: $id }) {
+          id
+          inputFields {
+            id
+            label
+            placeholder
+            fieldType
+            required
+          }
+        }
+      }
+    `,
+    variables: { id: productId },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(query),
+  });
+  const json = await res.json();
+  return (json.data?.product?.inputFields ?? []) as ProductInputField[];
+}
+
+// --------------------- CREATE FIELD ---------------------
+export async function createProductInputField(
+  productId: string,
+  f: ProductInputFieldInput
+) {
+  const mutation = {
+    query: `
+      mutation CreatePIF($data: ProductInputFieldCreateInput!) {
+        createProductInputField(data: $data) { id }
+      }
+    `,
+    variables: {
+      data: {
+        product: { connect: { id: productId } },
+        label: f.label ?? "",
+        placeholder: f.placeholder ?? "",
+        fieldType: f.fieldType,
+        required: f.required,
+      },
+    },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
+
+// --------------------- UPDATE FIELD ---------------------
+export async function updateProductInputField(
+  id: string,
+  f: ProductInputFieldInput
+) {
+  const mutation = {
+    query: `
+      mutation UpdatePIF($id: ID!, $data: ProductInputFieldUpdateInput!) {
+        updateProductInputField(where: { id: $id }, data: $data) { 
+        id
+        label
+        }
+      }
+    `,
+    variables: {
+      id,
+      data: {
+        label: f.label,
+        placeholder: f.placeholder ?? "",
+        fieldType: f.fieldType,
+        required: f.required,
+      },
+    },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
+
+// --------------------- DELETE FIELD ---------------------
+export async function deleteProductInputField(id: string) {
+  const mutation = {
+    query: `
+      mutation DeletePIF($id: ID!) {
+        deleteProductInputField(where: { id: $id }) { id }
+      }
+    `,
+    variables: { id },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
 async function createPrice(variantId: string, amount: number) {
   const mutation = {
     query: `mutation CreatePrice($data: PriceCreateInput!) {
@@ -416,7 +623,11 @@ async function createStockTransaction(variantId: string, quantity: number) {
 }
 
 // ================== DISCOUNTS ==================
-async function handleDiscounts(productId: string, variants: VariantInput[], productDiscounts: DiscountInput[] = []) {
+async function handleDiscounts(
+  productId: string,
+  variants: VariantInput[],
+  productDiscounts: DiscountInput[] = []
+) {
   try {
     const query = {
       query: `
@@ -443,9 +654,12 @@ async function handleDiscounts(productId: string, variants: VariantInput[], prod
       throw new Error(json.errors[0].message);
     }
 
-    const existingProductDiscountIds = json.data?.product?.discounts?.map((d: any) => d.id) || [];
+    const existingProductDiscountIds =
+      json.data?.product?.discounts?.map((d: any) => d.id) || [];
     const existingVariantDiscountIds =
-      json.data?.variants?.flatMap((v: any) => v.discounts?.map((d: any) => d.id) || []) || [];
+      json.data?.variants?.flatMap(
+        (v: any) => v.discounts?.map((d: any) => d.id) || []
+      ) || [];
 
     const updatedDiscountIds: string[] = [];
 
@@ -455,7 +669,11 @@ async function handleDiscounts(productId: string, variants: VariantInput[], prod
         await updateDiscount(discount.id, discount);
         updatedDiscountIds.push(discount.id);
       } else {
-        const newDiscount = await createDiscount("product", productId, discount);
+        const newDiscount = await createDiscount(
+          "product",
+          productId,
+          discount
+        );
         updatedDiscountIds.push(newDiscount.id);
       }
     }
@@ -468,7 +686,11 @@ async function handleDiscounts(productId: string, variants: VariantInput[], prod
           await updateDiscount(discount.id, discount);
           updatedDiscountIds.push(discount.id);
         } else {
-          const newDiscount = await createDiscount("variant", variant.id, discount);
+          const newDiscount = await createDiscount(
+            "variant",
+            variant.id,
+            discount
+          );
           updatedDiscountIds.push(newDiscount.id);
         }
       }
@@ -476,8 +698,12 @@ async function handleDiscounts(productId: string, variants: VariantInput[], prod
 
     // Delete old discounts
     const discountsToDelete = [
-      ...existingProductDiscountIds.filter((id: string) => !updatedDiscountIds.includes(id)),
-      ...existingVariantDiscountIds.filter((id: string) => !updatedDiscountIds.includes(id)),
+      ...existingProductDiscountIds.filter(
+        (id: string) => !updatedDiscountIds.includes(id)
+      ),
+      ...existingVariantDiscountIds.filter(
+        (id: string) => !updatedDiscountIds.includes(id)
+      ),
     ];
 
     for (const discountId of discountsToDelete) {
@@ -516,7 +742,9 @@ async function handleDeleteRequest(req: NextApiRequest, res: NextApiResponse) {
       return res.status(500).json({ error: json.errors[0].message });
     }
 
-    return res.status(200).json({ success: true, message: `Product ${productId} deleted` });
+    return res
+      .status(200)
+      .json({ success: true, message: `Product ${productId} deleted` });
   } catch (error) {
     console.error("Error in product deletion:", error);
     const msg = error instanceof Error ? error.message : "Unknown error";
@@ -526,5 +754,8 @@ async function handleDeleteRequest(req: NextApiRequest, res: NextApiResponse) {
 
 // ================== Utils ==================
 function generateSlug(title: string): string {
-  return title.toLowerCase().replace(/\s+/g, "-").replace(/[^\w-]+/g, "");
+  return title
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\w-]+/g, "");
 }

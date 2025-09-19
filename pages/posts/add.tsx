@@ -47,6 +47,8 @@ export default function AddPost() {
   const [isImportant, setIsImportant] = useState(false);
   const [isDeleted, setIsDeleted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [isIndexed, setIsIndexed] = useState(true); // پیش فرض true
+
 
   const [categoryId, setCategoryId] = useState<string>("");
   const [categories, setCategories] = useState<Category[]>([]);
@@ -173,6 +175,7 @@ export default function AddPost() {
         categoryId: categoryId || undefined,
         tags: tags.length ? tags.map((t) => ({ name: t })) : undefined,
         publishDate: publishDate ? publishDate.toISOString() : undefined,
+          isIndexed, 
       };
 
       const res = await fetch("/api/posts", {
@@ -631,6 +634,16 @@ export default function AddPost() {
                 )}
               </>
             </div>
+            <label className="flex items-center gap-2 mt-4 cursor-pointer">
+  <input
+    type="checkbox"
+    checked={isIndexed}
+    onChange={(e) => setIsIndexed(e.target.checked)}
+    className="h-4 w-4"
+  />
+  <span>اجازه ایندکس توسط موتورهای جستجو</span>
+</label>
+
 
             <div className="flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow">
               <div className="flex items-center gap-4">

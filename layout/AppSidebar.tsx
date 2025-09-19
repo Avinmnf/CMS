@@ -261,6 +261,10 @@ const AppSidebar: React.FC = () => {
           />
         </svg>
       ),
+      children: [
+        { href: "/orders", label: "همه سفارشات" },
+        { href: "/orderitems", label: "جزئیات سفارشات" },
+      ],
     },
     {
       href: "/coupons",
@@ -353,6 +357,8 @@ const AppSidebar: React.FC = () => {
         { href: "/seo", label: "سئو صفحه" },
         { href: "/seo-profile", label: "سئو پروفایل" },
         { href: "/social-links", label: "صفحات اجتماعی " },
+        { href: "/sitemap", label: " تنظیمات سایت مپ " },
+        { href: "/txtrobot", label: " تنظیمات ربات txt  " },
       ],
     },
 
@@ -402,36 +408,63 @@ const AppSidebar: React.FC = () => {
         </svg>
       ),
     },
-   {
-  href: "/form",
-  label: "فرم ساز",
-  icon: (
-<svg
-  className="w-5 ml-2"
-  fill="none"
-  stroke="currentColor"
-  viewBox="0 0 24 24"
-  xmlns="http://www.w3.org/2000/svg"
->
-  <rect x="3" y="4" width="18" height="16" rx="2" ry="2" strokeWidth={2} />
-  <line x1="7" y1="8" x2="17" y2="8" strokeWidth={2} strokeLinecap="round" />
-  <line x1="7" y1="12" x2="17" y2="12" strokeWidth={2} strokeLinecap="round" />
-  <line x1="7" y1="16" x2="12" y2="16" strokeWidth={2} strokeLinecap="round" />
-</svg>
+    {
+      href: "/form",
+      label: "فرم ساز",
+      icon: (
+        <svg
+          className="w-5 ml-2"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <rect
+            x="3"
+            y="4"
+            width="18"
+            height="16"
+            rx="2"
+            ry="2"
+            strokeWidth={2}
+          />
+          <line
+            x1="7"
+            y1="8"
+            x2="17"
+            y2="8"
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+          <line
+            x1="7"
+            y1="12"
+            x2="17"
+            y2="12"
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+          <line
+            x1="7"
+            y1="16"
+            x2="12"
+            y2="16"
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
 
-  ),
-  
- children: [
-      { href: "/form", label: " ساخت فرم " },
+      children: [
+        { href: "/form", label: " ساخت فرم " },
         { href: "/getforms", label: "لیست فرم ها" },
       ],
     },
-
   ];
 
   return (
     <aside
-      className={`fixed flex flex-col top-0 p-2 right-0 dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen bg-gray-400 transition-all duration-300 ease-in-out z-50 border-gray-200 
+      className={`fixed flex overflow-auto flex-col top-0 p-2 right-0 dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen bg-gray-400 transition-all duration-300 ease-in-out z-50 border-gray-200 
         ${
           isExpanded || isMobileOpen
             ? "w-[250px]"

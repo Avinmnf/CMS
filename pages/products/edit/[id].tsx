@@ -9,6 +9,7 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import Image from "next/image";
+import Input from "@/components/form/input/InputField";
 
 type DiscountInput = {
   id?: string;
@@ -36,7 +37,20 @@ type Category = {
     values: { id: string; value: string }[];
   }[];
 };
-
+export type ProductInputField = {
+  id: string; // always exists when fetched
+  label: string;
+  placeholder?: string;
+  fieldType: "text" | "textarea" | "number" | "url" | "select";
+  required: "required" | "optional";
+};
+export type ProductInputFieldInput = {
+  id?: string; // optional when creating/updating
+  label: string;
+  placeholder?: string;
+  fieldType: "text" | "textarea" | "number" | "url" | "select";
+  required: "required" | "optional";
+};
 export default function EditProductPage() {
   const router = useRouter();
   const { id: productId } = router.query;
@@ -82,6 +96,9 @@ export default function EditProductPage() {
     (cat) => cat.id === selectedCategoryId
   );
 
+  // input fields
+  const [inputFields, setInputFields] = useState<ProductInputFieldInput[]>([]);
+
   useEffect(() => {
     fetch("/api/product-test/categories")
       .then((res) => res.json())
@@ -96,6 +113,12 @@ export default function EditProductPage() {
         setSelectedFolder(data.folders?.[0] ?? "");
       });
   }, []);
+const normalizedFields = inputFields.map(f => ({
+  ...f,
+  required: f.required === "optional" ? "optional" : "required",
+  fieldType: f.fieldType || "text",
+  label: f.label || "Field",
+}));
 
   useEffect(() => {
     if (!productId) return;
@@ -121,7 +144,17 @@ export default function EditProductPage() {
       setGalleryUrls(product.galleryUrls || []);
       setSelectedCategoryId(product.category?.id || "");
       setProductDiscounts(product.discounts || []);
+setInputFields(
+  (product.inputFields ?? []).map((f: any) => ({
+    id: f.id,
+    label: f.label || "",        // ← make sure label is defined
+    placeholder: f.placeholder || "",
+    fieldType: f.fieldType || "text",
+required: f.required === "optional" ? "optional" : "required",
+  }))
+);
 
+console.log(product.inputFields)
       const attrMap: Record<string, Set<string>> = {};
       product.variants?.forEach((variant: any) => {
         variant.attributeValues.forEach((av: any) => {
@@ -266,6 +299,7 @@ export default function EditProductPage() {
               discounts: v.discounts || [],
             })),
             discounts: productDiscounts,
+            inputFields: normalizedFields,
           },
         }),
       });
@@ -809,6 +843,159 @@ export default function EditProductPage() {
             >
               انتخاب تصاویر گالری
             </button>
+          </div>
+
+          {/*editing fields*/}
+          <div className="border p-5 rounded-xl mt-6">
+            <Label className="mb-2 text-lg font-semibold text-gray-700">
+              فرم محصول
+            </Label>
+            {inputFields.map((field, index) => (
+              <div key={field.id || index} className="mb-2 rounded-2xl">
+                <div className="">
+                  {/* Delete button */}
+                  <button
+                    className="w-1/4"
+                    type="button"
+                    onClick={() =>
+                      setInputFields((prev) =>
+                        prev.filter((_, i) => i !== index)
+                      )
+                    }
+                  >
+                    <svg
+                      className="w-5 h-5 ml-2 "
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <g id="SVGRepo_bgCarrier" strokeWidth={0}></g>
+                      <g
+                        id="SVGRepo_tracerCarrier"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      ></g>
+                      <g id="SVGRepo_iconCarrier">
+                        <path
+                          d="M15 12H9"
+                          stroke="#1C274C"
+                          strokeWidth={1.5}
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M7 3.33782C8.47087 2.48697 10.1786 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 10.1786 2.48697 8.47087 3.33782 7"
+                          stroke="#1C274C"
+                          strokeWidth={1.5}
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    </svg>
+                  </button>
+                  {/* Label */}
+                  <Input
+                    className="w-3/4"
+                    placeholder="عنوان فیلد (label)"
+                    value={field.label}
+                    onChange={(e) =>
+                      setInputFields((prev) => {
+                        const updated = [...prev];
+                        updated[index] = {
+                          ...updated[index],
+                          label: e.target.value,
+                        };
+                        return updated;
+                      })
+                    }
+                  />
+                </div>
+                <div className="mt-2">
+                  {/* Field type */}
+                  <select
+                    className="w-1/2 text-lg border p-1 border-gray-200 rounded-md"
+                    value={field.fieldType}
+                    onChange={(e) =>
+                      setInputFields((prev) => {
+                        const updated = [...prev];
+                        updated[index].fieldType = e.target
+                          .value as ProductInputFieldInput["fieldType"];
+                        return updated;
+                      })
+                    }
+                  >
+                    <option value="text">تکست</option>
+                    <option value="textarea">متن</option>
+                    <option value="number">شماره</option>
+                    <option value="url">آدرس صفحه</option>
+                    <option value="select">موردی</option>
+                  </select>
+
+                  {/* Required / Optional */}
+                  <select
+                    className="w-1/2 text-lg border p-1 border-gray-200 rounded-md"
+                    value={field.required}
+                    onChange={(e) =>
+                      setInputFields((prev) => {
+                        const updated = [...prev];
+                        updated[index].required = e.target.value as
+                          | "required"
+                          | "optional";
+                        return updated;
+                      })
+                    }
+                  >
+                    <option value="required">الزامی</option>
+                    <option value="optional">انتخابی</option>
+                  </select>
+                </div>
+              </div>
+            ))}
+
+            {/* edit field */}
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() =>
+                  setInputFields((prev) => [
+                    ...prev,
+                    {
+                      label: "",
+                      fieldType: "text",
+                      required: "optional",
+                    },
+                  ])
+                }
+                className="mt-3 w-full mx-auto flex items-center justify-center max-w-xs bg-[#3566AB] text-white px-3 py-2 rounded"
+              >
+                <svg
+                  className="w-5 h-5 ml-2"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g id="SVGRepo_bgCarrier" strokeWidth={0}></g>
+                  <g
+                    id="SVGRepo_tracerCarrier"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  ></g>
+                  <g id="SVGRepo_iconCarrier">
+                    <path
+                      d="M15 12L12 12M12 12L9 12M12 12L12 9M12 12L12 15"
+                      stroke="#ffffff"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M7 3.33782C8.47087 2.48697 10.1786 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 10.1786 2.48697 8.47087 3.33782 7"
+                      stroke="#ffffff"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                    />
+                  </g>
+                </svg>
+                <span>افزودن فیلد جدید</span>
+              </button>
+            </div>
           </div>
 
           {/* زمان انتشار */}

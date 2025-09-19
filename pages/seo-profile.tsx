@@ -52,46 +52,70 @@ export default function ProfileForm() {
   }, []);
 
   // گرفتن اطلاعات پروفایل
-  useEffect(() => {
-    const fetchProfile = async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/seo-profile?type=${type}`);
-        const result = await res.json();
-        const dataItem =
-          type === "personal" ? result.personalProfiles?.[0] : result.organizationals?.[0];
+useEffect(() => {
+  const fetchProfile = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/seo-profile?type=${type}`);
+      const result = await res.json();
+      const dataItem =
+        type === "personal" ? result.personalProfiles?.[0] : result.organizationals?.[0];
 
-        if (dataItem) {
-          setProfileId(dataItem.id || null);
-          setFullName(dataItem.fullName || "");
-          setEmail(dataItem.email || "");
-          setPhone(dataItem.phone || "");
-          setAddress(dataItem.address || "");
-          setCity(dataItem.city || "");
-          setCountryCode(dataItem.countryCode || "");
-          setPostalCode(dataItem.postalCode || "");
-          setCountry(dataItem.country || "");
-          setLogoUrl(dataItem.logoUrl || "");
-          setLogoWidth(dataItem.logoWidth || 200);
+      if (dataItem) {
+        setProfileId(dataItem.id || null);
+        setFullName(dataItem.fullName || "");
+        setEmail(dataItem.email || "");
+        setPhone(dataItem.phone || "");
+        setAddress(dataItem.address || "");
+        setCity(dataItem.city || "");
+        setCountryCode(dataItem.countryCode || "");
+        setPostalCode(dataItem.postalCode || "");
+        setCountry(dataItem.country || "");
+        setLogoUrl(dataItem.logoUrl || "");
+        setLogoWidth(dataItem.logoWidth || 200);
 
-          if (type === "organizational") {
-            setOrganizationName(dataItem.organizationName || "");
-            setWebsiteName(dataItem.websiteName || "");
-            setWebsiteAlternateName(dataItem.websiteAlternateName || "");
-            setWebsiteDescription(dataItem.websiteDescription || "");
-            setBusinessType(dataItem.businessType || "شرکت خصوصی");
-            setUrl(dataItem.url || "");
-          }
-        } else {
-          resetForm();
+        if (type === "organizational") {
+          setOrganizationName(dataItem.organizationName || "");
+          setWebsiteName(dataItem.websiteName || "");
+          setWebsiteAlternateName(dataItem.websiteAlternateName || "");
+          setWebsiteDescription(dataItem.websiteDescription || "");
+          setBusinessType(dataItem.businessType || "شرکت خصوصی");
+          setUrl(dataItem.url || "");
         }
-      } catch (error) {
-        console.error("Fetch profile error:", error);
+      } else {
+        // فقط stateهای مرتبط با نوع خودشون خالی بشه
+        if (type === "personal") {
+          setProfileId(null);
+          setFullName("");
+          setEmail("");
+          setPhone("");
+          setAddress("");
+          setCity("");
+          setCountryCode("");
+          setPostalCode("");
+          setCountry("");
+          setLogoUrl("");
+          setLogoWidth(200);
+        } else {
+          setProfileId(null);
+          setOrganizationName("");
+          setWebsiteName("");
+          setWebsiteAlternateName("");
+          setWebsiteDescription("");
+          setBusinessType("شرکت خصوصی");
+          setUrl("");
+          setLogoUrl("");
+          setLogoWidth(200);
+        }
       }
-      setLoading(false);
-    };
-    fetchProfile();
-  }, [type]);
+    } catch (error) {
+      console.error("Fetch profile error:", error);
+    }
+    setLoading(false);
+  };
+  fetchProfile();
+}, [type]);
+
 
   const resetForm = () => {
     setProfileId(null);
@@ -156,13 +180,14 @@ export default function ProfileForm() {
 
       if (res.ok) {
         setMessage("✅ با موفقیت ذخیره شد!");
-        if (!profileId) {
-          const newId =
-            type === "personal"
-              ? result.data?.createPersonalProfile?.id
-              : result.data?.createOrganizational?.id;
-          setProfileId(newId || null);
-        }
+    if (!profileId) {
+  const newId =
+    type === "personal"
+      ? result.data?.createPersonalProfile?.id
+      : result.data?.createOrganizational?.id;
+  setProfileId(newId || null);
+}
+
       } else {
         setMessage(result.message || "❌ خطا در ذخیره اطلاعات");
       }
@@ -175,30 +200,25 @@ export default function ProfileForm() {
     <AdminLayout>
       <div className="flex flex-col gap-2 mb-4">
         <div className="flex gap-4">
-          <button
-            type="button"
-            onClick={() => {
-              setType("personal");
-              resetForm();
-            }}
-            className={`px-4 py-2 rounded ${
-              type === "personal" ? "bg-blue-500 text-white" : "bg-gray-200"
-            }`}
-          >
-            شخصی
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setType("organizational");
-              resetForm();
-            }}
-            className={`px-4 py-2 rounded ${
-              type === "organizational" ? "bg-blue-500 text-white" : "bg-gray-200"
-            }`}
-          >
-            سازمانی
-          </button>
+      <button
+  type="button"
+  onClick={() => setType("personal")}
+  className={`px-4 py-2 rounded ${
+    type === "personal" ? "bg-blue-500 text-white" : "bg-gray-200"
+  }`}
+>
+  شخصی
+</button>
+<button
+  type="button"
+  onClick={() => setType("organizational")}
+  className={`px-4 py-2 rounded ${
+    type === "organizational" ? "bg-blue-500 text-white" : "bg-gray-200"
+  }`}
+>
+  سازمانی
+</button>
+
         </div>
         <p className="text-sm text-gray-600">
           اینکه آیا نماینده سایت یک شخص است یا یک سازمان را انتخاب کنید.
