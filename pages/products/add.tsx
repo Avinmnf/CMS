@@ -77,43 +77,43 @@ export default function AddProduct() {
       });
   }, []);
 
-function cartesian(arrays: string[][]): string[][] {
-  return arrays.reduce(
-    (a, b) => a.flatMap(d => b.map(e => [...d, e])),
-    [[]] as string[][]
-  );
-}
-
-useEffect(() => {
-  if (!selectedCategoryId) return setVariants([]);
-
-  const attrValuesArrays = Object.values(selectedAttrValues)
-    .map(set => Array.from(set))
-    .filter(arr => arr.length > 0);
-
-  if (attrValuesArrays.length === 0) {
-    setVariants([]);
-    return;
+  function cartesian(arrays: string[][]): string[][] {
+    return arrays.reduce(
+      (a, b) => a.flatMap(d => b.map(e => [...d, e])),
+      [[]] as string[][]
+    );
   }
 
-  const combos = cartesian(attrValuesArrays);
+  useEffect(() => {
+    if (!selectedCategoryId) return setVariants([]);
 
-  setVariants(prevVariants => {
-    const updated: Variant[] = combos.map(combo => {
-      const existing = prevVariants.find(
-        v => JSON.stringify(v.attributeValueIds) === JSON.stringify(combo)
-      );
+    const attrValuesArrays = Object.values(selectedAttrValues)
+      .map(set => Array.from(set))
+      .filter(arr => arr.length > 0);
 
-      return existing || {
-        attributeValueIds: combo,
-        price: '',
-        stock: '',
-      };
+    if (attrValuesArrays.length === 0) {
+      setVariants([]);
+      return;
+    }
+
+    const combos = cartesian(attrValuesArrays);
+
+    setVariants(prevVariants => {
+      const updated: Variant[] = combos.map(combo => {
+        const existing = prevVariants.find(
+          v => JSON.stringify(v.attributeValueIds) === JSON.stringify(combo)
+        );
+
+        return existing || {
+          attributeValueIds: combo,
+          price: '',
+          stock: '',
+        };
+      });
+
+      return updated;
     });
-
-    return updated;
-  });
-}, [selectedAttrValues]);
+  }, [selectedAttrValues]);
 
 
 
@@ -371,19 +371,19 @@ useEffect(() => {
             {variants.length > 0 && (
               <div className="mt-6 flex items-center space-x-4">
                 {/* Default Price Input */}
-                  <Input
-                    type="number"
-                    value={defaultVariantPrice}
-                    onChange={e =>
-                      setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))
-                    }
-                    placeholder="قیمت پایه"
-                    className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
-                  />
-                  {/* نمایش قیمت به تومان */}
-                  {defaultVariantPrice !== '' && (
-                    <p className="mt-1 text-sm text-gray-600">قیمت: {defaultVariantPrice.toLocaleString()} تومان</p>
-                  )}
+                <Input
+                  type="number"
+                  value={defaultVariantPrice}
+                  onChange={e =>
+                    setDefaultVariantPrice(e.target.value === '' ? '' : Number(e.target.value))
+                  }
+                  placeholder="قیمت پایه"
+                  className="border border-gray-300 rounded-md px-3 py-2 w-36 focus:outline-none"
+                />
+                {/* نمایش قیمت به تومان */}
+                {defaultVariantPrice !== '' && (
+                  <p className="mt-1 text-sm text-gray-600">قیمت: {defaultVariantPrice.toLocaleString()} تومان</p>
+                )}
 
                 <Input
                   type="number"
@@ -458,7 +458,7 @@ useEffect(() => {
               ذخیره محصول
             </button>
           </ComponentCard>
-        
+
         </div>
         {/* Sidebar */}
         <div className="w-full md:w-1/4">
@@ -473,31 +473,47 @@ useEffect(() => {
                   : 'border-dashed border-gray-300 hover:bg-gray-50 cursor-pointer'
                 }`}
             >
-              <div
-                className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 rounded-lg">
+              <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 p-4 rounded-lg">
                 {galleryUrls.length === 0 && (
-                  <p className="text-gray-400 italic text-sm col-span-3 text-center">تصویری در گالری موجود نیست.</p>
+                  <p className="text-gray-400 italic text-sm col-span-3 text-center">
+                    تصویری در گالری موجود نیست.
+                  </p>
                 )}
                 {galleryUrls.map((url) => {
+                  const fileName = url.split('/').pop()?.split('?')[0]; // اگر query داشته باشه حذف می‌کنه
+                  const ext = fileName?.split('.').pop()?.toLowerCase();
+                  const isVideo = ext === 'mp4' || ext === 'avi' || ext === 'gif';
                   const isSelected = url === imageUrl;
+
                   return (
                     <button
                       key={url}
                       type="button"
                       onClick={() => setImageUrl(url)}
                       className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
-                      ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
-                    `}
+          ${isSelected ? 'border-blue-500 scale-[1.02] shadow-md' : 'border-gray-200 hover:border-gray-400'}
+        `}
                       aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
                     >
-                      <Image
-                        src={url}
-                        alt="gallery"
-                        width={280}
-                        height={300}
-                        className="w-full h-full object-cover"
-                        draggable={false}
-                      />
+                      {isVideo ? (
+                        <video
+                          src={url}
+                          className="w-full h-full object-cover"
+                          controls
+                          muted
+                          loop
+                        />
+                      ) : (
+                        <Image
+                          src={url}
+                          alt="gallery"
+                          width={280}
+                          height={300}
+                          className="w-full h-full object-cover"
+                          draggable={false}
+                        />
+                      )}
+
                       {isSelected && (
                         <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
                           شاخص
@@ -518,6 +534,7 @@ useEffect(() => {
                   );
                 })}
               </div>
+
             </div>
             <button
               type="button"
@@ -570,7 +587,7 @@ useEffect(() => {
                     >
                       حذف زمان‌ بندی
                     </button>
-                       
+
                     <button
                       type="button"
                       onClick={handleConfirmDate}

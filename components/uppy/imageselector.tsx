@@ -43,13 +43,13 @@ export default function ImageSelector({
           const data = await res.json();
           // Expecting data.images to be array of { id, url } objects now
           const adaptedImages = data.images
-          .filter((img: { url?: string }) => !!img.url)
-          .map((img: { id: string; url: string }) => ({
-            id: img.id,
-            url: img.url,
-            fileName: img.url.split('/').pop() || '',
-          }));
-        
+            .filter((img: { url?: string }) => !!img.url)
+            .map((img: { id: string; url: string }) => ({
+              id: img.id,
+              url: img.url,
+              fileName: img.url.split('/').pop() || '',
+            }));
+
           setUploadedImages(adaptedImages);
         }
       } catch (error) {
@@ -168,22 +168,33 @@ export default function ImageSelector({
 
         {/* Scrollable Images Grid */}
         <div className="p-4 m-2 overflow-auto max-h-[500px] border rounded-2xl border-gray-200">
-          <div className="grid grid-cols-4 gap-4">
-            {uploadedImages.map((img) => (
-              <div
-                key={img.id}
-                className={`cursor-pointer border-2 rounded overflow-hidden ${
-                  selectedImages.some(selected => selected.id === img.id)
-                    ? "border-blue-500"
-                    : "border-transparent"
-                }`}
-                onClick={() => handleImageClick({ id: img.id, url: img.url })}
-              >
-                <img src={img.url} alt={img.fileName} className="w-full h-40 object-cover" />
-                <div className="text-sm p-2 text-center truncate">{img.fileName}</div>
-              </div>
-            ))}
+          <div className="p-4 m-2 overflow-auto max-h-[500px] border rounded-2xl border-gray-200">
+            <div className="grid grid-cols-4 gap-4">
+              {uploadedImages.map((img) => {
+                const ext = img.fileName.split('.').pop()?.toLowerCase();
+                const isVideo = ext === 'mp4' || ext === 'avi' || ext === 'gif';
+
+                return (
+                  <div
+                    key={img.id}
+                    className={`cursor-pointer border-2 rounded overflow-hidden ${selectedImages.some(selected => selected.id === img.id)
+                        ? "border-blue-500"
+                        : "border-transparent"
+                      }`}
+                    onClick={() => handleImageClick(img)}
+                  >
+                    {isVideo ? (
+                      <video src={img.url} className="w-full h-40 object-cover" controls />
+                    ) : (
+                      <img src={img.url} alt={img.fileName} className="w-full h-40 object-cover" />
+                    )}
+                    <div className="text-sm p-2 text-center truncate">{img.fileName}</div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
+
         </div>
       </div>
     </div>

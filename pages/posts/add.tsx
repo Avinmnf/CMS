@@ -360,18 +360,16 @@ export default function AddPost() {
                   <button
                     type="button"
                     onClick={handleAddRecommendedTag}
-                    className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${
-                      tags.includes(recommendedTag)
+                    className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${tags.includes(recommendedTag)
                         ? "bg-blue-900 text-white"
                         : "bg-blue-200 text-gray-700"
-                    }`}
+                      }`}
                   >
                     <span
-                      className={`inline-block transition-all duration-300 transform ${
-                        tags.includes(recommendedTag)
+                      className={`inline-block transition-all duration-300 transform ${tags.includes(recommendedTag)
                           ? "opacity-100 scale-100 mr-1"
                           : "opacity-0 scale-0 -mr-2"
-                      }`}
+                        }`}
                     >
                       <svg
                         className="w-4 h-4 pl-1"
@@ -459,13 +457,33 @@ export default function AddPost() {
 
               {imageUrl && (
                 <div className="relative mt-3">
-                  <Image
-                    src={imageUrl}
-                    alt="پیش‌ نمایش"
-                    width={320}
-                    height={340}
-                    className="rounded-md w-full"
-                  />
+                  {(() => {
+                    const ext = imageUrl.split('.').pop()?.toLowerCase();
+                    const isVideo = ext === 'mp4' || ext === 'avi' || ext === 'mov' || ext === 'webm';
+
+                    if (isVideo) {
+                      return (
+                        <video
+                          src={imageUrl}
+                          className="rounded-md w-full"
+                          controls
+                          muted
+                          loop
+                        />
+                      );
+                    } else {
+                      return (
+                        <Image
+                          src={imageUrl}
+                          alt="پیش‌نمایش"
+                          width={320}
+                          height={340}
+                          className="rounded-md w-full"
+                        />
+                      );
+                    }
+                  })()}
+
                   <button
                     type="button"
                     onClick={() => setImageUrl("")}
@@ -476,6 +494,7 @@ export default function AddPost() {
                   </button>
                 </div>
               )}
+
 
               <button
                 type="button"

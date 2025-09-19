@@ -24,7 +24,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // Filter by folder if query provided
       if (!folderQuery || folderQuery === folder) {
-        if (fileName.match(/\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i)) {
+        if (fileName.match(/\.(jpe?g|png|gif|webp|avif|bmp|svg|mp4|gif|mov|avi)$/i)) {
           images.push({
             id: fileName,
             url: `${cdnUrl}/${BUCKET}/${obj.name}`,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import AdminLayout from "@/layout/AdminLayout";
-import TiptapEditor from "@/components/form/editor";
+import TiptapEditor from "../../../components/form/editor";
 import Label from "@/components/form/Label";
 import ImageSelector from "@/components/uppy/imageselector";
 import { Calendar } from "react-multi-date-picker";
@@ -716,11 +716,7 @@ export default function EditProductPage() {
           <Label>
             <div className="mt-6">
               <label className="block font-bold text-md mb-1">محتوا</label>
-              <TiptapEditor
-                key={content}
-                value={content}
-                onChange={setContent}
-              />
+              <TiptapEditor value={content} onChange={setContent} />
             </div>
           </Label>
 
@@ -748,6 +744,9 @@ export default function EditProductPage() {
                 </p>
               )}
               {galleryUrls.map((url) => {
+                const fileName = url.split('/').pop()?.split('?')[0]; // نام فایل واقعی بدون query
+                const ext = fileName?.split('.').pop()?.toLowerCase();
+                const isVideo = ext === 'mp4' || ext === 'avi' || ext === 'gif';
                 const isSelected = url === imageUrl;
                 return (
                   <button
@@ -755,33 +754,39 @@ export default function EditProductPage() {
                     type="button"
                     onClick={() => setImageUrl(url)}
                     className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
-                      ${
-                        isSelected
-                          ? "border-blue-500 scale-[1.02] shadow-md"
-                          : "border-gray-200 hover:border-gray-400"
-                      }
-                    `}
+          ${isSelected ? "border-blue-500 scale-[1.02] shadow-md" : "border-gray-200 hover:border-gray-400"}
+        `}
                     aria-label={isSelected ? "تصویر شاخص" : "انتخاب تصویر شاخص"}
                   >
-                    <Image
-                      src={url}
-                      width={300}
-                      height={320}
-                      alt="gallery"
-                      className="w-full h-full object-cover"
-                      draggable={false}
-                    />
+                    {isVideo ? (
+                      <video
+                        src={url}
+                        className="w-full h-full object-cover"
+                        controls
+                        muted
+                        loop
+                      />
+                    ) : (
+                      <Image
+                        src={url}
+                        width={300}
+                        height={320}
+                        alt={fileName || "gallery"}
+                        className="w-full h-full object-cover"
+                        draggable={false}
+                      />
+                    )}
+
                     {isSelected && (
                       <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
                         شاخص
                       </span>
                     )}
+
                     <span
                       onClick={(e) => {
                         e.stopPropagation();
-                        setGalleryUrls((prev) =>
-                          prev.filter((gUrl) => gUrl !== url)
-                        );
+                        setGalleryUrls((prev) => prev.filter((gUrl) => gUrl !== url));
                         if (imageUrl === url) setImageUrl(""); // Clear main image if removed
                       }}
                       className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
@@ -793,7 +798,6 @@ export default function EditProductPage() {
                 );
               })}
             </div>
-
             <button
               type="button"
               onClick={() => {

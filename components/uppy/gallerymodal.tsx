@@ -58,20 +58,40 @@ export default function GalleryModal({ image, onClose, onDelete, onCopy }: Galle
         {/* Image Preview Section */}
         <div className="flex-1 bg-gray-50 flex items-center justify-center p-6 lg:p-8 min-h-[300px] lg:min-h-[500px] relative">
           <div className="relative max-w-full max-h-full">
-            <Image
-              src={image.url}
-              alt={image.fileName}
-              className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
-              loading="lazy"
-              width={320}
-              height={340}
-            />
-            
-            {/* Image overlay info */}
+            {(() => {
+              const ext = image.fileName.split('.').pop()?.toLowerCase();
+              const isVideo = ext === 'mp4' || ext === 'avi' || ext === 'mov' || ext === 'webm';
+
+              if (isVideo) {
+                return (
+                  <video
+                    src={image.url}
+                    className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
+                    controls
+                    muted
+                    loop
+                  />
+                );
+              } else {
+                return (
+                  <Image
+                    src={image.url}
+                    alt={image.fileName}
+                    className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
+                    loading="lazy"
+                    width={320}
+                    height={340}
+                  />
+                );
+              }
+            })()}
+
+            {/* Overlay info */}
             <div className="absolute bottom-4 left-4 right-4 bg-black/70 backdrop-blur-sm rounded-lg p-3 text-white text-sm opacity-0 hover:opacity-100 transition-opacity duration-200">
               <p className="truncate">{image.fileName}</p>
             </div>
           </div>
+
 
           {/* Desktop close button */}
           <button
@@ -132,7 +152,7 @@ export default function GalleryModal({ image, onClose, onDelete, onCopy }: Galle
                   type="text"
                   readOnly
                   ref={inputRef}
-                  value={`${location.origin}${image.url}`}
+                  value={`${image.url}`}
                   className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 pr-12"
                   aria-describedby="copy-help"
                 />
