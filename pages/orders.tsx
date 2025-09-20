@@ -243,7 +243,6 @@ export default function AdminOrdersPage() {
                             {(order.items || []).map((item) => (
                               <tr key={item.id} className="text-sm">
                                 <td className="border px-4 py-2">
-                                  {item.variant.product.title}
                                 </td>
                                 <td className="border px-4 py-2">
                                   {item.variant.attributeValues

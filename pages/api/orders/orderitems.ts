@@ -13,33 +13,35 @@ export default async function handler(
     }
 
     const gqlQuery = `
-        query GetAllOrderItems {
-        orderItems {
-          id
-          quantity
-          originalPrice
-          finalPrice
-          status
-          adminStatus
-          delayed
-          completionTime
-          deadline
-          order {
-            id
-            customerName
-            status
-            totalPrice
-          }
-          variant {
-            id
-            product { id title }
-            attributeValues { value attribute { name } }
-          }
-          inputValues { id value field { label } }
-          user { id name }
-        }
+  query GetAllOrderItems {
+    orderItems {
+      id
+      quantity
+      originalPrice
+      finalPrice
+      status
+      adminStatus
+      delayed
+      completionTime
+      deadline
+      completionReport   # <-- new field
+      order {
+        id
+        customerName
+        status
+        totalPrice
       }
-    `;
+      variant {
+        id
+        product { id title }
+        attributeValues { value attribute { name } }
+      }
+      inputValues { id value field { label } }
+      user { id name }
+    }
+  }
+`;
+
 
     const response = await fetch(GRAPHQL_URL, {
       method: "POST",

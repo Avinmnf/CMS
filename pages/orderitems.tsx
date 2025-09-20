@@ -43,6 +43,7 @@ interface OrderItem {
   deadline?: string;
   order: Order;
   variant: Variant;
+  completionReport: string;
   inputValues: OrderItemInputValue[];
 }
 
@@ -64,6 +65,12 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function OrderItemsPage() {
   const [items, setItems] = useState<OrderItem[]>([]);
+  const [localAdminStatus, setLocalAdminStatus] = useState<
+    Record<string, string>
+  >({});
+  const [completionReports, setCompletionReports] = useState<
+    Record<string, string>
+  >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openCalendarId, setOpenCalendarId] = useState<string | null>(null);
@@ -89,18 +96,24 @@ export default function OrderItemsPage() {
       newStatus?: string;
       deadlineDate?: string;
       markComplete?: boolean;
+      completionReport?: string;
     } = {}
   ) {
     try {
-      // ✅ Build payload based on intent
       const payload: Record<string, any> = { itemId };
-
       if (options.newStatus) payload.adminStatus = options.newStatus;
+      // Always update completionReport if provided
+      if (options.completionReport !== undefined) {
+        payload.completionReport = options.completionReport;
+      }
+
+      // Only set completionTime when marking complete
       if (options.markComplete) {
         payload.completionTime = new Date().toISOString();
+        payload.adminStatus = options.newStatus || "completed";
       }
       if (options.deadlineDate) {
-        payload.deadline = options.deadlineDate; // <-- this will save correctly now
+        payload.deadline = options.deadlineDate;
       }
 
       console.log("📤 Sending to API:", payload);
@@ -123,6 +136,8 @@ export default function OrderItemsPage() {
                 adminStatus: data.item.adminStatus ?? it.adminStatus,
                 completionTime: data.item.completionTime ?? it.completionTime,
                 deadline: data.item.deadline ?? it.deadline,
+                completionReport:
+                  data.item.completionReport ?? it.completionReport,
               }
             : it
         )
@@ -140,7 +155,22 @@ export default function OrderItemsPage() {
         const res = await fetch(`/api/orders/orderitems`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+
         setItems(data.items || []);
+
+        // ✅ Pre-fill local completion reports with saved values
+        const reportMap: Record<string, string> = {};
+        data.items.forEach((item: OrderItem) => {
+          reportMap[item.id] = item.completionReport || "";
+        });
+        setCompletionReports(
+          Object.fromEntries(
+            data.items.map((item: OrderItem) => [
+              item.id,
+              item.completionReport || "",
+            ])
+          )
+        );
       } catch (err: any) {
         setError(err.message);
       } finally {
@@ -162,6 +192,14 @@ export default function OrderItemsPage() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    const statusMap: Record<string, string> = {};
+    items.forEach(
+      (item) => (statusMap[item.id] = item.adminStatus || "pending")
+    );
+    setLocalAdminStatus(statusMap);
+  }, [items]);
 
   if (loading) return <p>در حال بارگذاری سفارشات...</p>;
   if (error) return <p className="text-red-500">خطا: {error}</p>;
@@ -267,7 +305,7 @@ export default function OrderItemsPage() {
                   {item.inputValues.length > 0 && (
                     <div className="mt-2 space-y-1">
                       <p className="font-semibold">مقادیر ارسال شده:</p>
-                      {item.inputValues?.map((input) => (
+                      {item.inputValues.map((input) => (
                         <div key={input.id}>
                           <strong>{input.field?.label ?? "—"}</strong>:{" "}
                           {input.value || "—"}
@@ -275,6 +313,7 @@ export default function OrderItemsPage() {
                       ))}
                     </div>
                   )}
+
                   <p>
                     وضعیت ادمین:{" "}
                     <span
@@ -285,12 +324,24 @@ export default function OrderItemsPage() {
                       {item.adminStatus ? STATUS_LABELS[item.adminStatus] : "—"}
                     </span>
                   </p>
-                  {/* Admin dropdown */}
                   <select
-                    value={item.adminStatus || "pending"}
-                    onChange={(e) =>
-                      handleUpdate(item.id, { newStatus: e.target.value })
-                    }
+                    value={localAdminStatus[item.id] || "pending"}
+                    onChange={(e) => {
+                      const newStatus = e.target.value;
+                      setLocalAdminStatus((prev) => ({
+                        ...prev,
+                        [item.id]: newStatus,
+                      }));
+
+                      // ✅ Include completionReport if status is being set to completed
+                      handleUpdate(item.id, {
+                        newStatus,
+                        ...(newStatus === "completed" && {
+                          completionReport: completionReports[item.id] || "",
+                          markComplete: true,
+                        }),
+                      });
+                    }}
                     className="border rounded-md p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400"
                   >
                     {Object.entries(STATUS_LABELS).map(([key, label]) => (
@@ -322,9 +373,8 @@ export default function OrderItemsPage() {
                     <div
                       ref={calendarRef}
                       className="absolute top-12 left-0 z-50 bg-white border rounded-md shadow-lg p-4"
-                      onMouseDown={(e) => e.stopPropagation()} // prevent outside click from closing
+                      onMouseDown={(e) => e.stopPropagation()}
                     >
-                      {/* Local state for calendar selection */}
                       <Calendar
                         calendar={persian}
                         locale={persian_fa}
@@ -341,15 +391,12 @@ export default function OrderItemsPage() {
                         }}
                         plugins={[<TimePicker position="bottom" />]}
                       />
-
-                      {/* Buttons */}
-                      {/* Buttons */}
                       <div className="flex justify-between mt-2">
                         <button
                           className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600"
                           onClick={() => {
                             const date = selectedDate[item.id];
-                            if (!date) return; // ✅ check for null
+                            if (!date) return;
                             handleUpdate(item.id, {
                               deadlineDate: date.toISOString(),
                             });
@@ -361,7 +408,7 @@ export default function OrderItemsPage() {
                         <button
                           className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
                           onClick={() => {
-                            handleUpdate(item.id, { deadlineDate: "" }); // remove deadline
+                            handleUpdate(item.id, { deadlineDate: "" });
                             setSelectedDate((prev) => ({
                               ...prev,
                               [item.id]: null,
@@ -374,6 +421,32 @@ export default function OrderItemsPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* Show textarea if admin chooses to complete */}
+                  <div className="mt-2 space-y-2">
+                    <textarea
+                      placeholder="گزارش انجام کار را وارد کنید..."
+                      value={completionReports[item.id] || ""}
+                      onChange={(e) =>
+                        setCompletionReports((prev) => ({
+                          ...prev,
+                          [item.id]: e.target.value,
+                        }))
+                      }
+                      className="w-full border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    />
+                    <button
+                      className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600"
+                      onClick={() =>
+                        handleUpdate(item.id, {
+                          completionReport: completionReports[item.id] || "", // ✅ Only save report
+                        })
+                      }
+                      disabled={!completionReports[item.id]?.trim()}
+                    >
+                      ذخیره گزارش
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -447,10 +520,34 @@ export default function OrderItemsPage() {
 
                       {/* Admin dropdown */}
                       <select
-                        value={item.adminStatus || "pending"}
-                        onChange={(e) =>
-                          handleUpdate(item.id, { newStatus: e.target.value })
-                        }
+                        value={localAdminStatus[item.id] || "pending"}
+                        onChange={(e) => {
+                          const newStatus = e.target.value;
+
+                          // ✅ Check for completionReport before sending to API
+                          if (
+                            newStatus === "completed" &&
+                            !completionReports[item.id]?.trim()
+                          ) {
+                            alert(
+                              "قبل از تکمیل، گزارش انجام کار را وارد کنید."
+                            );
+                            return; // Don't call handleUpdate
+                          }
+
+                          setLocalAdminStatus((prev) => ({
+                            ...prev,
+                            [item.id]: newStatus,
+                          }));
+
+                          handleUpdate(item.id, {
+                            newStatus,
+                            ...(newStatus === "completed" && {
+                              completionReport: completionReports[item.id],
+                              markComplete: true, // ✅ include completionTime in payload
+                            }),
+                          });
+                        }}
                         className="border rounded-md p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400"
                       >
                         {Object.entries(STATUS_LABELS).map(([key, label]) => (
@@ -459,6 +556,32 @@ export default function OrderItemsPage() {
                           </option>
                         ))}
                       </select>
+                      {/* Report textarea – same as normal orders */}
+                      <div className="space-y-2">
+                        <textarea
+                          placeholder="گزارش انجام کار را وارد کنید..."
+                          value={completionReports[item.id] || ""}
+                          onChange={(e) =>
+                            setCompletionReports((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          className="w-full border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                        />
+                        <button
+                          className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600"
+                          onClick={() =>
+                            handleUpdate(item.id, {
+                              completionReport:
+                                completionReports[item.id] || "", // only save report
+                            })
+                          }
+                          disabled={!completionReports[item.id]?.trim()}
+                        >
+                          ذخیره گزارش
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
