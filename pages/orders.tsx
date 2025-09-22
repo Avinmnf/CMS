@@ -1,22 +1,43 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
 
-type OrderItem = {
+interface OrderItemInputValue {
+  id: string;
+  field: { label: string };
+  value: string;
+}
+
+interface AttributeValue {
+  value: string;
+  attribute: { name: string };
+}
+
+interface Variant {
+  product: { id: string; title: string };
+  attributeValues: AttributeValue[];
+}
+interface OrderItem {
   id: string;
   quantity: number;
   originalPrice: number;
   finalPrice: number;
+  status: string;
+  adminStatus?: string;
+  delayed?: boolean;
+  completionTime?: string;
+  startTime: string;
+  deadline?: string;
+  order: Order;
+  variant: Variant;
+  completionReport: string;
+  inputValues: OrderItemInputValue[];
   appliedDiscount?: { id: string; percentage: number } | null;
   appliedCoupon?: {
     id: string;
     code: string;
     discountPercentage: number;
   } | null;
-  variant: {
-    product: { title: string };
-    attributeValues: { value: string; attribute: { name: string } }[];
-  };
-};
+}
 
 type Order = {
   id: string;
@@ -49,6 +70,21 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function AdminOrdersPage() {
+  const ADMIN_STATUS_LABELS: Record<string, string> = {
+    pending: "در انتظار",
+    processing: "در حال پردازش",
+    completed: "تکمیل شده",
+    cancelled: "لغو شده",
+    out_of_time: "مهلت گذشته",
+  };
+  const ADMIN_STATUS_COLORS: Record<string, string> = {
+    pending: "text-yellow-700 bg-yellow-100",
+    processing: "text-blue-700 bg-blue-100",
+    completed: "text-green-700 bg-green-100",
+    cancelled: "text-red-700 bg-red-100",
+    out_of_time: "text-red-900 bg-red-100",
+  };
+
   const [statusGroups, setStatusGroups] = useState<
     Record<string, GroupedOrders[]>
   >({});
@@ -236,6 +272,7 @@ export default function AdminOrdersPage() {
                               <th className="border px-4 py-2">تعداد</th>
                               <th className="border px-4 py-2">قیمت اصلی</th>
                               <th className="border px-4 py-2">قیمت نهایی</th>
+                              <th className="border px-4 py-2">وضعیت ادمین</th>
                               <th className="border px-4 py-2">تخفیف/کوپن</th>
                             </tr>
                           </thead>
@@ -243,6 +280,7 @@ export default function AdminOrdersPage() {
                             {(order.items || []).map((item) => (
                               <tr key={item.id} className="text-sm">
                                 <td className="border px-4 py-2">
+                                  {item.variant?.product?.title}
                                 </td>
                                 <td className="border px-4 py-2">
                                   {item.variant.attributeValues
@@ -261,6 +299,21 @@ export default function AdminOrdersPage() {
                                 <td className="border px-4 py-2">
                                   {item.finalPrice.toLocaleString()}
                                 </td>
+
+                                <td className="border px-4 py-2">
+                                  <span
+                                    className={`px-2 py-1 rounded-full font-semibold ${
+                                      item.adminStatus
+                                        ? ADMIN_STATUS_COLORS[item.adminStatus]
+                                        : "text-gray-500"
+                                    }`}
+                                  >
+                                    {item.adminStatus
+                                      ? ADMIN_STATUS_LABELS[item.adminStatus]
+                                      : "—"}
+                                  </span>
+                                </td>
+
                                 <td className="border px-4 py-2">
                                   {item.appliedDiscount
                                     ? `${item.appliedDiscount.percentage}%`

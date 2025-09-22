@@ -12,23 +12,39 @@ export default async function handler(
   }
 
   try {
-    const { itemId, adminStatus, completionTime, deadline, completionReport } =
-      req.body;
+    const {
+      itemId,
+      adminStatus,
+      completionTime,
+      deadline,
+      completionReport,
+      startTime,
+    } = req.body;
+
     if (!itemId) return res.status(400).json({ error: "Missing itemId" });
 
     // Enforce completionReport if admin wants to mark as completed
     if (adminStatus === "completed" && !completionReport) {
-      return res
-        .status(400)
-        .json({ error: "قبل از تکمیل، گزارش انجام کار را وارد کنید." });
+      return res.status(400).json({
+        error: "قبل از تکمیل، گزارش انجام کار را وارد کنید.",
+      });
     }
 
     // Build payload dynamically
     const dataPayload: Record<string, any> = {};
+
     if (adminStatus) dataPayload.adminStatus = adminStatus;
     if (completionTime) dataPayload.completionTime = completionTime;
     if (deadline) dataPayload.deadline = deadline;
     if (completionReport) dataPayload.completionReport = completionReport;
+
+    // ✅ Automatically set startTime if status is set to in_progress
+    if (adminStatus === "in_progress") {
+      dataPayload.startTime = startTime || new Date().toISOString();
+    } else if (startTime) {
+      // Allow manual update if explicitly provided
+      dataPayload.startTime = startTime;
+    }
 
     // Compute delayed: if deadline exists and completionTime (or now) > deadline
     if (deadline || completionTime) {

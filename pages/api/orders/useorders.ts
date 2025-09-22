@@ -25,6 +25,12 @@ export default async function handler(
           items {
             id
             quantity
+            adminStatus
+            delayed
+            completionTime
+            deadline
+            completionReport
+            startTime
             originalPrice
             finalPrice
             appliedDiscount { id percentage }
@@ -55,10 +61,10 @@ export default async function handler(
       const data = await response.json();
 
       if (data.errors) return res.status(400).json({ error: data.errors });
-const orders = data.data.orders.map((o: any) => ({
-  ...o,
-  userId: o.user?.id,
-}));
+      const orders = data.data.orders.map((o: any) => ({
+        ...o,
+        userId: o.user?.id,
+      }));
 
       return res.status(200).json(data.data.orders);
     }

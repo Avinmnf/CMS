@@ -40,6 +40,7 @@ interface OrderItem {
   adminStatus?: string;
   delayed?: boolean;
   completionTime?: string;
+  startTime: string;
   deadline?: string;
   order: Order;
   variant: Variant;
@@ -97,6 +98,7 @@ export default function OrderItemsPage() {
       deadlineDate?: string;
       markComplete?: boolean;
       completionReport?: string;
+      startTime?: string;
     } = {}
   ) {
     try {
@@ -136,12 +138,20 @@ export default function OrderItemsPage() {
                 adminStatus: data.item.adminStatus ?? it.adminStatus,
                 completionTime: data.item.completionTime ?? it.completionTime,
                 deadline: data.item.deadline ?? it.deadline,
+                startTime: data.item.startTime ?? it.startTime,
                 completionReport:
                   data.item.completionReport ?? it.completionReport,
               }
             : it
         )
       );
+      await fetch("/api/orders/check-and-complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: items.find((it) => it.id === itemId)?.order.id,
+        }),
+      });
     } catch (err) {
       console.error("Failed to update item:", err);
     }
@@ -324,32 +334,49 @@ export default function OrderItemsPage() {
                       {item.adminStatus ? STATUS_LABELS[item.adminStatus] : "—"}
                     </span>
                   </p>
-                  <select
-                    value={localAdminStatus[item.id] || "pending"}
-                    onChange={(e) => {
-                      const newStatus = e.target.value;
-                      setLocalAdminStatus((prev) => ({
-                        ...prev,
-                        [item.id]: newStatus,
-                      }));
+                  <div className="flex flex-col gap-1">
+                    <select
+                      value={localAdminStatus[item.id] || "pending"}
+                      onChange={(e) => {
+                        const newStatus = e.target.value;
+                        setLocalAdminStatus((prev) => ({
+                          ...prev,
+                          [item.id]: newStatus,
+                        }));
 
-                      // ✅ Include completionReport if status is being set to completed
-                      handleUpdate(item.id, {
-                        newStatus,
-                        ...(newStatus === "completed" && {
-                          completionReport: completionReports[item.id] || "",
-                          markComplete: true,
-                        }),
-                      });
-                    }}
-                    className="border rounded-md p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  >
-                    {Object.entries(STATUS_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                        handleUpdate(item.id, {
+                          newStatus,
+                          ...(newStatus === "completed" && {
+                            completionReport: completionReports[item.id] || "",
+                            markComplete: true,
+                          }),
+                          ...(newStatus === "in_progress" && {
+                            startTime: new Date().toISOString(),
+                          }),
+                        });
+                      }}
+                      className={`border rounded-md p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400 
+      ${
+        item.status === "waiting"
+          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+          : ""
+      }`}
+                      disabled={item.status === "waiting"}
+                    >
+                      {Object.entries(STATUS_LABELS).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+
+                    {item.status === "waiting" && (
+                      <p className="text-xs text-red-500">
+                        کاربر هنوز مقادیر مورد نیاز را وارد نکرده است — امکان
+                        تغییر وضعیت وجود ندارد.
+                      </p>
+                    )}
+                  </div>
 
                   {/* Clock button */}
                   <button
