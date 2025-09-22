@@ -208,14 +208,14 @@
 
 .prose ul {
   list-style-type: disc; /* نقطه برای بولت */
-  padding-left: 1.5em; /* فاصله از سمت چپ */
+  padding-left: 2em; /* فاصله از سمت چپ */
   margin-bottom: 1em;
 }
 
 .prose ol {
   list-style-type: decimal; /* شماره‌گذاری */
   padding-left: 1.5em;
-  margin-bottom: 1em;
+   margin-bottom: 0.25em;
 }
 
 .prose li {

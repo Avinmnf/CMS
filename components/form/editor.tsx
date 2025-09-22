@@ -13,8 +13,6 @@ import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
 
-
-
 import {
   Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Heading1,
   Heading2, Heading3, Heading4, AlignRight, AlignCenter, AlignLeft,
@@ -28,29 +26,28 @@ interface TiptapEditorProps {
 
 export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const editor = useEditor({
-extensions: [
-  StarterKit.configure({ bold: false }), // بقیه امکانات فعال
-  BulletList,
-  OrderedList,
-  ListItem,
-  CustomBold,
-  Heading.configure({ levels: [1,2,3,4] }),
-  Underline,
-  ResizableImage,
-  TextSize,
-  Link.configure({ openOnClick: false }),
-  TextAlign.configure({ types: ['heading', 'paragraph'] }),
-],
-
+    extensions: [
+      StarterKit.configure({ bold: false }),
+      BulletList,
+      OrderedList,
+      ListItem,
+      CustomBold,
+      Heading.configure({ levels: [1,2,3,4] }),
+      Underline,
+      ResizableImage,
+      TextSize,
+      Link.configure({ openOnClick: false }),
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    ],
     content: value,
-    onUpdate: ({ editor }) => { onChange?.(editor.getHTML()); },
+    onUpdate: ({ editor }) => onChange?.(editor.getHTML()),
     editorProps: {
       attributes: {
         class: 'prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-vazir',
         dir: 'rtl',
         style: 'text-align: right;',
-      }
-    }
+      },
+    },
   });
 
   const addImage = () => {
@@ -66,12 +63,20 @@ extensions: [
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await res.json();
         editor?.chain().focus().setImage({ src: data.url }).run();
-      } catch (err) { console.error('Upload failed:', err); }
+      } catch (err) {
+        console.error('Upload failed:', err);
+      }
     };
     input.click();
   };
 
   const addHeading = (level: 1|2|3|4) => editor?.chain().focus().toggleHeading({ level }).run();
+
+  const toggleList = (type: 'bullet' | 'ordered') => {
+    if (!editor) return;
+    if (type === 'bullet') editor.chain().focus().toggleBulletList().run();
+    else editor.chain().focus().toggleOrderedList().run();
+  };
 
   return (
     <div className="space-y-2">
@@ -80,8 +85,8 @@ extensions: [
         <ToolbarButton onClick={() => editor?.chain().focus().toggleBold().run()} icon={<Bold size={16} />} active={editor?.isActive('bold')} />
         <ToolbarButton onClick={() => editor?.chain().focus().toggleItalic().run()} icon={<Italic size={16} />} active={editor?.isActive('italic')} />
         <ToolbarButton onClick={() => editor?.chain().focus().toggleUnderline().run()} icon={<UnderlineIcon size={16} />} active={editor?.isActive('underline')} />
-        <ToolbarButton onClick={() => editor?.chain().focus().toggleBulletList().run()} icon={<List size={16} />} active={editor?.isActive('bulletList')} />
-        <ToolbarButton onClick={() => editor?.chain().focus().toggleOrderedList().run()} icon={<ListOrdered size={16} />} active={editor?.isActive('orderedList')} />
+        <ToolbarButton onClick={() => toggleList('bullet')} icon={<List size={16} />} active={editor?.isActive('bulletList')} />
+        <ToolbarButton onClick={() => toggleList('ordered')} icon={<ListOrdered size={16} />} active={editor?.isActive('orderedList')} />
         <ToolbarButton onClick={() => addHeading(1)} icon={<Heading1 size={16} />} active={editor?.isActive('heading', { level:1 })} />
         <ToolbarButton onClick={() => addHeading(2)} icon={<Heading2 size={16} />} active={editor?.isActive('heading', { level:2 })} />
         <ToolbarButton onClick={() => addHeading(3)} icon={<Heading3 size={16} />} active={editor?.isActive('heading', { level:3 })} />
@@ -96,10 +101,10 @@ extensions: [
           onClick={() => {
             const url = prompt('لینک را وارد کنید:');
             if (!url) return;
-            editor?.chain().focus().setLink({ href:url }).run();
-          }} 
-          icon={<LinkIcon size={16} />} 
-          active={editor?.isActive('link')} 
+            editor?.chain().focus().setLink({ href: url }).run();
+          }}
+          icon={<LinkIcon size={16} />}
+          active={editor?.isActive('link')}
         />
         <ToolbarButton onClick={() => editor?.chain().focus().undo().run()} icon={<Undo size={16} />} />
         <ToolbarButton onClick={() => editor?.chain().focus().redo().run()} icon={<Redo size={16} />} />
@@ -125,7 +130,7 @@ extensions: [
                 </a>
                 <button onClick={() => {
                   const newUrl = prompt('ویرایش لینک:', editor.getAttributes('link').href);
-                  if (newUrl) editor.chain().focus().extendMarkRange('link').setLink({ href:newUrl }).run();
+                  if (newUrl) editor.chain().focus().extendMarkRange('link').setLink({ href: newUrl }).run();
                 }} className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded hover:bg-yellow-200 transition text-sm">ویرایش</button>
                 <button onClick={() => editor.chain().focus().unsetLink().run()} className="bg-red-100 text-red-700 px-3 py-1 rounded hover:bg-red-200 transition text-sm">حذف</button>
               </>

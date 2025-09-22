@@ -17,8 +17,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const decoded = jwt.verify(token, AUTH_SECRET) as {
       id: string;
       name: string;
-
-      phone: string;
       email: string;
       role:string;
     };
