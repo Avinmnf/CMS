@@ -49,6 +49,7 @@ export default async function handler(
           completionTime
           deadline
           delayed
+          startTime
           completionReport
         }
       }

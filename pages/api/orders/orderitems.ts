@@ -24,7 +24,8 @@ export default async function handler(
       delayed
       completionTime
       deadline
-      completionReport   # <-- new field
+      completionReport
+      startTime
       order {
         id
         customerName
