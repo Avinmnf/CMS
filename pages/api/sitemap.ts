@@ -1,3 +1,5 @@
+'use client';
+
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const GRAPHQL_URL =
@@ -6,14 +8,14 @@ const GRAPHQL_URL =
 const capitalize = (str: string) =>
   str.charAt(0).toUpperCase() + str.slice(1);
 
-const toBoolean = (val: any) => val === true || val === "true";
+const toBoolean = (val: any) => val === true || val === "true" ? true : false;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const token = req.cookies["keystonejs-session"];
 
   try {
     // ==========================
-    // بخش نقش نویسنده (authorRole)
+    // POST → مقداردهی نقش نویسنده (authorRole)
     // ==========================
     if (req.method === "POST" && req.query.initAuthor === "true") {
       try {
@@ -109,10 +111,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       try {
         const query = `
           query {
-            siteSettings(where: { id: "singleton" }) {
+            singleCount: SiteLinksCount(where: { id: "singleton" }) {
               linksCount
             }
-            siteLinksCounts {
+            allCounts: SiteLinksCount {
               id
               name
               count
@@ -134,8 +136,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         return res.status(200).json({ 
           success: true, 
-          data: result.data.siteSettings,
-          siteLinksCount: result.data.siteLinksCounts?.[0] || { count: 200 } // اضافه کردن SiteLinksCount با مقدار پیش‌فرض
+          data: result.data.allCounts,
+          siteLinksCount: result.data.singleCount?.[0] || { linksCount: 200 }
         });
       } catch (err) {
         console.error("Error fetching linksCount:", err);
@@ -184,7 +186,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       let whereClause = "";
       if (listKey === "users") {
-        whereClause = `(where: { role: { name: { equals: "author" } } })`;
+        // فیلتر نویسنده بعد از fetch
+        whereClause = "";
       }
 
       const query = `
@@ -236,15 +239,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       for (const u of updates) {
         if (u.listKey === "linksCount" && u.value !== undefined) {
-      const mutation = `
-  mutation UpdateSettings($data: SiteLinksCountUpdateInput!) {
-    updateSiteLinksCount(where: { id: "singleton" }, data: $data) {
-      id
-      count
-    }
-  }
-`;
-
+          const mutation = `
+            mutation UpdateSettings($data: SiteLinksCountUpdateInput!) {
+              updateSiteLinksCount(where: { id: "singleton" }, data: $data) {
+                id
+                count
+              }
+            }
+          `;
 
           try {
             const gqlRes = await fetch(GRAPHQL_URL, {
@@ -260,7 +262,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             });
 
             const result = await gqlRes.json();
-            results.push(result.data.updateSiteSettings);
+            results.push(result.data.updateSiteLinksCount);
           } catch (err) {
             console.error("Error updating linksCount:", err);
           }
