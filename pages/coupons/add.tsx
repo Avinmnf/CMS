@@ -198,10 +198,10 @@ export default function CouponManager() {
 
   return (
     <AdminLayout>
-      <div className="max-w-4xl mx-auto p-4 space-y-6">
+      <div className=" mx-auto p-4 space-y-6">
         {/* Predefined Coupons Dropdown */}
         <div className="bg-white p-4 rounded shadow space-y-4">
-          <h2 className="text-lg font-semibold mb-2">کوپن های آماده</h2>
+          <p className="text-xl font-semibold mb-2">کوپن های آماده</p>
           {message && (
             <div
               className={`p-2 rounded ${
@@ -213,13 +213,13 @@ export default function CouponManager() {
           )}
           <div className="grid grid-cols-3 gap-2 items-end">
             <div>
-              <label className="block font-medium">کوپن</label>
+              <label className="block ">کوپن</label>
               <select
                 className="border p-2 rounded w-full"
                 value={selectedPredefined}
                 onChange={(e) => setSelectedPredefined(e.target.value)}
               >
-                <option value="">Select a coupon</option>
+                <option value="">انتخاب کنید</option>
                 {predefinedCoupons.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.title} ({c.code})
@@ -229,13 +229,13 @@ export default function CouponManager() {
             </div>
 
             <div>
-              <label className="block font-medium">کاربر</label>
+              <label className="block ">کاربر</label>
               <select
                 className="border p-2 rounded w-full"
                 value={selectedUser}
                 onChange={(e) => setSelectedUser(e.target.value)}
               >
-                <option value="">Select a user</option>
+                <option value="">انتخاب کنید</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name} ({u.email})
@@ -247,17 +247,17 @@ export default function CouponManager() {
             <div>
               <button
                 onClick={assignCoupon}
-                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full"
+                className="bg-blue-900 text-white px-4 py-2 rounded hover:bg-blue-700 w-full"
               >
-                Use Coupon
+                استفاده کردن
               </button>
             </div>
           </div>
         </div>
 
         {/* Custom Coupon Form */}
-        <div className="bg-white p-4 rounded shadow space-y-4">
-          <h2 className="text-lg font-semibold">ساخت کوپن</h2>
+        <div className="bg-white p-4 rounded shadow-md space-y-4">
+          <p className="text-2xl font-semibold">ساخت کوپن</p>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block font-medium">عنوان</label>
@@ -399,7 +399,7 @@ export default function CouponManager() {
             </div>
 
             <div>
-              <label className="block font-medium">Max Uses</label>
+              <label className="block font-medium">بیشترین تعداد استفاده</label>
               <input
                 type="number"
                 value={couponForm.maxUses || ""}
@@ -414,7 +414,7 @@ export default function CouponManager() {
             </div>
 
             <div>
-              <label className="block font-medium">بیشترین اعمال</label>
+              <label className="block font-medium">بیشترین  مبلغ اعمال</label>
               <input
                 type="number"
                 value={couponForm.maxDiscount || ""}
@@ -439,7 +439,7 @@ export default function CouponManager() {
 
             <div>
               <label className="block font-medium">
-                کمترین مبلغ سبد برای اعمال تخفیف
+                کمترین مبلغ سبد برای اعمال
               </label>
               <input
                 type="number"

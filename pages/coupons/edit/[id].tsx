@@ -317,7 +317,7 @@ export default function EditCouponPage() {
               coupon.maxDiscount !== null && (
                 <div className="text-sm text-gray-500 mt-1">
                   {new Intl.NumberFormat("fa-IR").format(coupon.maxDiscount)}{" "}
-                  بار
+                  تومان
                 </div>
               )}
           </div>
