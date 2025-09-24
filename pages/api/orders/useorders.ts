@@ -8,46 +8,47 @@ export default async function handler(
   res: NextApiResponse
 ) {
   try {
+    // ------------------- GET ALL ORDERS -------------------
     if (req.method === "GET") {
       const gqlQuery = `
-       query {
-        orders {
-          id
-          customerName
-          customerPhone
-          address
-          status
-          subtotal
-          discountTotal
-          totalPrice
-          createdAt
-          coupon { id code discountPercentage }
-          items {
+        query {
+          orders {
             id
-            quantity
-            adminStatus
-            delayed
-            completionTime
-            deadline
-            completionReport
-            startTime
-            originalPrice
-            finalPrice
-            appliedDiscount { id percentage }
-            appliedCoupon { id code discountPercentage }
-            variant {
+            customerName
+            customerPhone
+            address
+            status
+            subtotal
+            discountTotal
+            totalPrice
+            createdAt
+            coupon { id code discountPercentage }
+            items {
               id
-              product { id title }
-              attributeValues {
+              quantity
+              adminStatus
+              delayed
+              completionTime
+              deadline
+              completionReport
+              startTime
+              originalPrice
+              finalPrice
+              appliedDiscount { id percentage }
+              appliedCoupon { id code discountPercentage }
+              variant {
                 id
-                value
-                attribute { name }
+                product { id title }
+                attributeValues {
+                  id
+                  value
+                  attribute { name }
+                }
               }
             }
           }
         }
-      }
-    `;
+      `;
 
       const response = await fetch(GRAPHQL_URL, {
         method: "POST",
@@ -61,14 +62,11 @@ export default async function handler(
       const data = await response.json();
 
       if (data.errors) return res.status(400).json({ error: data.errors });
-      const orders = data.data.orders.map((o: any) => ({
-        ...o,
-        userId: o.user?.id,
-      }));
 
       return res.status(200).json(data.data.orders);
     }
 
+    // ------------------- CREATE OR UPDATE ORDER -------------------
     if (["POST", "PUT"].includes(req.method || "")) {
       const {
         id,
@@ -78,11 +76,27 @@ export default async function handler(
         status,
         items,
         couponId,
+        discountTotal,
+        subtotal,
+        totalPrice,
       } = req.body;
 
       if (!customerName || !customerPhone || !address || !items?.length) {
         return res.status(400).json({ error: "Missing required order fields" });
       }
+
+      // Format items to match Keystone OrderItemCreateInput
+      const formattedItems = items.map((item: any) => ({
+        quantity: item.quantity,
+        originalPrice: item.originalPrice,
+        finalPrice: item.finalPrice,
+        subtotal: item.subtotal,
+        totalPrice: item.totalPrice,
+        appliedCoupon: item.appliedCouponId
+          ? { connect: { id: item.appliedCouponId } }
+          : undefined,
+        variant: { connect: { id: item.variantId } },
+      }));
 
       const orderMutation = id
         ? `
@@ -104,8 +118,11 @@ export default async function handler(
               customerPhone,
               address,
               status,
-              items,
-              couponId,
+              subtotal,
+              discountTotal,
+              totalPrice,
+              coupon: couponId ? { connect: { id: couponId } } : undefined,
+              items: { create: formattedItems },
             },
           }
         : {
@@ -114,8 +131,11 @@ export default async function handler(
               customerPhone,
               address,
               status,
-              items,
-              couponId,
+              subtotal,
+              discountTotal,
+              totalPrice,
+              coupon: couponId ? { connect: { id: couponId } } : undefined,
+              items: { create: formattedItems },
             },
           };
 
