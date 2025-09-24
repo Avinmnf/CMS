@@ -139,7 +139,7 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
         </BubbleMenu>
       )}
 
-      <EditorContent editor={editor} className="prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-vazir" />
+      <EditorContent editor={editor} className="prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-yekan" />
     </div>
   );
 }
