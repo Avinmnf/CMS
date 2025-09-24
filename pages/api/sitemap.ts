@@ -172,12 +172,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       const fieldsByList: Record<string, string[]> = {
-        posts: ["id", "title"],
-        categories: ["id", "title"],
-        images: ["id"],
-        productCategories: ["id", "title"],
-        products: ["id", "title"],
-        organizationals: ["id"],
+        posts: ["id", "title", "imageUrl"],
+        categories: ["id", "title","imageUrl"],
+          images: [
+            "id",
+            "filename",
+            "url",
+            "alt",
+            "createdAt",
+            "user { id name email }", // رابطه با User
+            "folder { id name }",      // رابطه با Folder
+          ],
+        productCategories: ["id", "title","imageUrl"],
+        products: ["id", "title","imageUrl"],
+        organizationals: ["id",],
         personalProfiles: ["id"],
         pages: ["id", "title"],
         users: ["id", "name", "email", "role { name }"],
@@ -287,6 +295,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             ? "Organizational"
             : u.listKey === "products"
             ? "Product"
+            :u.listKey === "images"
+            ? "Image"
             : capitalize(u.listKey);
 
         const mutation = `

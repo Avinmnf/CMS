@@ -19,6 +19,7 @@ type ModalItem = {
   id: string;
   title?: string;
   name?: string;
+   imageUrl?: string | null;
   excludeFromSitemap: boolean;
 };
 
@@ -63,21 +64,24 @@ const [checkboxData, setCheckboxData] = useState<
     }
   };
   // -------------------------------------------------------------------
-
-  useEffect(() => {
-    const fetchLinksCount = async () => {
-      try {
-        const res = await fetch("/api/sitemap?listKey=linksCount");
-        const data = await res.json();
-        if (data.success && data.data && typeof data.data.linksCount === "number") {
-          setLinksCount(data.data.linksCount);
-        }
-      } catch (err) {
-        console.error("Error fetching linksCount:", err);
+useEffect(() => {
+  const fetchLinksCount = async () => {
+    try {
+      const res = await fetch("/api/sitemap?listKey=linksCount");
+      const data = await res.json();
+      if (
+        data.success &&
+        data.siteLinksCount &&
+        typeof data.siteLinksCount.linksCount === "number"
+      ) {
+        setLinksCount(data.siteLinksCount.linksCount);
       }
-    };
-    fetchLinksCount();
-  }, []);
+    } catch (err) {
+      console.error("Error fetching linksCount:", err);
+    }
+  };
+  fetchLinksCount();
+}, []);
 
   const openModal = async (key: Exclude<DataKey, "linksCount">, title: string) => {
     setModalTitle(title);
@@ -102,6 +106,7 @@ const [checkboxData, setCheckboxData] = useState<
           return {
             id: item.id,
             title: item.title,
+             imageUrl: item.imageUrl || item.logoUrl || null, 
             name: item.name,
             excludeFromSitemap: prev ? prev.excludeFromSitemap : false,
           };
