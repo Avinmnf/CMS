@@ -72,14 +72,14 @@ export default function OrderItemsModal({
 }: OrderItemsModalProps) {
   const ADMIN_STATUS_LABELS: Record<string, string> = {
     pending: "در انتظار",
-    processing: "در حال پردازش",
+    in_progress: "در حال پردازش",
     completed: "تکمیل شده",
     cancelled: "لغو شده",
     out_of_time: "مهلت گذشته",
   };
   const ADMIN_STATUS_COLORS: Record<string, string> = {
     pending: "text-yellow-700 bg-yellow-100",
-    processing: "text-blue-700 bg-blue-100",
+    in_progress: "text-blue-700 bg-blue-100",
     completed: "text-green-700 bg-green-100",
     cancelled: "text-red-700 bg-red-100",
     out_of_time: "text-red-900 bg-red-100",
@@ -265,12 +265,13 @@ export default function OrderItemsModal({
         {/* Order Info */}
         <div className="mb-4 p-3 bg-gray-50 rounded-lg">
           <div className="flex justify-between">
-          <p>
-            <strong>شناسه سفارش:</strong> #{orderId}
-          </p>
-                    <p>
-            <strong>نام کاربر: </strong>{item.order.customerName}
-          </p>
+            <p>
+              <strong>شناسه سفارش:</strong> #{orderId}
+            </p>
+            <p>
+              <strong>نام کاربر: </strong>
+              {item.order.customerName}
+            </p>
           </div>
           <p>
             <strong>محصول:</strong> {item.variant.product?.title}

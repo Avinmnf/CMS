@@ -73,14 +73,14 @@ const statusLabels: Record<string, string> = {
 export default function AdminOrdersPage() {
   const ADMIN_STATUS_LABELS: Record<string, string> = {
     pending: "در انتظار",
-    processing: "در حال پردازش",
+    in_progress: "در حال پردازش",
     completed: "تکمیل شده",
     cancelled: "لغو شده",
     out_of_time: "مهلت گذشته",
   };
   const ADMIN_STATUS_COLORS: Record<string, string> = {
     pending: "text-yellow-700 bg-yellow-100 border-yellow-300",
-    processing: "text-blue-700 bg-blue-100 border-blue-300",
+    in_progress: "text-blue-700 bg-blue-100 border-blue-300",
     completed: "text-green-700 bg-green-100 border-green-300",
     cancelled: "text-red-700 bg-red-100 border-red-300",
     out_of_time: "text-red-900 bg-red-100 border-red-400",
@@ -346,8 +346,8 @@ export default function AdminOrdersPage() {
                                             <th className="text-right py-3 px-4 font-semibold text-gray-700">محصول</th>
                                             <th className="text-right py-3 px-4 font-semibold text-gray-700">ویژگی‌ها</th>
                                             <th className="text-center py-3 px-4 font-semibold text-gray-700">تعداد</th>
-                                            <th className="text-left py-3 px-4 font-semibold text-gray-700">قیمت اصلی</th>
-                                            <th className="text-left py-3 px-4 font-semibold text-gray-700">قیمت نهایی</th>
+                                            <th className="text-center py-3 px-4 font-semibold text-gray-700">قیمت اصلی</th>
+                                            <th className="text-center py-3 px-4 font-semibold text-gray-700">قیمت نهایی</th>
                                             <th className="text-center py-3 px-4 font-semibold text-gray-700">وضعیت ادمین</th>
                                             <th className="text-center py-3 px-4 font-semibold text-gray-700">تخفیف/کوپن</th>
                                             <th className="text-center py-3 px-4 font-semibold text-gray-700">عملیات</th>
@@ -369,10 +369,10 @@ export default function AdminOrdersPage() {
                                                   {item.quantity}
                                                 </span>
                                               </td>
-                                              <td className="py-3 px-4 text-gray-700 font-mono text-sm">
+                                              <td className="py-3 px-4 text-gray-700 text-center text-sm">
                                                 {item.originalPrice.toLocaleString()} تومان
                                               </td>
-                                              <td className="py-3 px-4 text-green-700 font-mono font-medium">
+                                              <td className="py-3 px-4 text-green-700 text-center text-sm">
                                                 {item.finalPrice.toLocaleString()} تومان
                                               </td>
                                               <td className="py-3 px-4 text-center">
