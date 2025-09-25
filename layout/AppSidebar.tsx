@@ -358,7 +358,7 @@ const AppSidebar: React.FC = () => {
         { href: "/seo-profile", label: "سئو پروفایل" },
         { href: "/social-links", label: "صفحات اجتماعی " },
         { href: "/sitemap", label: " تنظیمات سایت مپ " },
-        { href: "/txtrobot", label: " تنظیمات ربات txt  " },
+        { href: "/robots.txt", label: " تنظیمات ربات   " },
       ],
     },
 
