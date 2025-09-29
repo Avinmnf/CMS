@@ -61,12 +61,13 @@ type GroupedOrders = {
   allItems: OrderItem[];
 };
 
-const statusOptions = ["pending", "processing", "completed", "cancelled"];
+const statusOptions = ["pending", "processing", "completed", "cancelled", "not_payed"];
 const statusLabels: Record<string, string> = {
   pending: "در انتظار",
   processing: "در حال پردازش",
   completed: "تکمیل شده",
   cancelled: "لغو شده",
+  not_payed: "پرداخت نشده",
   all: "همه",
 };
 
@@ -114,6 +115,7 @@ export default function AdminOrdersPage() {
         processing: new Map(),
         completed: new Map(),
         cancelled: new Map(),
+        not_payed: new Map(),
       };
 
       orders.forEach((order) => {
