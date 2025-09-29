@@ -33,6 +33,7 @@ interface OrderItem {
   completionTime?: string;
   startTime: string;
   deadline?: string;
+  vipDeadline?: string;
   order: Order;
   variant: Variant;
   completionReport: string;
@@ -54,6 +55,7 @@ type Order = {
   discountTotal: number;
   totalPrice: number;
   status: string;
+  vipDeadline: string;
   createdAt: string;
   coupon?: { id: string; code: string; discountPercentage: number } | null;
   items: OrderItem[];
@@ -276,6 +278,17 @@ export default function OrderItemsModal({
           <p>
             <strong>محصول:</strong> {item.variant.product?.title}
           </p>
+          <div className="space-y-2">
+            <label className="font-semibold text-sm">مهلت تحویل VIP:</label>
+            <div className="flex items-center gap-2 border rounded-md p-2 bg-blue-50">
+              <FiClock className="text-xl text-blue-500" />
+              <span className="text-sm">
+                {item.vipDeadline
+                  ? new Date(item.vipDeadline).toLocaleString("fa-IR")
+                  : "مهلت VIP تعیین نشده"}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Item Details */}

@@ -30,6 +30,7 @@ export default async function handler(
               delayed
               completionTime
               deadline
+              vipDeadline
               completionReport
               startTime
               originalPrice
