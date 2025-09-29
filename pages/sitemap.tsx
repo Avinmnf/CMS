@@ -175,79 +175,86 @@ useEffect(() => {
     { title: "تصاویر سایت مپ", items: [{ label: "نمایش تصاویر سایت مپ", key: "image" }] },
   ];
 
-  const handleSave = async () => {
-    const updates: any[] = [];
+const handleSave = async () => {
+  const updates: any[] = [];
 
-    for (const section of sections) {
-      for (const item of section.items) {
-        const listKey = mapKeyToList(item.key);
-        if (!listKey) continue;
+  for (const section of sections) {
+    for (const item of section.items) {
+      const listKey = mapKeyToList(item.key);
+      if (!listKey) continue;
 
-        const resGet = await fetch(`/api/sitemap?listKey=${listKey}`);
-        const dataGet = await resGet.json();
-        if (!dataGet.success || !dataGet.data || dataGet.data.length === 0) continue;
+      const resGet = await fetch(`/api/sitemap?listKey=${listKey}`);
+      const dataGet = await resGet.json();
+      if (!dataGet.success || !dataGet.data || dataGet.data.length === 0) continue;
 
-        const itemsToUpdate = dataGet.data.map((d: any) => {
-          const modalItem = modalItems.find((m) => m.id === d.id);
-          return {
-            id: d.id,
-            includeInSitemap: modalItem ? !modalItem.excludeFromSitemap : true,
-          };
+      const itemsToUpdate = dataGet.data.map((d: any) => {
+        const modalItem = modalItems.find((m) => m.id === d.id);
+        return {
+          id: d.id,
+          includeInSitemap: modalItem ? !modalItem.excludeFromSitemap : true,
+          imageUrl: d.imageUrl || d.logoUrl || null, // ✅ اضافه کردن آدرس عکس
+        };
+      });
+
+      itemsToUpdate.forEach((d: any) => {
+        updates.push({
+          listKey,
+          itemId: d.id,
+          includeInSitemap: d.includeInSitemap,
+          isIndexed: d.includeInSitemap,
+          imageUrl: d.imageUrl, // ✅ برای سایت مپ تصاویر
         });
-
-        itemsToUpdate.forEach((d: any) => {
-          updates.push({
-            listKey,
-            itemId: d.id,
-            includeInSitemap: d.includeInSitemap,
-            isIndexed: d.includeInSitemap,
-          });
-        });
-      }
+      });
     }
+  }
 
-    updates.push({ listKey: "linksCount", value: linksCount });
+  updates.push({ listKey: "linksCount", value: linksCount });
 
-    if (updates.length === 0) {
-      alert("هیچ آیتمی برای بروزرسانی وجود ندارد.");
-      return;
-    }
+  if (updates.length === 0) {
+    alert("هیچ آیتمی برای بروزرسانی وجود ندارد.");
+    return;
+  }
 
-    const res = await fetch("/api/sitemap", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updates),
-    });
+  const res = await fetch("/api/sitemap", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(updates),
+  });
 
-    const result = await res.json();
-    console.log("Sitemap saved:", result);
-    alert("تنظیمات سایت مپ ذخیره شد");
-  };
+  const result = await res.json();
+  console.log("Sitemap saved:", result);
+  alert("تنظیمات سایت مپ ذخیره شد");
+};
 
   return (
-    <AdminLayout>
-      <div className="p-6 space-y-6 flex flex-col items-start">
-        <h1 className="text-2xl font-bold mb-4 text-gray-800">تنظیمات سایت مپ</h1>
+  <AdminLayout>
+    <div className="p-6 space-y-6 flex flex-col items-start">
+      <h1 className="text-2xl font-bold mb-4 text-gray-800">تنظیمات سایت مپ</h1>
 
-        {sections.map((section) => (
-          <div
-            key={section.title}
-            className="p-4 border rounded-lg shadow-sm bg-white w-full max-w-md mr-4"
-          >
-            <h2 className="text-lg font-semibold text-gray-700 mr-4">{section.title}</h2>
-            <div className="flex flex-row gap-1 mt-2 flex-wrap">
-              {section.items.map((item) => (
-                <div
-                  key={item.key}
-                  className="flex items-center p-2 border rounded min-w-[160px] gap-2"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checkboxData[item.key]}
-                    onChange={() => handleCheckbox(item.key)}
-                    className="w-5 h-5 accent-blue-500"
-                  />
-                  <span className="text-gray-800">{item.label}</span>
+      {sections.map((section) => (
+        <div
+          key={section.title}
+          className="p-4 border rounded-lg shadow-sm bg-white w-full max-w-md mr-4"
+        >
+          <h2 className="text-lg font-semibold text-gray-700 mr-4">
+            {section.title}
+          </h2>
+          <div className="flex flex-row gap-1 mt-2 flex-wrap">
+            {section.items.map((item) => (
+              <div
+                key={item.key}
+                className="flex items-center p-2 border rounded min-w-[160px] gap-2"
+              >
+                <input
+                  type="checkbox"
+                  checked={checkboxData[item.key]}
+                  onChange={() => handleCheckbox(item.key)}
+                  className="w-5 h-5 accent-blue-500"
+                />
+                <span className="text-gray-800">{item.label}</span>
+
+                {/* دکمه مداد فقط برای آیتم‌هایی غیر از تصاویر سایت مپ */}
+                {item.key !== "image" && (
                   <button
                     type="button"
                     onClick={() => openModal(item.key, item.label)}
@@ -255,68 +262,74 @@ useEffect(() => {
                   >
                     ✏️
                   </button>
-                </div>
-              ))}
-            </div>
+                )}
+              </div>
+            ))}
           </div>
-        ))}
-
-        <div className="p-4 border rounded-lg shadow-sm bg-white w-full max-w-md">
-          <h2 className="text-lg font-semibold text-gray-700">تعداد پیوندها در نقشه سایت</h2>
-          <input
-            type="number"
-            value={linksCount}
-            onChange={(e) => handleInput(parseInt(e.target.value))}
-            className="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400 mt-2"
-          />
         </div>
+      ))}
 
-        <button
-          onClick={handleSave}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
-        >
-          ذخیره تغییرات
-        </button>
+      <div className="p-4 border rounded-lg shadow-sm bg-white w-full max-w-md">
+        <h2 className="text-lg font-semibold text-gray-700">
+          تعداد پیوندها در نقشه سایت
+        </h2>
+        <input
+          type="number"
+          value={linksCount}
+          onChange={(e) => handleInput(parseInt(e.target.value))}
+          className="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400 mt-2"
+        />
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-[600px] max-h-[80vh] overflow-y-auto">
-            <h3 className="text-xl font-bold mb-4">{modalTitle}</h3>
-            {modalItems.length > 0 ? (
-              <ul className="space-y-2">
-                {modalItems.map((item) => (
-                  <li key={item.id} className="p-2 border rounded flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={!!item.excludeFromSitemap}
-                      onChange={() => toggleItemCheckbox(item.id)}
-                      className="w-4 h-4 accent-blue-500"
-                    />
-                    <span>{item.title || item.name || item.id}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-gray-500">هیچ آیتمی پیدا نشد.</p>
-            )}
-            <div className="mt-4 flex justify-between">
-              <button
-                onClick={() => setModalOpen(false)}
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-              >
-                بستن
-              </button>
-              <button
-                onClick={saveModalChanges}
-                className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
-              >
-                ذخیره تغییرات
-              </button>
-            </div>
+      <button
+        onClick={handleSave}
+        className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+      >
+        ذخیره تغییرات
+      </button>
+    </div>
+
+    {modalOpen && (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg p-6 w-[600px] max-h-[80vh] overflow-y-auto">
+          <h3 className="text-xl font-bold mb-4">{modalTitle}</h3>
+          {modalItems.length > 0 ? (
+            <ul className="space-y-2">
+              {modalItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="p-2 border rounded flex items-center gap-2"
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!item.excludeFromSitemap}
+                    onChange={() => toggleItemCheckbox(item.id)}
+                    className="w-4 h-4 accent-blue-500"
+                  />
+                  <span>{item.title || item.name || item.id}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-gray-500">هیچ آیتمی پیدا نشد.</p>
+          )}
+          <div className="mt-4 flex justify-between">
+            <button
+              onClick={() => setModalOpen(false)}
+              className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+            >
+              بستن
+            </button>
+            <button
+              onClick={saveModalChanges}
+              className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+            >
+              ذخیره تغییرات
+            </button>
           </div>
         </div>
-      )}
-    </AdminLayout>
-  );
+      </div>
+    )}
+  </AdminLayout>
+);
 }
