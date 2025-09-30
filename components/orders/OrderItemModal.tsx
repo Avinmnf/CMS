@@ -33,7 +33,7 @@ interface OrderItem {
   completionTime?: string;
   startTime: string;
   deadline?: string;
-  vipDeadline?: string;
+  vipDeadline: string;
   order: Order;
   variant: Variant;
   completionReport: string;
@@ -220,8 +220,11 @@ export default function OrderItemsModal({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [onClose]);
+  console.log("Item object in VIP component:", item);
 
   if (loading) {
+    console.log("Item object in VIP component:", item);
+
     return (
       <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
         <div className="bg-white rounded-xl p-8" ref={modalRef}>
@@ -268,7 +271,7 @@ export default function OrderItemsModal({
         <div className="mb-4 p-3 bg-gray-50 rounded-lg">
           <div className="flex justify-between">
             <p>
-              <strong>شناسه سفارش:</strong> #{orderId}
+              <strong>شناسه سفارش:</strong> #{item.id}
             </p>
             <p>
               <strong>نام کاربر: </strong>
@@ -278,17 +281,22 @@ export default function OrderItemsModal({
           <p>
             <strong>محصول:</strong> {item.variant.product?.title}
           </p>
-          <div className="space-y-2">
-            <label className="font-semibold text-sm">مهلت تحویل VIP:</label>
-            <div className="flex items-center gap-2 border rounded-md p-2 bg-blue-50">
-              <FiClock className="text-xl text-blue-500" />
-              <span className="text-sm">
-                {item.vipDeadline
-                  ? new Date(item.vipDeadline).toLocaleString("fa-IR")
-                  : "مهلت VIP تعیین نشده"}
-              </span>
-            </div>
-          </div>
+          <div className="space-y-2"></div>
+        </div>
+        <div className="flex items-center gap-2 border rounded-md p-3 bg-red-50 mb-6 mt-1 shadow-inner">
+          <FiClock className="text-xl text-red-500" />
+          <span className="text-base font-bold text-red-700">
+            {item.vipDeadline
+              ? new Intl.DateTimeFormat("fa-IR", {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  weekday: "long",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }).format(new Date(item.vipDeadline))
+              : "مهلت VIP تعیین نشده"}
+          </span>
         </div>
 
         {/* Item Details */}
@@ -392,63 +400,88 @@ export default function OrderItemsModal({
           </div>
 
           {/* Deadline Picker */}
-          <div>
+          <div className="relative mt-4">
             <label className="font-semibold text-sm">مهلت تحویل:</label>
-            <button
-              onClick={() => setOpenCalendar(!openCalendar)}
-              className="flex items-center gap-2 border rounded-md p-2 w-full justify-start focus:outline-none focus:ring-2 focus:ring-blue-400 mt-1"
-            >
-              <FiClock className="text-xl" />
-              {item.deadline
-                ? `ددلاین: ${new Date(item.deadline).toLocaleString("fa-IR")}`
-                : "انتخاب مهلت سفارش"}
-            </button>
 
-            {/* Calendar Popup */}
-            {openCalendar && (
-              <div
-                ref={calendarRef}
-                className="absolute bg-white border rounded-md shadow-lg p-4 mt-1 z-50"
-                onMouseDown={(e) => e.stopPropagation()}
-              >
-                <Calendar
-                  calendar={persian}
-                  locale={persian_fa}
-                  value={
-                    selectedDate ||
-                    (item.deadline ? new Date(item.deadline) : null)
-                  }
-                  onChange={(date) => {
-                    if (!date) return;
-                    setSelectedDate(date.toDate());
-                  }}
-                  plugins={[<TimePicker position="bottom" />]}
-                />
-                <div className="flex justify-between mt-2">
-                  <button
-                    className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600"
-                    onClick={() => {
-                      if (!selectedDate) return;
-                      handleUpdate({
-                        deadlineDate: selectedDate.toISOString(),
-                      });
-                      setOpenCalendar(false);
-                    }}
-                  >
-                    تایید
-                  </button>
-                  <button
-                    className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-                    onClick={() => {
-                      handleUpdate({ deadlineDate: "" });
-                      setSelectedDate(null);
-                      setOpenCalendar(false);
-                    }}
-                  >
-                    حذف
-                  </button>
-                </div>
+            {item.vipDeadline ? (
+              // Show VIP deadline and block editing
+              <div className="flex flex-col gap-1 mt-1">
+                <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-md text-sm">
+                  مهلت VIP:{" "}
+                  {new Intl.DateTimeFormat("fa-IR", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }).format(new Date(item.vipDeadline))}
+                </span>
+                <span className="text-xs text-red-500">
+                  نمی‌توانید مهلت را تغییر دهید زیرا مهلت VIP تعیین شده است.
+                </span>
               </div>
+            ) : (
+              // Regular calendar button if no VIP deadline
+              <>
+                <button
+                  onClick={() => setOpenCalendar(!openCalendar)}
+                  className="flex items-center gap-2 border rounded-md p-2 w-full justify-start focus:outline-none focus:ring-2 focus:ring-blue-400 mt-1"
+                >
+                  <FiClock className="text-xl" />
+                  {item.deadline
+                    ? `ددلاین: ${new Date(item.deadline).toLocaleString(
+                        "fa-IR"
+                      )}`
+                    : "انتخاب مهلت سفارش"}
+                </button>
+
+                {/* Calendar Popup */}
+                {openCalendar && (
+                  <div
+                    ref={calendarRef}
+                    className="absolute bg-white border rounded-md shadow-lg p-4 mt-1 z-50"
+                    onMouseDown={(e) => e.stopPropagation()}
+                  >
+                    <Calendar
+                      calendar={persian}
+                      locale={persian_fa}
+                      value={
+                        selectedDate ||
+                        (item.deadline ? new Date(item.deadline) : null)
+                      }
+                      onChange={(date) => {
+                        if (!date) return;
+                        setSelectedDate(date.toDate());
+                      }}
+                      plugins={[<TimePicker position="bottom" />]}
+                    />
+                    <div className="flex justify-between mt-2">
+                      <button
+                        className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600"
+                        onClick={() => {
+                          if (!selectedDate) return;
+                          handleUpdate({
+                            deadlineDate: selectedDate.toISOString(),
+                          });
+                          setOpenCalendar(false);
+                        }}
+                      >
+                        تایید
+                      </button>
+                      <button
+                        className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+                        onClick={() => {
+                          handleUpdate({ deadlineDate: "" });
+                          setSelectedDate(null);
+                          setOpenCalendar(false);
+                        }}
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
