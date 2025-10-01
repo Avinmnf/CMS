@@ -29,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   gender
                   address
                   birthDate
+                  phone
                   imageUrl
                   createdAt
                   role { id name }

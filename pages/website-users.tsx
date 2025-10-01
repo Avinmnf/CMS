@@ -10,6 +10,7 @@ interface Role {
 
 interface User {
   id: string;
+  phone: number;
   name: string;
   email: string;
   gender?: string;
@@ -95,6 +96,7 @@ export default function ClientsPage() {
                 <th className="border p-3">ایمیل</th>
                 <th className="border p-3">جنسیت</th>
                 <th className="border p-3">آدرس</th>
+                <th className="border p-3">شماره</th>
                 <th className="border p-3">تاریخ تولد</th>
                 <th className="border p-3">نقش</th>
                 <th className="border p-3">تاریخ عضویت</th>
@@ -112,6 +114,7 @@ export default function ClientsPage() {
                     <td className="border p-3">{user.email}</td>
                     <td className="border p-3">{user.gender || "-"}</td>
                     <td className="border p-3">{user.address || "-"}</td>
+                    <td className="border p-3">{user.phone || "-"}</td>
                     <td className="border p-3">
                       {user.birthDate
                         ? new Date(user.birthDate).toLocaleDateString("fa-IR")
