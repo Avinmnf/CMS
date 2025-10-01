@@ -383,6 +383,7 @@ const AppSidebar: React.FC = () => {
       ),
       children: [
         { href: "/users", label: "لیست کاربران " },
+        { href: "/website-users", label: "کاربران سایت" },
         { href: "/roles", label: "لیست نقش ها" },
       ],
     },
