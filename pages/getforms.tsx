@@ -7,7 +7,7 @@ type FormItem = {
   id: string;
   label: string;
   type: string;
-  content: string; // هنوز توی مدل هست، فقط نمایش داده نمی‌شود
+  content: string;
   children?: FormItem[];
 };
 
@@ -15,6 +15,12 @@ type FormData = {
   id: string;
   title: string;
   items: FormItem[];
+};
+
+type SubmissionData = {
+  _id: string;
+  _createdAt: string;
+  [key: string]: any;
 };
 
 export default function FormsPage() {
@@ -31,7 +37,9 @@ export default function FormsPage() {
     content: "",
   });
 
-  const [formSubmissions, setFormSubmissions] = useState<Record<string, Record<string, string>[]>>({});
+  const [formSubmissions, setFormSubmissions] = useState<Record<string, SubmissionData[]>>({});
+  const [showSubmissions, setShowSubmissions] = useState<Record<string, boolean>>({}); // اضافه شد
+
 
   useEffect(() => {
     fetchForms();
@@ -137,65 +145,41 @@ export default function FormsPage() {
 
   const startEditItem = (item: FormItem) => {
     setEditingItemId(item.id);
-    setEditingItemData({ label: item.label, content: item.content }); // اصلاح شد
+    setEditingItemData({ label: item.label, content: item.content });
   };
 
-const saveItem = async (formId: string, itemId: string) => {
-  if (!editingItemId || editingItemId !== itemId) return;
-
-  try {
-    const res = await fetch("/api/form", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        itemId,
-        label: editingItemData.label,
-        content: editingItemData.content,
-      }),
-    });
-    const data = await res.json();
-
-    if (data.success) {
-      setForms(prev =>
-        prev.map(form =>
-          form.id === formId
-            ? {
-                ...form,
-                items: form.items.map(i =>
-                  i.id === itemId
-                    ? { ...i, label: editingItemData.label, content: editingItemData.content, title: editingItemData.label }
-                    : i
-                ),
-              }
-            : form
-        )
-      );
-      setEditingItemId(null);
-      setEditingItemData({ label: "", content: "" });
-    } else {
-      alert("خطا در ویرایش آیتم: " + (data.error || "نامشخص"));
-    }
-  } catch (err) {
-    console.error(err);
-    alert("خطا در اتصال به سرور");
-  }
-};
-
-
-  const fetchFormSubmissions = async (formId: string) => {
-    if (!formId) return;
+  const saveItem = async (formId: string, itemId: string) => {
+    if (!editingItemId || editingItemId !== itemId) return;
     try {
-      const res = await fetch("/api/submissions", {
-        method: "POST",
+      const res = await fetch("/api/form", {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ formId }),
+        body: JSON.stringify({
+          itemId,
+          label: editingItemData.label,
+          content: editingItemData.content,
+        }),
       });
-
       const data = await res.json();
       if (data.success) {
-        setFormSubmissions(prev => ({ ...prev, [formId]: data.submissions }));
+        setForms(prev =>
+          prev.map(form =>
+            form.id === formId
+              ? {
+                  ...form,
+                  items: form.items.map(i =>
+                    i.id === itemId
+                      ? { ...i, label: editingItemData.label, content: editingItemData.content, title: editingItemData.label }
+                      : i
+                  ),
+                }
+              : form
+          )
+        );
+        setEditingItemId(null);
+        setEditingItemData({ label: "", content: "" });
       } else {
-        alert("خطا در گرفتن مقادیر کاربران: " + (data.error || "نامشخص"));
+        alert("خطا در ویرایش آیتم: " + (data.error || "نامشخص"));
       }
     } catch (err) {
       console.error(err);
@@ -203,79 +187,61 @@ const saveItem = async (formId: string, itemId: string) => {
     }
   };
 
+const fetchFormSubmissions = async (formId: string) => {
+  if (!formId) return;
+  try {
+    const res = await fetch(`/api/form?submissions=true&formId=${encodeURIComponent(formId)}`, { method: "GET" });
+    const data = await res.json();
+    if (data.success && data.submissions) {
+      setFormSubmissions(prev => ({ ...prev, [formId]: data.submissions }));
+      setShowSubmissions(prev => ({ ...prev, [formId]: true })); // بعد از fetch نمایش بده
+    } else {
+      alert("خطا در گرفتن مقادیر کاربران: " + (data.error || "نامشخص"));
+    }
+  } catch (err) {
+    console.error(err);
+    alert("خطا در اتصال به سرور");
+  }
+};
+
   const renderItems = (items: FormItem[], formId: string, level = 0) => {
     return items.map((item) => {
       const isEditing = editingItemId === item.id;
-
       return (
         <div key={item.id} style={{ marginLeft: level * 20 }}>
           <div className="p-3 border rounded-lg bg-gray-50 mb-2 flex justify-between items-start">
             <div>
               {isEditing ? (
-                <div className="flex flex-col gap-1">
-                  <input
-                    type="text"
-                    value={editingItemData.label}
-                    onChange={(e) =>  
-                      setEditingItemData((prev) => ({
-                        ...prev,
-                        label: e.target.value,
-                      }))
-                    }
-                    className="border px-2 py-1 rounded mb-1"
-                  />
-                  
-                </div>
+                <input
+                  type="text"
+                  value={editingItemData.label}
+                  onChange={(e) => setEditingItemData(prev => ({ ...prev, label: e.target.value }))}
+                  className="border px-2 py-1 rounded mb-1"
+                />
               ) : (
                 <>
                   <span className="font-medium text-gray-700">{item.label}</span>
                   {item.content && (
-                   <p className="text-gray-600 mt-1 whitespace-pre-wrap break-words">
-                    {item.content}
-                  </p>
-
+                    <p className="text-gray-600 mt-1 whitespace-pre-wrap break-words">{item.content}</p>
                   )}
                 </>
               )}
             </div>
-
             <div className="flex gap-2">
               {isEditing ? (
                 <>
-                  <button
-                    onClick={() => saveItem(formId, item.id)}
-                    className="text-green-500 hover:text-green-700"
-                  >
-                    <FaSave />
-                  </button>
-                  <button
-                    onClick={() => setEditingItemId(null)}
-                    className="text-gray-500 hover:text-gray-700"
-                  >
-                    <FaTimes />
-                  </button>
+                  <button onClick={() => saveItem(formId, item.id)} className="text-green-500 hover:text-green-700"><FaSave /></button>
+                  <button onClick={() => setEditingItemId(null)} className="text-gray-500 hover:text-gray-700"><FaTimes /></button>
                 </>
               ) : (
                 <>
-                  <button
-                    onClick={() => startEditItem(item)}
-                    className="text-blue-500 hover:text-blue-700"
-                  >
-                    <FaEdit />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteItem(formId, item.id)}
-                    className="text-red-500 hover:text-red-700"
-                  >
-                    <FaTrash />
-                  </button>
+                  <button onClick={() => startEditItem(item)} className="text-blue-500 hover:text-blue-700"><FaEdit /></button>
+                  <button onClick={() => handleDeleteItem(formId, item.id)} className="text-red-500 hover:text-red-700"><FaTrash /></button>
                 </>
               )}
             </div>
           </div>
-
-          {item.children && item.children.length > 0 &&
-            renderItems(item.children, formId, level + 1)}
+          {item.children && item.children.length > 0 && renderItems(item.children, formId, level + 1)}
         </div>
       );
     });
@@ -284,92 +250,59 @@ const saveItem = async (formId: string, itemId: string) => {
   return (
     <AdminLayout>
       <h1 className="text-2xl font-bold mb-6">لیست فرم‌ها</h1>
-
       {loading && <div className="text-gray-500">در حال بارگذاری...</div>}
       {error && <div className="text-red-500 mb-4">{error}</div>}
-
       {!loading && !error && forms.length === 0 && (
         <div className="p-6 bg-gray-100 rounded-lg text-center text-gray-600">
           هنوز هیچ فرمی ذخیره نشده است.
         </div>
       )}
-
       {!loading && !error && forms.length > 0 && (
         <div className="space-y-6">
           {forms.map((form) => {
             const isEditingForm = editingFormId === form.id;
             return (
-              <div
-                key={form.id}
-                className="bg-white shadow rounded-2xl p-5 border border-gray-200 hover:shadow-lg transition"
-              >
+              <div key={form.id} className="bg-white shadow rounded-2xl p-5 border border-gray-200 hover:shadow-lg transition">
                 <div className="mb-4 border-b pb-2 flex justify-between items-center">
                   {isEditingForm ? (
                     <div className="flex gap-2 items-center">
-                      <input
-                        type="text"
-                        value={editFormTitle}
-                        onChange={(e) => setEditFormTitle(e.target.value)}
-                        className="border px-2 py-1 rounded"
-                      />
-                      <button
-                        onClick={() => saveFormTitle(form.id)}
-                        className="text-green-500 hover:text-green-700"
-                      >
-                        <FaSave />
-                      </button>
-                      <button
-                        onClick={() => setEditingFormId(null)}
-                        className="text-gray-500 hover:text-gray-700"
-                      >
-                        <FaTimes />
-                      </button>
+                      <input type="text" value={editFormTitle} onChange={(e) => setEditFormTitle(e.target.value)} className="border px-2 py-1 rounded" />
+                      <button onClick={() => saveFormTitle(form.id)} className="text-green-500 hover:text-green-700"><FaSave /></button>
+                      <button onClick={() => setEditingFormId(null)} className="text-gray-500 hover:text-gray-700"><FaTimes /></button>
                     </div>
                   ) : (
                     <div className="flex justify-between w-full items-center">
                       <p className="font-semibold text-lg text-blue-600">{form.title}</p>
                       <div className="flex gap-2">
-                        <button
-                          onClick={() => startEditForm(form.id, form.title)}
-                          className="text-blue-500 hover:text-blue-700"
-                        >
-                          <FaEdit />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteForm(form.id)}
-                          className="text-red-500 hover:text-red-700"
-                        >
-                          <FaTrash />
-                        </button>
-                        <button
-                          onClick={() => fetchFormSubmissions(form.id)}
-                          className="text-purple-500 hover:text-purple-700"
-                        >
-                          نمایش مقادیر کاربران
-                        </button>
+                        <button onClick={() => startEditForm(form.id, form.title)} className="text-blue-500 hover:text-blue-700"><FaEdit /></button>
+                        <button onClick={() => handleDeleteForm(form.id)} className="text-red-500 hover:text-red-700"><FaTrash /></button>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {form.items.length > 0 ? (
-                  renderItems(form.items, form.id, 0)
-                ) : (
+                {form.items.length > 0 ? renderItems(form.items, form.id) : (
                   <div className="text-gray-500 text-center">این فرم هنوز آیتمی ندارد.</div>
                 )}
 
-                {formSubmissions[form.id] && formSubmissions[form.id].length > 0 && (
+                {formSubmissions[form.id]?.length > 0 && (
                   <div className="mt-4 p-4 border rounded-lg bg-gray-50">
                     <h3 className="font-bold mb-2 text-gray-700">مقادیر کاربران</h3>
                     {formSubmissions[form.id].map((submission, index) => (
-                      <div key={index} className="mb-2">
-                        <p className="font-semibold">کاربر {index + 1}:</p>
-                        {Object.entries(submission).map(([key, value]) => (
-                          <div key={key} className="flex justify-between border-b py-1">
-                            <span className="text-gray-600">{key}</span>
-                            <span className="text-gray-800">{value}</span>
-                          </div>
-                        ))}
+                      <div key={index} className="mb-2 p-2 border rounded">
+                        <p className="font-semibold">کاربر {index + 1} (ID: {submission._id})</p>
+                        <p className="text-sm text-gray-400">ارسال شده در: {new Date(submission._createdAt).toLocaleString()}</p>
+                        {Object.entries(submission).map(([key, value]) => {
+                          if (key.startsWith("_")) return null;
+                          return (
+                            <div key={key} className="flex justify-between border-b py-1">
+                              <span className="text-gray-600">{key}</span>
+                              <span className="text-gray-800">
+                                {value && typeof value === "object" ? JSON.stringify(value) : value ?? ""}
+                              </span>
+                            </div>
+                          );
+                        })}
                       </div>
                     ))}
                   </div>

@@ -5,41 +5,48 @@ import AdminLayout from '@/layout/AdminLayout';
 type Field = {
   id: string;
   label: string;
-  type: 'text' | 'number' | 'email' | '' | 'textarea';
-  content?: string;
+  type: 'text' | 'number' | 'email' | 'textarea';
+  content: string;
   parentId?: string | null;
 };
 
 export default function DynamicForm() {
   const [title, setTitle] = useState('');
-  // شروع با 3 فیلد خالی
   const [fields, setFields] = useState<Field[]>([
-    { id: crypto.randomUUID(), label: '', type: 'text' },
-    { id: crypto.randomUUID(), label: '', type: 'text' },
-    { id: crypto.randomUUID(), label: '', type: 'text' },
+    { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
+    { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
+    { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
   ]);
   const [textareaValue, setTextareaValue] = useState('');
 
   const addField = () => {
-    setFields([...fields, { id: crypto.randomUUID(), label: '', type: '' }]);
+    setFields([...fields, { id: crypto.randomUUID(), label: '', type: 'text', content: '' }]);
   };
 
   const removeField = (id: string) => {
     setFields(fields.filter(f => f.id !== id));
   };
 
-  const handleChange = (id: string, key: 'label' | 'type', value: string) => {
+  const handleChange = (id: string, key: 'label' | 'type' | 'content', value: string) => {
     setFields(fields.map(f => f.id === id ? { ...f, [key]: value } : f));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const validFields: Field[] = fields
-      .map(f => (!f.label.trim() && f.type !== 'textarea' ? null : { ...f, type: f.type || '' }))
-      .filter((f): f is Field => f !== null);
 
+    // فقط فیلدهای معتبر
+    const validFields: Field[] = fields
+      .filter(f => f.label.trim() !== '' || f.type === 'textarea')
+      .map(f => ({ ...f, type: f.type || 'text', content: f.content || '' }));
+
+    // اضافه کردن textarea به آرایه فیلدها
     if (textareaValue.trim() !== '') {
-      validFields.push({ id: crypto.randomUUID(), label: '', type: 'textarea', content: textareaValue });
+      validFields.push({
+        id: crypto.randomUUID(),
+        label: 'پیام',
+        type: 'textarea',
+        content: textareaValue,
+      });
     }
 
     if (validFields.length === 0) {
@@ -55,12 +62,12 @@ export default function DynamicForm() {
       });
       const data = await res.json();
       if (data.success) {
-        alert('فرم ذخیره شد!✅');
+        alert('فرم ذخیره شد! ✅');
         setTitle('');
         setFields([
-          { id: crypto.randomUUID(), label: '', type: 'text' },
-          { id: crypto.randomUUID(), label: '', type: 'text' },
-          { id: crypto.randomUUID(), label: '', type: 'text' },
+          { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
+          { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
+          { id: crypto.randomUUID(), label: '', type: 'text', content: '' },
         ]);
         setTextareaValue('');
       } else {
@@ -110,13 +117,13 @@ export default function DynamicForm() {
 
             <select
               value={field.type}
-              onChange={e => handleChange(field.id, 'type', e.target.value)}
+              onChange={e => handleChange(field.id, 'type', e.target.value as Field['type'])}
               className={selectClasses}
             >
               <option value="text">متن</option>
               <option value="number">شماره</option>
               <option value="email">ایمیل</option>
-              <option value="">-----</option>
+              <option value="textarea">پیام</option>
             </select>
 
             <button

@@ -1,32 +1,31 @@
-// pages/api/form.ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL;
-if (!GRAPHQL_URL) {
-  throw new Error("NEXT_PUBLIC_GRAPHQL_URL environment variable is required!");
-}
+if (!GRAPHQL_URL) throw new Error("NEXT_PUBLIC_GRAPHQL_URL environment variable is required!");
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const token = req.cookies['keystonejs-session'];
+  const token = req.cookies["keystonejs-session"];
 
   try {
     // ==========================
-    // GET → گرفتن فرم‌ها و مقادیر کاربران
+    // GET → دریافت فرم‌ها یا submissions
     // ==========================
     if (req.method === "GET") {
+      res.setHeader("Cache-Control", "no-store");
       const { submissions, formId } = req.query;
 
-      // اگر درخواست برای دریافت مقادیر کاربران است
       if (submissions === "true") {
-        if (!formId) return res.status(400).json({ error: "formId الزامی است" });
+        if (!formId) return res.status(400).json({ success: false, error: "formId الزامی است" });
 
         const query = `
           query FormSubmissions($where: FormWhereUniqueInput!) {
             form(where: $where) {
               id
+              title
               submissions {
                 id
                 data
+                createdAt
               }
             }
           }
@@ -42,24 +41,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         });
 
         const result = await gqlRes.json();
-        if (result.errors) {
-          console.error("GraphQL GET submissions errors:", result.errors);
-          return res.status(500).json({ success: false, error: result.errors });
-        }
+        if (result.errors) return res.status(500).json({ success: false, error: result.errors });
 
         const submissionsData = result.data.form.submissions.map((s: any) => {
+          let parsedFields: any[] = [];
           try {
-            return JSON.parse(s.data);
+            parsedFields = JSON.parse(s.data); // data باید آرایه از فیلدها باشد
           } catch {
-            return s.data;
+            parsedFields = [{ label: "raw", content: s.data }];
           }
+          return { _id: s.id, _createdAt: s.createdAt, fields: parsedFields };
         });
 
-        return res.status(200).json({ success: true, submissions: submissionsData });
+        return res.status(200).json({ success: true, form: { id: result.data.form.id, title: result.data.form.title }, submissions: submissionsData });
       }
 
-      // دریافت لیست فرم‌ها و آیتم‌ها
-      const query = `
+      // دریافت فرم‌ها
+      const queryForms = `
         query {
           forms(orderBy: { id: desc }) {
             id
@@ -71,7 +69,46 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               type
               content
               parent { id }
+              children { id label type content }
             }
+          }
+        }
+      `;
+
+      const gqlResForms = await fetch(GRAPHQL_URL!, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ query: queryForms }),
+      });
+
+      const resultForms = await gqlResForms.json();
+      if (resultForms.errors) return res.status(500).json({ success: false, error: resultForms.errors });
+
+      return res.status(200).json({ success: true, data: resultForms.data.forms });
+    }
+
+    // ==========================
+    // POST → ذخیره مقادیر فرم (submissions)
+    // ==========================
+    if (req.method === "POST") {
+      const { formId, fields } = req.body;
+
+      if (!formId || !fields || !Array.isArray(fields)) {
+        return res.status(400).json({ success: false, error: "اطلاعات فرم یا فیلدها معتبر نیستند" });
+      }
+
+      const submissionData = JSON.stringify(fields.map((f: any) => ({
+        label: f.label || f.title || "بدون عنوان",
+        content: f.value ?? f.content ?? ""
+      })));
+
+      const mutation = `
+        mutation CreateFormSubmission($data: FormSubmissionCreateInput!) {
+          createFormSubmission(data: $data) {
+            id
           }
         }
       `;
@@ -82,46 +119,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query: mutation, variables: { data: { form: { connect: { id: formId } }, data: submissionData } } }),
       });
 
       const result = await gqlRes.json();
-      if (result.errors) {
-        console.error("GraphQL GET errors:", result.errors);
-        return res.status(500).json({ success: false, error: result.errors });
-      }
+      if (result.errors) return res.status(500).json({ success: false, error: result.errors });
 
-      return res.status(200).json({ success: true, data: result.data.forms });
+      return res.status(200).json({ success: true, submissionId: result.data.createFormSubmission.id });
     }
 
     // ==========================
-    // DELETE → حذف FormItem یا کل فرم
+    // DELETE → حذف فرم یا آیتم
     // ==========================
     if (req.method === "DELETE") {
-      const { itemId, formId } = req.query;
+      const { formId, itemId } = req.query;
 
-      if (itemId) {
-        const mutation = `
-          mutation DeleteFormItem($where: FormItemWhereUniqueInput!) {
-            deleteFormItem(where: $where) { id }
-          }
-        `;
-        const gqlRes = await fetch(GRAPHQL_URL!, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ query: mutation, variables: { where: { id: itemId } } }),
-        });
-
-        const result = await gqlRes.json();
-        if (result.errors) {
-          console.error("GraphQL DELETE item errors:", result.errors);
-          return res.status(500).json({ error: result.errors });
-        }
-        return res.status(200).json({ success: true, deletedId: result.data.deleteFormItem.id });
-      }
+      if (!formId && !itemId) return res.status(400).json({ success: false, error: "formId یا itemId الزامی است" });
 
       if (formId) {
         const mutation = `
@@ -137,175 +150,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           },
           body: JSON.stringify({ query: mutation, variables: { where: { id: formId } } }),
         });
-
         const result = await gqlRes.json();
-        if (result.errors) {
-          console.error("GraphQL DELETE form errors:", result.errors);
-          return res.status(500).json({ error: result.errors });
-        }
-        return res.status(200).json({ success: true, deletedId: result.data.deleteForm.id });
+        if (result.errors) return res.status(500).json({ success: false, error: result.errors });
+        return res.status(200).json({ success: true });
       }
 
-      return res.status(400).json({ error: "شناسه آیتم یا فرم الزامی است" });
-    }
-
-    // ==========================
-    // POST → ساخت Form و ذخیره آیتم‌ها
-    // ==========================
-    if (req.method === "POST") {
-      const { fields, title } = req.body;
-
-      if (!fields || !Array.isArray(fields)) {
-        return res.status(400).json({ error: "فیلدها معتبر نیستند" });
-      }
-
-      const validFields = fields.filter(
-        (f: any) => f.label?.trim() || f.type === "textarea"
-      );
-
-      if (validFields.length === 0) {
-        return res.status(400).json({ error: "هیچ آیتم معتبری وارد نشده است" });
-      }
-
-      const createFormMutation = `
-        mutation CreateForm($data: FormCreateInput!) {
-          createForm(data: $data) {
-            id
-            title
-          }
-        }
-      `;
-
-      const formRes = await fetch(GRAPHQL_URL!, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          query: createFormMutation,
-          variables: { data: { title: title?.trim() || "فرم بدون عنوان" } },
-        }),
-      });
-
-      const formResult = await formRes.json();
-      if (formResult.errors) {
-        console.error("GraphQL CREATE form errors:", formResult.errors);
-        return res.status(500).json({ error: formResult.errors });
-      }
-
-      const formId = formResult.data.createForm.id;
-
-      const results = [];
-      for (const f of validFields) {
-        const dataInput: Record<string, any> = {
-          form: { connect: { id: formId } },
-          title: f.label?.trim() || f.content?.trim() || "بدون عنوان",
-          type: f.type || "text",
-          label: f.label?.trim() || "",
-        };
-
-        if (f.type === "textarea") dataInput.content = f.content || "";
-        if (f.parentId) dataInput.parent = { connect: { id: f.parentId } };
-
+      if (itemId) {
         const mutation = `
-          mutation CreateFormItem($data: FormItemCreateInput!) {
-            createFormItem(data: $data) {
-              id
-              title
-              label
-              type
-              content
-              form { id title }
-              parent { id }
-            }
+          mutation DeleteFormItem($where: FormItemWhereUniqueInput!) {
+            deleteFormItem(where: $where) { id }
           }
         `;
-
         const gqlRes = await fetch(GRAPHQL_URL!, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ query: mutation, variables: { data: dataInput } }),
-        });
-
-        const result = await gqlRes.json();
-        if (result.errors) {
-          console.error("GraphQL CREATE item errors:", result.errors);
-          return res.status(500).json({ error: result.errors });
-        }
-
-        results.push(result.data.createFormItem);
-      }
-
-      return res.status(200).json({
-        success: true,
-        data: { formId, formTitle: formResult.data.createForm.title, items: results },
-      });
-    }
-
-    // ==========================
-    // PUT → ویرایش Form یا FormItem
-    // ==========================
-    if (req.method === "PUT") {
-      const { formId, title, itemId, label, content } = req.body;
-
-      // ویرایش فرم
-      if (formId && title !== undefined) {
-        const mutation = `
-          mutation UpdateForm($where: FormWhereUniqueInput!, $data: FormUpdateInput!) {
-            updateForm(where: $where, data: $data) { id title }
-          }
-        `;
-        const gqlRes = await fetch(GRAPHQL_URL!, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ query: mutation, variables: { where: { id: formId }, data: { title } } }),
+          body: JSON.stringify({ query: mutation, variables: { where: { id: itemId } } }),
         });
         const result = await gqlRes.json();
         if (result.errors) return res.status(500).json({ success: false, error: result.errors });
-        return res.status(200).json({ success: true, data: result.data.updateForm });
+        return res.status(200).json({ success: true });
       }
-
-      // ویرایش آیتم
-if (itemId && (label !== undefined || content !== undefined)) {
-  const mutation = `
-    mutation UpdateFormItem($where: FormItemWhereUniqueInput!, $data: FormItemUpdateInput!) {
-      updateFormItem(where: $where, data: $data) { id title label content }
-    }
-  `;
-  
-  const dataInput: Record<string, any> = {};
-  if (label !== undefined) dataInput.title = label; // <-- تغییر label به title
-  if (content !== undefined) dataInput.content = content;
-
-  console.log("Updating item:", { itemId, dataInput });
-  const gqlRes = await fetch(GRAPHQL_URL!, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ query: mutation, variables: { where: { id: itemId }, data: dataInput } }),
-  });
-
-  const result = await gqlRes.json();
-  if (result.errors) {
-    console.error("GraphQL UPDATE item errors:", result.errors);
-    return res.status(500).json({ success: false, error: result.errors });
-  }
-  console.log("Item updated:", result.data.updateFormItem);
-  return res.status(200).json({ success: true, data: result.data.updateFormItem });
-}
-
-
-      return res.status(400).json({ error: "اطلاعات کافی برای ویرایش ارسال نشده است" });
     }
 
-    // Method not allowed
     return res.status(405).json({ error: "Method not allowed" });
-
   } catch (err: any) {
-    console.error("Server error:", err);
+    console.error(err);
     return res.status(500).json({ error: "Server error", details: err?.message || err });
   }
 }

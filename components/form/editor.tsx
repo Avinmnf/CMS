@@ -12,6 +12,10 @@ import ResizableImage from '../extensions/ResizableImage';
 import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
+import { Plugin } from 'prosemirror-state';
+import { PluginKey } from 'prosemirror-state';
+import { TextSelection } from 'prosemirror-state';
+
 
 import {
   Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Heading1,
@@ -19,10 +23,56 @@ import {
   Quote, Code, Image as ImageIcon, Undo, Redo, Link as LinkIcon
 } from 'lucide-react';
 
+import { useEffect } from 'react';
+
 interface TiptapEditorProps {
   value: string;
   onChange: (value: string) => void;
 }
+
+/** پلاگین: دابل کلیک روی لینک → انتخاب کل متن لینک */
+function LinkSelectOnDblClick() {
+  return new Plugin({
+    key: new PluginKey('linkSelectOnDblClick'),
+    props: {
+      handleDOMEvents: {
+        dblclick: (view, event) => {
+          const { state, dispatch } = view;
+          const pos = view.posAtCoords({ left: event.clientX, top: event.clientY });
+          if (!pos) return false;
+
+          const { doc, schema, tr } = state;
+          const $pos = doc.resolve(pos.pos);
+          const linkMark = schema.marks.link;
+          if (!linkMark) return false;
+
+          let from = $pos.parentOffset;
+          let to = $pos.parentOffset;
+          let start = $pos.start();
+
+          $pos.parent.forEach((node, offset) => {
+            node.marks.forEach(mark => {
+              if (mark.type === linkMark) {
+                from = Math.min(from, offset);
+                to = Math.max(to, offset + node.nodeSize);
+              }
+            });
+          });
+
+          if (from !== to) {
+            dispatch(
+              tr.setSelection(TextSelection.create(doc, start + from, start + to))
+            );
+            return true;
+          }
+
+          return false;
+        },
+      },
+    },
+  });
+}
+
 
 export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const editor = useEditor({
@@ -32,7 +82,7 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
       OrderedList,
       ListItem,
       CustomBold,
-      Heading.configure({ levels: [1,2,3,4] }),
+      Heading.configure({ levels: [1, 2, 3, 4] }),
       Underline,
       ResizableImage,
       TextSize,
@@ -49,6 +99,12 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
       },
     },
   });
+
+  // ثبت پلاگین دابل کلیک روی لینک
+  useEffect(() => {
+    if (!editor) return;
+    editor.registerPlugin(LinkSelectOnDblClick());
+  }, [editor]);
 
   const addImage = () => {
     const input = document.createElement('input');
@@ -70,7 +126,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     input.click();
   };
 
-  const addHeading = (level: 1|2|3|4) => editor?.chain().focus().toggleHeading({ level }).run();
+  const addHeading = (level: 1 | 2 | 3 | 4) =>
+    editor?.chain().focus().toggleHeading({ level }).run();
 
   const toggleList = (type: 'bullet' | 'ordered') => {
     if (!editor) return;
@@ -87,17 +144,17 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
         <ToolbarButton onClick={() => editor?.chain().focus().toggleUnderline().run()} icon={<UnderlineIcon size={16} />} active={editor?.isActive('underline')} />
         <ToolbarButton onClick={() => toggleList('bullet')} icon={<List size={16} />} active={editor?.isActive('bulletList')} />
         <ToolbarButton onClick={() => toggleList('ordered')} icon={<ListOrdered size={16} />} active={editor?.isActive('orderedList')} />
-        <ToolbarButton onClick={() => addHeading(1)} icon={<Heading1 size={16} />} active={editor?.isActive('heading', { level:1 })} />
-        <ToolbarButton onClick={() => addHeading(2)} icon={<Heading2 size={16} />} active={editor?.isActive('heading', { level:2 })} />
-        <ToolbarButton onClick={() => addHeading(3)} icon={<Heading3 size={16} />} active={editor?.isActive('heading', { level:3 })} />
-        <ToolbarButton onClick={() => addHeading(4)} icon={<Heading4 size={16} />} active={editor?.isActive('heading', { level:4 })} />
-        <ToolbarButton onClick={() => editor?.chain().focus().setTextAlign('right').run()} icon={<AlignRight size={16} />} active={editor?.isActive({ textAlign:'right' })} />
-        <ToolbarButton onClick={() => editor?.chain().focus().setTextAlign('center').run()} icon={<AlignCenter size={16} />} active={editor?.isActive({ textAlign:'center' })} />
-        <ToolbarButton onClick={() => editor?.chain().focus().setTextAlign('left').run()} icon={<AlignLeft size={16} />} active={editor?.isActive({ textAlign:'left' })} />
+        <ToolbarButton onClick={() => addHeading(1)} icon={<Heading1 size={16} />} active={editor?.isActive('heading', { level: 1 })} />
+        <ToolbarButton onClick={() => addHeading(2)} icon={<Heading2 size={16} />} active={editor?.isActive('heading', { level: 2 })} />
+        <ToolbarButton onClick={() => addHeading(3)} icon={<Heading3 size={16} />} active={editor?.isActive('heading', { level: 3 })} />
+        <ToolbarButton onClick={() => addHeading(4)} icon={<Heading4 size={16} />} active={editor?.isActive('heading', { level: 4 })} />
+        <ToolbarButton onClick={() => editor?.chain().focus().setTextAlign('right').run()} icon={<AlignRight size={16} />} active={editor?.isActive({ textAlign: 'right' })} />
+        <ToolbarButton onClick={() => editor?.chain().focus().setTextAlign('center').run()} icon={<AlignCenter size={16} />} active={editor?.isActive({ textAlign: 'center' })} />
+        <ToolbarButton onClick={() => editor?.chain().focus().setTextAlign('left').run()} icon={<AlignLeft size={16} />} active={editor?.isActive({ textAlign: 'left' })} />
         <ToolbarButton onClick={() => editor?.chain().focus().toggleBlockquote().run()} icon={<Quote size={16} />} active={editor?.isActive('blockquote')} />
         <ToolbarButton onClick={() => editor?.chain().focus().toggleCodeBlock().run()} icon={<Code size={16} />} active={editor?.isActive('codeBlock')} />
         <ToolbarButton onClick={addImage} icon={<ImageIcon size={16} />} />
-        <ToolbarButton 
+        <ToolbarButton
           onClick={() => {
             const url = prompt('لینک را وارد کنید:');
             if (!url) return;
@@ -121,20 +178,38 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
 
       {/* BubbleMenu لینک */}
       {editor && (
-        <BubbleMenu editor={editor} tippyOptions={{ duration: 100, interactive: true, placement:'top' }}>
+        <BubbleMenu editor={editor} tippyOptions={{ duration: 100, interactive: true, placement: 'top' }}>
           <div className="flex items-center gap-3 bg-white border border-gray-300 rounded-lg shadow-md px-4 py-2 text-sm max-w-[400px]">
             {editor.isActive('link') ? (
               <>
-                <a href={editor.getAttributes('link').href} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline truncate max-w-[220px]" title={editor.getAttributes('link').href}>
+                <a
+                  href={editor.getAttributes('link').href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 underline truncate max-w-[220px]"
+                  title={editor.getAttributes('link').href}
+                >
                   {editor.getAttributes('link').href}
                 </a>
-                <button onClick={() => {
-                  const newUrl = prompt('ویرایش لینک:', editor.getAttributes('link').href);
-                  if (newUrl) editor.chain().focus().extendMarkRange('link').setLink({ href: newUrl }).run();
-                }} className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded hover:bg-yellow-200 transition text-sm">ویرایش</button>
-                <button onClick={() => editor.chain().focus().unsetLink().run()} className="bg-red-100 text-red-700 px-3 py-1 rounded hover:bg-red-200 transition text-sm">حذف</button>
+                <button
+                  onClick={() => {
+                    const newUrl = prompt('ویرایش لینک:', editor.getAttributes('link').href);
+                    if (newUrl) editor.chain().focus().extendMarkRange('link').setLink({ href: newUrl }).run();
+                  }}
+                  className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded hover:bg-yellow-200 transition text-sm"
+                >
+                  ویرایش
+                </button>
+                <button
+                  onClick={() => editor.chain().focus().unsetLink().run()}
+                  className="bg-red-100 text-red-700 px-3 py-1 rounded hover:bg-red-200 transition text-sm"
+                >
+                  حذف
+                </button>
               </>
-            ) : <span className="text-gray-500">هیچ لینکی انتخاب نشده</span>}
+            ) : (
+              <span className="text-gray-500">هیچ لینکی انتخاب نشده</span>
+            )}
           </div>
         </BubbleMenu>
       )}
