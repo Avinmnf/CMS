@@ -1,3 +1,4 @@
+// pages/api/users/index.ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const GRAPHQL_URL =
@@ -39,7 +40,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
 
         if (data.errors) return res.status(400).json({ errors: data.errors });
-        return res.status(200).json(data.data.users);
+
+        // Filter out users with role client or vipclient
+        const filteredUsers = data.data.users.filter(
+          (u: any) =>
+            u.role?.name.toLowerCase() !== "client" &&
+            u.role?.name.toLowerCase() !== "vipclient"
+        );
+
+        // Sort by newest first
+        filteredUsers.sort(
+          (a: any, b: any) => new Date(b.createdAt || "").getTime() - new Date(a.createdAt || "").getTime()
+        );
+
+        return res.status(200).json(filteredUsers);
       }
 
       case "DELETE": {

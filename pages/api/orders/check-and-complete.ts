@@ -38,11 +38,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const order = data.data.order;
     if (!order) return res.status(404).json({ error: "Order not found" });
 
-    // 2️⃣ Check if all order items are completed
+    // 2️⃣ Determine new order status
+    let newStatus = order.status;
     const allCompleted = order.items.every((item: any) => item.adminStatus === "completed");
+    const anyInProgress = order.items.some((item: any) => item.adminStatus === "in_progress");
 
-    // 3️⃣ Update order status if needed
-    if (allCompleted && order.status !== "completed") {
+    if (allCompleted) {
+      newStatus = "completed";
+    } else if (anyInProgress) {
+      newStatus = "processing";
+    } else {
+      newStatus = "pending"; // optional: fallback if no item is completed or in progress
+    }
+
+    // 3️⃣ Update order status if changed
+    if (newStatus !== order.status) {
       const mutation = `
         mutation UpdateOrderStatus($id: ID!, $data: OrderUpdateInput!) {
           updateOrder(where: { id: $id }, data: $data) {
@@ -57,12 +67,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: mutation,
-          variables: { id: orderId, data: { status: "completed" } },
+          variables: { id: orderId, data: { status: newStatus } },
         }),
       });
     }
 
-    return res.status(200).json({ success: true, allCompleted });
+    return res.status(200).json({ success: true, newStatus, allCompleted });
   } catch (err) {
     console.error("CheckAndComplete API Error:", err);
     return res.status(500).json({ error: "Server error", details: err });
