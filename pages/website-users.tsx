@@ -86,7 +86,7 @@ export default function ClientsPage() {
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring focus:ring-blue-200 w-72"
           />
         </div>
-<div className="w-full h-1 bg-gray-200 mb-6"></div>
+        <div className="w-full h-1 bg-gray-200 mb-6"></div>
         <div className="overflow-x-auto rounded-xl shadow-md">
           <table className="w-full border border-gray-300 border-collapse text-sm text-right">
             <thead>
