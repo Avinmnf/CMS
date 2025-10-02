@@ -559,12 +559,11 @@ export default function AddProduct() {
               </div>
             )}
 
-            <Label>
-              <div className="mt-6">
-                <label className="block font-bold text-md mb-1">محتوا</label>
-                <TiptapEditor value={content} onChange={setContent} />
-              </div>
-            </Label>
+          <div className="mt-6">
+  <label className="block font-bold text-md mb-1">محتوا</label>
+  <TiptapEditor value={content} onChange={setContent} />
+</div>
+
             {/* Submit Button */}
           </ComponentCard>
         </div>
