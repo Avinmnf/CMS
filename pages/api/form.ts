@@ -174,6 +174,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(200).json({ success: true });
       }
     }
+    if (req.method === "PUT") {
+  const { itemId, label, title } = req.body;
+  if (!itemId) return res.status(400).json({ success: false, error: "itemId الزامی است" });
+
+  const mutation = `
+    mutation UpdateFormItem($id: ID!, $data: FormItemUpdateInput!) {
+      updateFormItem(where: { id: $id }, data: $data) {
+        id
+        label
+        title
+      }
+    }
+  `;
+
+  const gqlRes = await fetch(GRAPHQL_URL!, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ query: mutation, variables: { id: itemId, data: { label, title } } }),
+  });
+
+  const result = await gqlRes.json();
+  if (result.errors) return res.status(500).json({ success: false, error: result.errors });
+  return res.status(200).json({ success: true, item: result.data.updateFormItem });
+}
+
 
     return res.status(405).json({ error: "Method not allowed" });
   } catch (err: any) {
