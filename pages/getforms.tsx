@@ -284,10 +284,8 @@ const fetchFormSubmissions = async (formId: string) => {
                 {form.items.length > 0 ? renderItems(form.items, form.id) : (
                   <div className="text-gray-500 text-center">این فرم هنوز آیتمی ندارد.</div>
                 )}
-
                 {formSubmissions[form.id]?.length > 0 && (
                   <div className="mt-4 p-4 border rounded-lg bg-gray-50">
-                    <h3 className="font-bold mb-2 text-gray-700">مقادیر کاربران</h3>
                     {formSubmissions[form.id].map((submission, index) => (
                       <div key={index} className="mb-2 p-2 border rounded">
                         <p className="font-semibold">کاربر {index + 1} (ID: {submission._id})</p>

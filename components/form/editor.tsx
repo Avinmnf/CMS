@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useEditor, EditorContent, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -12,18 +13,13 @@ import ResizableImage from '../extensions/ResizableImage';
 import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
-import { Plugin } from 'prosemirror-state';
-import { PluginKey } from 'prosemirror-state';
-import { TextSelection } from 'prosemirror-state';
-
+import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 
 import {
   Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Heading1,
   Heading2, Heading3, Heading4, AlignRight, AlignCenter, AlignLeft,
   Quote, Code, Image as ImageIcon, Undo, Redo, Link as LinkIcon
 } from 'lucide-react';
-
-import { useEffect } from 'react';
 
 interface TiptapEditorProps {
   value: string;
@@ -60,9 +56,7 @@ function LinkSelectOnDblClick() {
           });
 
           if (from !== to) {
-            dispatch(
-              tr.setSelection(TextSelection.create(doc, start + from, start + to))
-            );
+            dispatch(tr.setSelection(TextSelection.create(doc, start + from, start + to)));
             return true;
           }
 
@@ -72,7 +66,6 @@ function LinkSelectOnDblClick() {
     },
   });
 }
-
 
 export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const editor = useEditor({
@@ -89,16 +82,24 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
       Link.configure({ openOnClick: false }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
     ],
-    content: value,
+    content: value || '',
     onUpdate: ({ editor }) => onChange?.(editor.getHTML()),
     editorProps: {
       attributes: {
-        class: 'prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-vazir',
+        class:
+          'prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-vazir',
         dir: 'rtl',
         style: 'text-align: right;',
       },
     },
   });
+
+  // 👇 همگام‌سازی مقدار هنگام ورود به صفحه‌ی ویرایش
+  useEffect(() => {
+    if (editor && value !== editor.getHTML()) {
+      editor.commands.setContent(value || '');
+    }
+  }, [value, editor]);
 
   // ثبت پلاگین دابل کلیک روی لینک
   useEffect(() => {
@@ -221,7 +222,11 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
 
 function ToolbarButton({ onClick, icon, active }: { onClick: () => void; icon: React.ReactNode; active?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={`p-1 rounded transition ${active ? 'bg-blue-500 text-white' : 'hover:bg-gray-200'}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`p-1 rounded transition ${active ? 'bg-blue-500 text-white' : 'hover:bg-gray-200'}`}
+    >
       {icon}
     </button>
   );
