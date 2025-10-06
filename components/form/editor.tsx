@@ -87,21 +87,21 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     editorProps: {
       attributes: {
         class:
-          'prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-vazir',
+          'prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-vazir tiptap-container',
         dir: 'rtl',
         style: 'text-align: right;',
       },
     },
   });
 
-  // 👇 همگام‌سازی مقدار هنگام ورود به صفحه‌ی ویرایش
+  // 🔄 همگام‌سازی مقدار ورودی هنگام ویرایش
   useEffect(() => {
     if (editor && value !== editor.getHTML()) {
       editor.commands.setContent(value || '');
     }
   }, [value, editor]);
 
-  // ثبت پلاگین دابل کلیک روی لینک
+  // ثبت پلاگین انتخاب لینک با دوبار کلیک
   useEffect(() => {
     if (!editor) return;
     editor.registerPlugin(LinkSelectOnDblClick());
@@ -215,7 +215,26 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
         </BubbleMenu>
       )}
 
-      <EditorContent editor={editor} className="prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-yekan" />
+      <div className="border rounded-lg min-h-[300px] tiptap-container">
+        <EditorContent editor={editor} />
+        <style jsx global>{`
+          .tiptap-container pre,
+          .tiptap-container code {
+            direction: ltr !important;
+            text-align: left !important;
+            display: block;
+            background: #f7f7f7;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: monospace;
+          }
+
+          .tiptap-container p {
+            direction: rtl;
+            text-align: right;
+          }
+        `}</style>
+      </div>
     </div>
   );
 }

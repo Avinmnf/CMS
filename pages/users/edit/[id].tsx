@@ -38,6 +38,7 @@ export default function EditUserForm() {
     password: "",
     gender: "",
     address: "",
+    phone:"",
   });
   const [birthDate, setBirthDate] = useState<DateObject | null>(null);
   const [emailError, setEmailError] = useState("");
@@ -105,6 +106,7 @@ export default function EditUserForm() {
           password: "",
           gender: user.gender,
           address: user.address,
+          phone: (user as any).phone || "",
         });
         setBirthDate(user.birthDate ? new DateObject(user.birthDate) : null);
         setImageUrl(user.imageUrl || "");
@@ -152,6 +154,7 @@ export default function EditUserForm() {
         address,
         birthDate: birthDate?.toDate(),
         imageUrl,
+        phone: formData.phone,
         roleId: selectedRoleId,
       };
       if (password) payload.password = password;
@@ -264,6 +267,19 @@ export default function EditUserForm() {
                 <option value="MALE">مرد</option>
               </select>
             </div>
+            <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              شماره تلفن
+            </label>
+            <input
+              name="phone"
+              type="tel"
+              value={formData.phone}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2"
+              placeholder="مثال: 09123456789"
+            />
+          </div>
 
             {/* birth date */}
             <div>
@@ -278,6 +294,9 @@ export default function EditUserForm() {
                 placeholder="روز/ماه/سال"
               />
             </div>
+            {/* phone number */}
+
+
 
             {/* submit */}
             <div className="col-span-1 md:col-span-2 text-center mt-4">

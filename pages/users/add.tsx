@@ -25,6 +25,7 @@ export default function RegisterForm() {
     password: "",
     gender: "",
     address: "",
+    phone:"",
   });
   const [birthDate, setBirthDate] = useState<DateObject | null>(null);
   const [emailError, setEmailError] = useState("");
@@ -97,6 +98,7 @@ const handleSubmit = async (e: React.FormEvent) => {
       birthDate: birthDate?.toDate(),
       imageUrl,
       roleId: selectedRoleId,
+      phone:formData.phone,
     };
 
     console.log("Sending payload:", payload); // <--- برای اطمینان از داده‌ها
@@ -125,6 +127,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 };
 
 
+
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6 mt-10 px-4">
@@ -143,6 +146,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                   type={field === "email" ? "email" : "text"}
                   value={(formData as any)[field]}
                   onChange={handleChange}
+                  autoComplete="off"
                   className={`w-full border ${
                     field === "email" && emailError ? "border-red-500" : "border-gray-300"
                   } rounded-lg px-4 py-2`}
@@ -164,6 +168,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                   type={showPassword ? "text" : "password"}
                   value={formData.password}
                   onChange={handleChange}
+                  autoComplete="new-password"
                   className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10"
                 />
                 <button
@@ -210,6 +215,21 @@ const handleSubmit = async (e: React.FormEvent) => {
                 <option value="MALE">مرد</option>
               </select>
             </div>
+            {/* phone number */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                شماره تلفن <span className="text-red-600">*</span>
+              </label>
+              <input
+                name="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg px-4 py-2"
+                placeholder="مثال: 09123456789"
+              />
+            </div>
+
 
             {/* birth date */}
             <div>

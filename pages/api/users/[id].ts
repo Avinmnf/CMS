@@ -27,6 +27,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   gender
                   address
                   birthDate
+                  phone
                   imageUrl
                   role { id name }
                   createdAt
@@ -48,7 +49,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // ویرایش کاربر
       case "PUT": {
-        const { name, email, password, gender, address, birthDate, imageUrl, roleId } = req.body;
+        const { name, email, password, gender, address, birthDate, imageUrl,phone, roleId } = req.body;
 
         const response = await fetch(GRAPHQL_URL, {
           method: "POST",
@@ -60,6 +61,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   id
                   name
                   email
+                  phone
                   role { id name }
                 }
               }
@@ -73,6 +75,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 address,
                 birthDate,
                 imageUrl,
+                phone,
                 role: { connect: { id: roleId } },
                 ...(password ? { password } : {}),
               },

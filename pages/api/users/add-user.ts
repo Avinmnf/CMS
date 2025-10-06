@@ -21,6 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   gender
                   address
                   birthDate
+                  phone
                   imageUrl
                   role { id name }
                   createdAt
@@ -36,8 +37,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "POST": {
         // ایجاد کاربر جدید
-        const { name, email, password, gender, address, birthDate, imageUrl, roleId } = req.body;
-        if (!name || !email || !password || !gender || !address || !birthDate || !roleId) {
+        const { name, email, password, gender, address, birthDate, imageUrl, phone, roleId } = req.body;
+        if (!name || !email || !password || !gender || !address || !birthDate || !phone || !roleId) {
           return res.status(400).json({ error: "تمام فیلدها الزامی هستند." });
         }
 
@@ -54,6 +55,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   gender
                   address
                   birthDate
+                  phone
                   imageUrl
                   role { id name }
                   createdAt
@@ -69,6 +71,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 address,
                 birthDate,
                 imageUrl,
+                phone,
                 role: { connect: { id: roleId } },
               },
             },
@@ -82,7 +85,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "PUT": {
         // ویرایش کاربر
-        const { id, name, email, password, gender, address, birthDate, imageUrl, roleId } = req.body;
+        const { id, name, email, password, gender, address, birthDate,phone, imageUrl, roleId } = req.body;
         if (!id) return res.status(400).json({ error: "ID الزامی است" });
 
         const response = await fetch(GRAPHQL_URL, {
@@ -98,6 +101,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   gender
                   address
                   birthDate
+                  phone
                   imageUrl
                   role { id name }
                   createdAt
@@ -113,6 +117,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 ...(gender && { gender }),
                 ...(address && { address }),
                 ...(birthDate && { birthDate }),
+                ...(phone && { phone }),
                 ...(imageUrl && { imageUrl }),
                 ...(roleId && { role: { connect: { id: roleId } } }),
               },
