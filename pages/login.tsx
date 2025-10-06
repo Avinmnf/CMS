@@ -89,9 +89,7 @@ export default function AuthPage() {
                 <input name="name"  placeholder="نام و نام خانوادگی" value={signupData.name} onChange={handleSignupChange} required className="w-full border rounded px-3 py-2"/>
                 <input     name="email"  placeholder="ایمیل" value={signupData.email} onChange={handleSignupChange} required className="w-full border rounded px-3 py-2"/>
                 <input     name="password"  type="password" placeholder="رمز عبور" value={signupData.password} onChange={handleSignupChange} required className="w-full border rounded px-3 py-2"/>
-                <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-full">
-                  {loading ? "در حال ثبت نام..." : "ثبت نام "}
-                </button>
+               
               </form>
             </div>
           )}
@@ -125,12 +123,7 @@ export default function AuthPage() {
 </h2>
   <p className="text-center mb-6 text-sm opacity-90">{isLogin ? "با اطلاعات خود وارد شوید" : "اطلاعات خود را وارد کنید تا شروع کنید"}
 </p>
-  <button
-    onClick={() => setIsLogin(!isLogin)}
-    className="px-6 py-2 border border-white rounded-full hover:bg-white hover:text-blue-500 pointer-events-auto"
-  >
-    {isLogin ? "ثبت نام " : " ورود"}
-  </button>
+
 </motion.div>
 
 
