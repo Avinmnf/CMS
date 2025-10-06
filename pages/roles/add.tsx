@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminLayout from "@/layout/AdminLayout";
 import Image from "next/image";
-import ImageSelector from '@/components/uppy/imageselector';
+import ImageSelector from "@/components/uppy/imageselector";
 
 interface Permission {
   id: string;
@@ -20,13 +20,18 @@ export default function AddRolePage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [openSubjects, setOpenSubjects] = useState<Record<string, boolean>>({});
   const [loadingPermissions, setLoadingPermissions] = useState(true);
-
+  const [allSmsEvents, setAllSmsEvents] = useState<
+    { id: string; label: string; value: string }[]
+  >([]);
+  const [selectedSmsEventIds, setSelectedSmsEventIds] = useState<string[]>([]);
   // 🟢 بخش تصویر شاخص
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageUrl, setImageUrl] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
-  const [selectedFolder, setSelectedFolder] = useState('');
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState("");
+  const [selectedImages, setSelectedImages] = useState<
+    { id: string; url: string }[]
+  >([]);
 
   // 🟢 ترجمه دسترسی‌ها
   const translatePermission = (key: string): string => {
@@ -65,9 +70,9 @@ export default function AddRolePage() {
       sociallink: "شبکه‌اجتماعی",
       chatroom: "چت‌روم",
       message: "پیام",
-      coupon:"کوپن",
-      rating:"امتیاز",
-      discount:"تخفیف",
+      coupon: "کوپن",
+      rating: "امتیاز",
+      discount: "تخفیف",
     };
 
     const [action, subject] = key.split(":");
@@ -100,7 +105,7 @@ export default function AddRolePage() {
 
     const loadFolders = async () => {
       try {
-        const res = await fetch('/api/folders');
+        const res = await fetch("/api/folders");
         const data = await res.json();
         if (data.folders?.length) {
           setFolders(data.folders);
@@ -117,29 +122,43 @@ export default function AddRolePage() {
 
   // 🟢 مدیریت انتخاب دسترسی‌ها
   const handleSelect = (permId: string, checked: boolean) => {
-    setSelectedIds(prev =>
-      checked ? [...prev, permId] : prev.filter(id => id !== permId)
+    setSelectedIds((prev) =>
+      checked ? [...prev, permId] : prev.filter((id) => id !== permId)
     );
   };
 
   const handleSelectAllInSubject = (subject: string, checked: boolean) => {
-    const permsInSubject = groupedPermissions[subject].map(p => p.id);
-    setSelectedIds(prev => {
+    const permsInSubject = groupedPermissions[subject].map((p) => p.id);
+    setSelectedIds((prev) => {
       if (checked) {
         return Array.from(new Set([...prev, ...permsInSubject]));
       } else {
-        return prev.filter(id => !permsInSubject.includes(id));
+        return prev.filter((id) => !permsInSubject.includes(id));
       }
     });
   };
 
   const toggleSubject = (subject: string) => {
-    setOpenSubjects(prev => ({
+    setOpenSubjects((prev) => ({
       ...prev,
       [subject]: !prev[subject],
     }));
   };
-
+  const loadSmsEvents = async () => {
+    try {
+      const res = await fetch("/api/sms/getsms"); // create a simple API to return all SmsEvent items
+      const data = await res.json();
+      setAllSmsEvents(data || []);
+    } catch (err) {
+      console.error("❌ Error loading SMS events:", err);
+    }
+  };
+  const handleSmsEventSelect = (eventId: string, checked: boolean) => {
+    setSelectedSmsEventIds((prev) =>
+      checked ? [...prev, eventId] : prev.filter((id) => id !== eventId)
+    );
+  };
+  loadSmsEvents();
   // 🟢 ارسال فرم
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,7 +177,8 @@ export default function AddRolePage() {
         body: JSON.stringify({
           name,
           permissionIds: selectedIds,
-          imageUrl: imageUrl || "" // همیشه رشته
+          imageUrl: imageUrl || "",
+          smsEventIds: selectedSmsEventIds,
         }),
       });
 
@@ -191,13 +211,21 @@ export default function AddRolePage() {
   return (
     <AdminLayout>
       <div className="p-4 max-w-7xl mx-auto">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">افزودن نقش جدید</h2>
+        <h2 className="text-2xl font-bold mb-6 text-gray-800">
+          افزودن نقش جدید
+        </h2>
 
-        <form onSubmit={handleSubmit} className="flex flex-col md:flex-row gap-6">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col md:flex-row gap-6"
+        >
           {/* فرم نام نقش و تصویر */}
           <div className="md:w-1/3 space-y-6 bg-white p-4 rounded shadow-sm">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 نام نقش
               </label>
               <input
@@ -216,10 +244,16 @@ export default function AddRolePage() {
 
               {imageUrl && (
                 <div className="relative mt-3">
-                  <Image src={imageUrl} width={320} height={340} className="rounded-md w-full" alt="تصویر شاخص" />
+                  <Image
+                    src={imageUrl}
+                    width={320}
+                    height={340}
+                    className="rounded-md w-full"
+                    alt="تصویر شاخص"
+                  />
                   <button
                     type="button"
-                    onClick={() => setImageUrl('')}
+                    onClick={() => setImageUrl("")}
                     className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
                   >
                     &times;
@@ -249,7 +283,7 @@ export default function AddRolePage() {
                 disabled={loading}
                 className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
               >
-                {loading ? 'در حال ذخیره...' : 'ذخیره'}
+                {loading ? "در حال ذخیره..." : "ذخیره"}
               </button>
             </div>
           </div>
@@ -258,25 +292,34 @@ export default function AddRolePage() {
           <div className="md:w-2/3 space-y-5">
             {Object.entries(groupedPermissions).map(([subject, perms]) => {
               const permsByAction: Record<string, Permission> = {};
-              perms.forEach(p => {
-                const [action] = p.name.split(':');
+              perms.forEach((p) => {
+                const [action] = p.name.split(":");
                 permsByAction[action] = p;
               });
 
-              const actions = ['create', 'read', 'update', 'delete'];
-              const allPermsInSubject = perms.map(p => p.id);
-              const allSelected = allPermsInSubject.every(id => selectedIds.includes(id));
+              const actions = ["create", "read", "update", "delete"];
+              const allPermsInSubject = perms.map((p) => p.id);
+              const allSelected = allPermsInSubject.every((id) =>
+                selectedIds.includes(id)
+              );
 
               return (
-                <div key={subject} className="border rounded-xl bg-white shadow-sm overflow-hidden">
+                <div
+                  key={subject}
+                  className="border rounded-xl bg-white shadow-sm overflow-hidden"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSubject(subject)}
                     className="w-full flex items-center justify-between px-5 py-4 font-semibold text-gray-800 bg-gray-50 hover:bg-gray-100 transition"
                   >
-                    <span className="text-base">{translatePermission(`read:${subject}`).split(' ')[1]}</span>
+                    <span className="text-base">
+                      {translatePermission(`read:${subject}`).split(" ")[1]}
+                    </span>
                     <svg
-                      className={`w-5 h-5 transition-transform duration-200 ${openSubjects[subject] ? 'rotate-180' : ''}`}
+                      className={`w-5 h-5 transition-transform duration-200 ${
+                        openSubjects[subject] ? "rotate-180" : ""
+                      }`}
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="2"
@@ -291,19 +334,23 @@ export default function AddRolePage() {
                       <div className="w-full">
                         <button
                           type="button"
-                          onClick={() => handleSelectAllInSubject(subject, !allSelected)}
+                          onClick={() =>
+                            handleSelectAllInSubject(subject, !allSelected)
+                          }
                           className={`text-sm font-semibold rounded-lg px-4 py-2 border shadow-sm transition
-                            ${allSelected
-                              ? 'bg-red-600 text-white hover:bg-red-700 border-red-700'
-                              : 'bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-300'}
+                            ${
+                              allSelected
+                                ? "bg-red-600 text-white hover:bg-red-700 border-red-700"
+                                : "bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-300"
+                            }
                           `}
                         >
-                          {allSelected ? 'لغو همه' : 'انتخاب همه'}
+                          {allSelected ? "لغو همه" : "انتخاب همه"}
                         </button>
                       </div>
 
                       <div className="flex flex-wrap gap-2">
-                        {actions.map(action => {
+                        {actions.map((action) => {
                           const perm = permsByAction[action];
                           if (!perm) return null;
                           const isSelected = selectedIds.includes(perm.id);
@@ -314,12 +361,14 @@ export default function AddRolePage() {
                               type="button"
                               onClick={() => handleSelect(perm.id, !isSelected)}
                               className={`text-sm font-medium rounded-lg px-4 py-2 border transition shadow-sm
-                                ${isSelected
-                                  ? 'bg-green-600 text-white hover:bg-green-700 border-green-700'
-                                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'}
+                                ${
+                                  isSelected
+                                    ? "bg-green-600 text-white hover:bg-green-700 border-green-700"
+                                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300"
+                                }
                               `}
                             >
-                              {translatePermission(perm.name).split(' ')[0]}
+                              {translatePermission(perm.name).split(" ")[0]}
                             </button>
                           );
                         })}
@@ -329,6 +378,35 @@ export default function AddRolePage() {
                 </div>
               );
             })}
+            {/* SMS Event Types */}
+            <div className="border rounded-xl bg-white shadow-sm p-4">
+              <h3 className="font-semibold text-gray-800 mb-3">
+                نوع اعلان‌های پیامک
+              </h3>
+
+              <div className="flex flex-wrap gap-2">
+                {allSmsEvents.map((event) => {
+                  const isSelected = selectedSmsEventIds.includes(event.id);
+                  return (
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={() =>
+                        handleSmsEventSelect(event.id, !isSelected)
+                      }
+                      className={`text-sm font-medium rounded-lg px-4 py-2 border transition shadow-sm
+            ${
+              isSelected
+                ? "bg-green-600 text-white hover:bg-green-700 border-green-700"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300"
+            }`}
+                    >
+                      {event.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </form>
 
@@ -360,6 +438,6 @@ export default function AddRolePage() {
           </div>
         )}
       </div>
-    </AdminLayout>  
+    </AdminLayout>
   );
 }

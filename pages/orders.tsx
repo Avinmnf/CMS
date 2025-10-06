@@ -179,6 +179,59 @@ export default function AdminOrdersPage() {
       setLoading(false);
     }
   }
+  async function handleBulkDeleteOrderItems() {
+    if (
+      !confirm(
+        "آیا مطمئن هستید که می‌خواهید تمام آیتم‌های سفارش را حذف کنید؟ این عملیات قابل بازگشت نیست!"
+      )
+    )
+      return;
+
+    try {
+      setLoading(true);
+      const res = await fetch("/api/orders/delete-orderitems", {
+        method: "POST",
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "خطا در حذف آیتم‌ها");
+
+      alert(`تعداد ${data.deletedIds.length} آیتم حذف شد.`);
+      fetchOrders(); // refresh orders
+    } catch (err: any) {
+      alert("خطا: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
+  async function deleteAllOrders() {
+  if (!confirm("آیا مطمئن هستید که می‌خواهید همه سفارش‌ها را حذف کنید؟ این عملیات غیرقابل بازگشت است!")) {
+    return;
+  }
+
+  try {
+    const res = await fetch("/api/orders/delete-orders", {
+      method: "POST",
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert("خطا در حذف سفارش‌ها: " + (data.error || "نامشخص"));
+      return;
+    }
+
+    alert(data.message);
+    // Refresh the orders list after deletion
+    fetchOrders();
+  } catch (error: any) {
+    console.error(error);
+    alert("خطا در اتصال به سرور: " + error.message);
+  }
+}
+
 
   async function handleStatusChange(orderId: string, newStatus: string) {
     setUpdatingOrderId(orderId);
@@ -283,6 +336,19 @@ export default function AdminOrdersPage() {
             placeholder="جستجو بر اساس شناسه، نام مشتری، شماره یا محصول..."
             className="w-full md:w-1/2 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           />
+          <button
+            onClick={handleBulkDeleteOrderItems}
+            className="px-5 py-2.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors font-medium"
+          >
+            حذف همه آیتم‌های سفارش
+          </button>
+          
+    <button
+      onClick={deleteAllOrders}
+      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+    >
+      حذف همه سفارش‌ها
+    </button>
         </div>
 
         {/* Status Filter Buttons */}

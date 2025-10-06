@@ -216,10 +216,11 @@ const CmsTicketsPage = () => {
                 }}
               >
                 <td className="border p-2">{ticket.title}</td>
-                <td className="border p-2">{ticket.user.name}</td>
-                <td className="border p-2">{ticket.user.email}</td>
                 <td className="border p-2">
-                  {statusMap[ticket.status] || ticket.status}
+                  {ticket.user ? ticket.user.name : "—"}
+                </td>{" "}
+                <td className="border p-2">
+                  {ticket.user ? ticket.user.email : "—"}
                 </td>
                 <td className="border p-2">
                   {priorityMap[ticket.priority] || ticket.priority}
