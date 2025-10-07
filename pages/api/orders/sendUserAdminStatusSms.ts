@@ -23,7 +23,7 @@ export async function sendUserAdminStatusSms({
     const persianStatusMap: Record<string, string> = {
       cancelled: "رد شده",
       pending: "در انتظار تایید",
-      in_progress: "در حال بررسی",
+      in_progress: "در حال انجام",
       completed: "تکمیل شد",
     };
 
