@@ -24,7 +24,7 @@ export async function sendUserAdminStatusSms({
       cancelled: "رد شده",
       pending: "در انتظار تایید",
       in_progress: "در حال انجام",
-      completed: "تکمیل شد",
+      completed: "تکمیل شده",
     };
 
     const statusPersian = statusValue
