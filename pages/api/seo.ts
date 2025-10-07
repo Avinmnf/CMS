@@ -17,13 +17,13 @@ export default async function seoHandler(req: NextApiRequest, res: NextApiRespon
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             query: `
-              query {
-                siteSEOs {
-                  id
-                  metaTitle
-                  metaDescription
+              query{
+                siteSEOS {
+                  id,
+                  metaTitle,
+                  metaDescription,
+                  iconUrl,
                   faviconUrl
-                  iconUrl
                 }
               }
             `,
@@ -31,7 +31,7 @@ export default async function seoHandler(req: NextApiRequest, res: NextApiRespon
         });
 
         const data = await response.json();
-        return res.status(200).json({ seo: data.data.siteSEOs?.[0] ?? null });
+        return res.status(200).json({ seo: data.data.siteSEOS?.[0] ?? null });
       }
 
       case 'POST': {

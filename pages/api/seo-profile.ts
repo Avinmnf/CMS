@@ -11,27 +11,8 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
     switch (method) {
       case 'GET': {
         const { type } = req.query;
-
         const query =
-          type === 'personal'
-            ? `
-              query {
-                personalProfiles(take: 1) {
-                  id
-                  fullName
-                  email
-                  phone
-                  address
-                  city
-                  countryCode
-                  postalCode
-                  country
-                  logoUrl
-                  logoWidth
-                }
-              }
-            `
-            : `
+          `
               query {
                 organizationals(take: 1) {
                   id
@@ -69,116 +50,75 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
         }
 
         // حتما JSON با key مشخص برگردونیم
-        const result =
-          type === 'personal'
-            ? { personalProfiles: data.data.personalProfiles || [] }
-            : { organizationals: data.data.organizationals || [] };
+        const result = data.data.organizationals;
+
 
         return res.status(200).json(result);
       }
 
       case 'POST':
       case 'PUT': {
-        const { id, type, ...fields } = req.body;
-        const isEdit = method === 'PUT';
+        const { id, ...fields } = req.body;
 
-        if (type === 'personal') {
-          if (!fields.fullName || !fields.email) {
-            return res
-              .status(400)
-              .json({ message: 'فیلد fullName و email برای PersonalProfile الزامی هستند' });
+        // حذف همه رکوردهای قبلی
+        const fetchAllQuery = `
+        query {
+          organizationals {
+            id
           }
         }
+      `;
+      const allRes = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: fetchAllQuery }),
+      });
+      const allData = await allRes.json();
+      const allIds = allData.data.organizationals.map((o: any) => o.id);
+      
+      // 2. حذف تک تک رکوردها
+      for (const oid of allIds) {
+        const deleteMutation = `
+          mutation DeleteOrganizational($id: ID!) {
+            deleteOrganizational(where: { id: $id }) {
+              id
+            }
+          }
+        `;
+        await fetch(GRAPHQL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: deleteMutation, variables: { id: oid } }),
+        });
+      }
 
-        const mutation =
-          type === 'personal'
-            ? isEdit
-              ? `
-                mutation UpdatePersonalProfile($id: ID!, $data: PersonalProfileUpdateInput!) {
-                  updatePersonalProfile(where: { id: $id }, data: $data) {
-                    id
-                    fullName
-                    email
-                    phone
-                    address
-                    city
-                    countryCode
-                    postalCode
-                    country
-                    logoUrl
-                    logoWidth
-                  }
-                }
-              `
-              : `
-                mutation CreatePersonalProfile($data: PersonalProfileCreateInput!) {
-                  createPersonalProfile(data: $data) {
-                    id
-                    fullName
-                    email
-                    phone
-                    address
-                    city
-                    countryCode
-                    postalCode
-                    country
-                    logoUrl
-                    logoWidth
-                  }
-                }
-              `
-            : isEdit
-            ? `
-                mutation UpdateOrganizational($id: ID!, $data: OrganizationalUpdateInput!) {
-                  updateOrganizational(where: { id: $id }, data: $data) {
-                    id
-                    type
-                    fullName
-                    organizationName
-                    websiteName
-                    websiteAlternateName
-                    websiteDescription
-                    email
-                    phone
-                    address
-                    city
-                    countryCode
-                    postalCode
-                    country
-                    businessType
-                    url
-                    logoUrl
-                    logoWidth
-                  }
-                }
-              `
-            : `
-                mutation CreateOrganizational($data: OrganizationalCreateInput!) {
-                  createOrganizational(data: $data) {
-                    id
-                    type
-                    fullName
-                    organizationName
-                    websiteName
-                    websiteAlternateName
-                    websiteDescription
-                    email
-                    phone
-                    address
-                    city
-                    countryCode
-                    postalCode
-                    country
-                    businessType
-                    url
-                    logoUrl
-                    logoWidth
-                  }
-                }
-              `;
+        // سپس ایجاد یا آپدیت رکورد جدید
+        const mutation = `
+    mutation CreateOrganizational($data: OrganizationalCreateInput!) {
+      createOrganizational(data: $data) {
+        id
+        type
+        fullName
+        organizationName
+        websiteName
+        websiteAlternateName
+        websiteDescription
+        email
+        phone
+        address
+        city
+        countryCode
+        postalCode
+        country
+        businessType
+        url
+        logoUrl
+        logoWidth
+      }
+    }
+  `;
 
-        const variables = isEdit ? { id, data: fields } : { data: fields };
-
+        const variables = { data: fields };
         const response = await fetch(GRAPHQL_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -191,17 +131,9 @@ export default async function seoProfileHandler(req: NextApiRequest, res: NextAp
           return res.status(500).json({ message: 'خطای سرور GraphQL', errors: data.errors });
         }
 
-        const resultKey =
-          type === 'personal'
-            ? isEdit
-              ? 'updatePersonalProfile'
-              : 'createPersonalProfile'
-            : isEdit
-            ? 'updateOrganizational'
-            : 'createOrganizational';
-
-        return res.status(isEdit ? 200 : 201).json({ data: data.data[resultKey] });
+        return res.status(201).json({ data: data.data.createOrganizational });
       }
+
 
       default:
         return res.status(405).json({ message: 'متد مجاز نیست' });
