@@ -203,7 +203,7 @@ export default function SmsEventsPage() {
 
           <div>
             <label className="block font-medium mb-1">
-              Value (lowercase, underscore)
+              تایپ (lowercase, underscore)
             </label>
             <input
               type="text"
@@ -322,13 +322,13 @@ export default function SmsEventsPage() {
           <table className="w-full border-collapse border">
             <thead>
               <tr className="bg-gray-100">
-                <th className="border px-3 py-2 text-left">Label</th>
-                <th className="border px-3 py-2 text-left">Value</th>
-                <th className="border px-3 py-2 text-left">Pattern</th>
-                <th className="border px-3 py-2 text-left">Variables</th>
-                <th className="border px-3 py-2 text-left">Active</th>
-                <th className="border px-3 py-2 text-left">Roles</th>
-                <th className="border px-3 py-2 text-left">Actions</th>
+                <th className="border px-3 py-2 text-left">عنوان</th>
+                <th className="border px-3 py-2 text-left">تایپ</th>
+                <th className="border px-3 py-2 text-left">کد پترن</th>
+                <th className="border px-3 py-2 text-left">متغیر ها</th>
+                <th className="border px-3 py-2 text-left">وضعیت</th>
+                <th className="border px-3 py-2 text-left">نقش ها</th>
+                <th className="border px-3 py-2 text-left">عملیات</th>
               </tr>
             </thead>
             <tbody>
