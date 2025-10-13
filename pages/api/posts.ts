@@ -8,7 +8,7 @@ export default async function handler(
   res: NextApiResponse
 ) {
   try {
-    // ===== GET: لیست پست‌ها =====
+    // ===== GET: list posts =====
     if (req.method === "GET") {
       const gqlQuery = `
         query {
@@ -21,6 +21,9 @@ export default async function handler(
             imageUrl
             imageAlt
             status
+            category { id title }
+            relatedCategories { id title }
+            tags { id name }
           }
         }
       `;
@@ -39,7 +42,7 @@ export default async function handler(
       return res.status(200).json(data.data.posts);
     }
 
-    // ===== POST / PUT: ایجاد یا ویرایش پست =====
+    // ===== POST / PUT: create or update post =====
     if (["POST", "PUT"].includes(req.method || "")) {
       const {
         id,
@@ -60,11 +63,12 @@ export default async function handler(
         publishDate,
         categoryId,
         tags = [],
+        relatedProductCategoryIds = [],
       } = req.body;
 
       const finalSlug = slug || title.trim().replace(/\s+/g, "-").toLowerCase();
 
-      // دریافت همه تگ‌ها
+      // ===== Handle tags safely =====
       const allTagsQuery = `query { tags { id name } }`;
       const allTagsRes = await fetch(endpoint, {
         method: "POST",
@@ -86,7 +90,7 @@ export default async function handler(
         }
       });
 
-      // ایجاد تگ‌های جدید
+      // Create new tags if needed
       let newTagIds: string[] = [];
       if (newTags.length) {
         const createTagsMutation = `
@@ -113,9 +117,9 @@ export default async function handler(
         );
       }
 
-      const allTagIds = [...tagIdsToConnect, ...newTagIds];
+      const allTagIds = [...tagIdsToConnect, ...newTagIds].filter(Boolean);
 
-      // آماده‌سازی data
+      // ===== Prepare post input =====
       const dataInput: any = {
         title,
         slug: finalSlug,
@@ -138,7 +142,11 @@ export default async function handler(
       if (categoryId) dataInput.category = { connect: { id: categoryId } };
       if (allTagIds.length)
         dataInput.tags = { connect: allTagIds.map((id) => ({ id })) };
-
+      if (relatedProductCategoryIds.length)
+        dataInput.relatedCategories = {
+          connect: relatedProductCategoryIds.map((id: string) => ({ id })),
+        };
+      // ===== Create / Update post =====
       let gqlQuery = "";
       let variables = {};
 
@@ -146,7 +154,13 @@ export default async function handler(
         gqlQuery = `
           mutation UpdatePost($id: ID!, $data: PostUpdateInput!) {
             updatePost(where: { id: $id }, data: $data) {
-              id title slug status tags { id name } category { id title }
+              id
+              title
+              slug
+              status
+              tags { id name }
+              category { id title }
+              relatedCategories { id title }
             }
           }
         `;
@@ -155,7 +169,13 @@ export default async function handler(
         gqlQuery = `
           mutation CreatePost($data: PostCreateInput!) {
             createPost(data: $data) {
-              id title slug status tags { id name } category { id title }
+              id
+              title
+              slug
+              status
+              tags { id name }
+              category { id title }
+              relatedCategories { id title }
             }
           }
         `;
@@ -193,10 +213,10 @@ export default async function handler(
       // ---- single delete
       if (id && typeof id === "string") {
         const gqlQuery = `
-      mutation DeletePost($id: ID!) {
-        deletePost(where: { id: $id }) { id }
-      }
-    `;
+          mutation DeletePost($id: ID!) {
+            deletePost(where: { id: $id }) { id }
+          }
+        `;
         const variables = { id };
 
         const gqlRes = await fetch(endpoint, {
@@ -206,26 +226,26 @@ export default async function handler(
         });
 
         const data = await gqlRes.json();
-        if (data.errors) {
-          return res.status(400).json({ error: data.errors });
-        }
-
+        if (data.errors) return res.status(400).json({ error: data.errors });
         return res.status(200).json({ success: true });
       }
 
       // ---- bulk delete
-if (ids && typeof ids === "string") {
-  const idList = ids.split(",").map((s) => s.trim()).filter(Boolean);
+      if (ids && typeof ids === "string") {
+        const idList = ids
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
 
-  if (idList.length === 0) {
-    return res.status(400).json({ error: "لیست شناسه‌ها الزامی است" });
-  }
-  const gqlQuery = `
-    mutation BulkDeletePosts($where: [PostWhereUniqueInput!]!) {
-      deletePosts(where: $where) { id }
-    }
-  `;
-  const variables = { where: idList.map((id) => ({ id })) };
+        if (idList.length === 0) {
+          return res.status(400).json({ error: "IDs required" });
+        }
+        const gqlQuery = `
+          mutation BulkDeletePosts($where: [PostWhereUniqueInput!]!) {
+            deletePosts(where: $where) { id }
+          }
+        `;
+        const variables = { where: idList.map((id) => ({ id })) };
 
         const gqlRes = await fetch(endpoint, {
           method: "POST",
@@ -234,16 +254,13 @@ if (ids && typeof ids === "string") {
         });
 
         const data = await gqlRes.json();
-        if (data.errors) {
-          return res.status(400).json({ error: data.errors });
-        }
-
+        if (data.errors) return res.status(400).json({ error: data.errors });
         return res
           .status(200)
           .json({ success: true, deleted: data.data.deletePosts });
       }
 
-      return res.status(400).json({ error: "شناسه معتبر ارسال نشده است" });
+      return res.status(400).json({ error: "Valid ID(s) required" });
     }
 
     return res.status(405).json({ error: "Method not allowed" });

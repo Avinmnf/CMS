@@ -23,13 +23,32 @@ interface SelectedImage {
   url: string;
 }
 
-interface Post {
+export interface ProductCategory {
+  id: string;
+  title: string;
+}
+
+export interface Post {
   id: string;
   title: string;
   createdAt: string;
   status: string;
   imageUrl?: string;
+  category?: Category; // normal post category
+  relatedProductCategories?: ProductCategory[];
 }
+type TagOrCategory = {
+  id: string;
+  name: string;
+  type: "tag" | "category";
+  selectedCategoryIds?: string[];
+};
+
+type TagPayload = {
+  id?: string; // existing tag ID if it exists
+  name: string;
+  categories?: string[]; // array of ProductCategory IDs
+};
 
 export default function AddPost() {
   // ===== State ها =====
@@ -49,19 +68,10 @@ export default function AddPost() {
   const [status, setStatus] = useState<string | null>(null);
   const [isIndexed, setIsIndexed] = useState(true); // پیش فرض true
 
-
   const [categoryId, setCategoryId] = useState<string>("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [postStatus, setPostStatus] = useState("draft");
-  const [tags, setTags] = useState<string[]>([]);
-  const recommendedTag = "پیشنهاد ما";
-  const [tagInput, setTagInput] = useState("");
-  const [currentTags, setCurrentTags] = useState<
-    { id: string; name: string }[]
-  >([]);
-  const [suggestions, setSuggestions] = useState<
-    { id: string; name: string }[]
-  >([]);
+
   const [publishDate, setPublishDate] = useState<Date | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
@@ -76,26 +86,54 @@ export default function AddPost() {
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
 
+  const [tags, setTags] = useState<TagOrCategory[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const [suggestions, setSuggestions] = useState<TagOrCategory[]>([]);
+  const recommendedTag = "پیشنهاد شده"; // example
+
+  // product categories
+  const [productCategories, setProductCategories] = useState<ProductCategory[]>(
+    []
+  );
+  const [selectedProductCategoryIds, setSelectedProductCategoryIds] = useState<
+    string[]
+  >([]);
+
+  const fetchProductCategories = async () => {
+    try {
+      const res = await fetch("/api/product-categories");
+      const data: ProductCategory[] = await res.json();
+      if (Array.isArray(data)) {
+        setProductCategories(data);
+      }
+    } catch (err) {
+      console.error("Error fetching product categories:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchProductCategories();
+  }, []);
+
   const fetchTagSuggestions = async (query: string) => {
     if (query.length < 2) {
       setSuggestions([]);
       return;
     }
+
     try {
       const res = await fetch(
         `/api/tagsearch/tagsearch?query=${encodeURIComponent(query)}`
       );
       const data = await res.json();
-      setSuggestions(data.tags || []);
+
+      setSuggestions(data.suggestions || []); // now includes tags + categories
     } catch (err) {
       console.error(err);
       setSuggestions([]);
     }
   };
 
-  const handleAddRecommendedTag = () => {
-    if (!tags.includes(recommendedTag)) setTags([...tags, recommendedTag]);
-  };
   // ===== Fetch Categories =====
   const fetchCats = async () => {
     try {
@@ -129,11 +167,29 @@ export default function AddPost() {
     }
   };
 
-  // ===== افزودن تگ =====
   const handleAddTag = () => {
-    const newTag = tagInput.trim();
-    if (newTag && !tags.includes(newTag)) setTags([...tags, newTag]);
+    const value = tagInput.trim();
+    if (!value) return;
+
+    const newTag: TagOrCategory = { id: value, name: value, type: "tag" }; // default type for manual input
+
+    if (!tags.some((t) => t.id === newTag.id && t.type === newTag.type)) {
+      setTags([...tags, newTag]);
+    }
+
     setTagInput("");
+    setSuggestions([]);
+  };
+
+  const handleAddRecommendedTag = () => {
+    const newTag: TagOrCategory = {
+      id: recommendedTag,
+      name: recommendedTag,
+      type: "tag",
+    };
+    if (!tags.some((t) => t.id === newTag.id && t.type === newTag.type)) {
+      setTags([...tags, newTag]);
+    }
   };
 
   const isPastDate = (date: Date) => {
@@ -157,6 +213,14 @@ export default function AddPost() {
 
       const finalSlug = slug || title.trim().replace(/\s+/g, "-").toLowerCase();
 
+      // Convert frontend tags to API payload format (only id and name)
+      const tagsPayload = tags.length
+        ? tags.map((t: TagOrCategory) => ({
+            id: t.id && t.id !== t.name ? t.id : undefined, // existing id or undefined for new
+            name: t.name,
+          }))
+        : [];
+
       const payload: any = {
         title,
         slug: finalSlug,
@@ -173,10 +237,13 @@ export default function AddPost() {
         isDeleted,
         postStatus,
         categoryId: categoryId || undefined,
-        tags: tags.length ? tags.map((t) => ({ name: t })) : undefined,
+        tags: tagsPayload,
+        relatedProductCategoryIds: selectedProductCategoryIds,
+
         publishDate: publishDate ? publishDate.toISOString() : undefined,
-          isIndexed, 
+        isIndexed,
       };
+      console.log("Submitting payload:", payload);
 
       const res = await fetch("/api/posts", {
         method: "POST",
@@ -359,20 +426,28 @@ export default function AddPost() {
 
               <div className="mt-6 relative">
                 <Label className="font-bold text-lg">تگ‌ها</Label>
+
+                {/* Recommended Tag Button */}
                 <div className="flex flex-wrap mt-2 gap-2">
                   <button
                     type="button"
                     onClick={handleAddRecommendedTag}
-                    className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${tags.includes(recommendedTag)
+                    className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${
+                      tags.some(
+                        (t) => t.name === recommendedTag && t.type === "tag"
+                      )
                         ? "bg-blue-900 text-white"
                         : "bg-blue-200 text-gray-700"
-                      }`}
+                    }`}
                   >
                     <span
-                      className={`inline-block transition-all duration-300 transform ${tags.includes(recommendedTag)
+                      className={`inline-block transition-all duration-300 transform ${
+                        tags.some(
+                          (t) => t.name === recommendedTag && t.type === "tag"
+                        )
                           ? "opacity-100 scale-100 mr-1"
                           : "opacity-0 scale-0 -mr-2"
-                        }`}
+                      }`}
                     >
                       <svg
                         className="w-4 h-4 pl-1"
@@ -391,6 +466,7 @@ export default function AddPost() {
                   </button>
                 </div>
 
+                {/* Tag Input */}
                 <input
                   type="text"
                   value={tagInput}
@@ -408,46 +484,54 @@ export default function AddPost() {
                   placeholder="تگ را وارد کرده و Enter بزنید"
                   className="w-full p-2 border-none rounded-md bg-gray-200 focus:outline-none focus:ring focus:ring-blue-200"
                 />
-
                 {suggestions.length > 0 && (
                   <ul className="absolute z-10 w-full mt-1 bg-white border rounded-md max-h-40 overflow-y-auto shadow-lg">
                     {suggestions.map((s) => (
                       <li
-                        key={s.id}
-                        className="p-2 cursor-pointer hover:bg-gray-100"
+                        key={s.id + s.type}
+                        className="p-2 cursor-pointer hover:bg-gray-100 flex justify-between"
                         onClick={() => {
-                          if (!tags.includes(s.name)) {
-                            setTags([...tags, s.name]); // store only name
+                          if (
+                            !tags.some(
+                              (t) => t.id === s.id && t.type === s.type
+                            )
+                          ) {
+                            setTags([...tags, s]);
                           }
                           setTagInput("");
                           setSuggestions([]);
                         }}
                       >
-                        {s.name}
+                        <span>{s.name}</span>
+                        <span className="text-xs text-gray-400">{s.type}</span>
                       </li>
                     ))}
                   </ul>
                 )}
-              </div>
 
-              <div className="flex flex-wrap mt-2 gap-2">
-                {tags.map((tag, index) => (
-                  <span
-                    key={index}
-                    className="bg-blue-200  text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
-                  >
-                    {tag}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setTags(tags.filter((_, i) => i !== index))
-                      }
-                      className="text-red-500 hover:text-red-700"
+                {/* Selected Tags */}
+                <div className="flex flex-wrap mt-2 gap-2">
+                  {tags.map((tag, index) => (
+                    <span
+                      key={index}
+                      className="bg-blue-200 text-black px-2 py-2 rounded-xl text-sm font-semibold flex items-center gap-2"
                     >
-                      ×
-                    </button>
-                  </span>
-                ))}
+                      {tag.name}{" "}
+                      <span className="text-xs text-gray-600">
+                        ({tag.type})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTags(tags.filter((_, i) => i !== index))
+                        }
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </ComponentCard>
@@ -461,8 +545,12 @@ export default function AddPost() {
               {imageUrl && (
                 <div className="relative mt-3">
                   {(() => {
-                    const ext = imageUrl.split('.').pop()?.toLowerCase();
-                    const isVideo = ext === 'mp4' || ext === 'avi' || ext === 'mov' || ext === 'webm';
+                    const ext = imageUrl.split(".").pop()?.toLowerCase();
+                    const isVideo =
+                      ext === "mp4" ||
+                      ext === "avi" ||
+                      ext === "mov" ||
+                      ext === "webm";
 
                     if (isVideo) {
                       return (
@@ -497,7 +585,6 @@ export default function AddPost() {
                   </button>
                 </div>
               )}
-
 
               <button
                 type="button"
@@ -576,6 +663,42 @@ export default function AddPost() {
                 <option>select a category</option>
               </select>
             </div>
+            <div className="mt-4">
+              <label className="block mb-2 font-semibold">
+                دسته‌بندی محصولات مرتبط
+              </label>
+              <div className="flex flex-col gap-2 max-h-60 overflow-y-auto border p-2 rounded bg-blue-100">
+                {productCategories.map((cat) => (
+                  <label
+                    key={cat.id}
+                    className="inline-flex items-center gap-2"
+                  >
+                    <input
+                      type="checkbox"
+                      value={cat.id}
+                      checked={selectedProductCategoryIds.includes(cat.id)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedProductCategoryIds([
+                            ...selectedProductCategoryIds,
+                            cat.id,
+                          ]);
+                        } else {
+                          setSelectedProductCategoryIds(
+                            selectedProductCategoryIds.filter(
+                              (id) => id !== cat.id
+                            )
+                          );
+                        }
+                      }}
+                      className="accent-blue-500"
+                    />
+                    {cat.title}
+                  </label>
+                ))}
+              </div>
+            </div>
+
             {/* Post status (draft/published/scheduled) select */}
             <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
               <label className="block mb-2 font-semibold">زمان انتشار</label>
@@ -635,15 +758,14 @@ export default function AddPost() {
               </>
             </div>
             <label className="flex items-center gap-2 mt-4 cursor-pointer">
-  <input
-    type="checkbox"
-    checked={isIndexed}
-    onChange={(e) => setIsIndexed(e.target.checked)}
-    className="h-4 w-4"
-  />
-  <span>اجازه ایندکس توسط موتورهای جستجو</span>
-</label>
-
+              <input
+                type="checkbox"
+                checked={isIndexed}
+                onChange={(e) => setIsIndexed(e.target.checked)}
+                className="h-4 w-4"
+              />
+              <span>اجازه ایندکس توسط موتورهای جستجو</span>
+            </label>
 
             <div className="flex flex-col gap-4 mt-10 border border-gray-200 rounded-2xl p-5 shadow">
               <div className="flex items-center gap-4">
