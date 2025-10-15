@@ -98,13 +98,15 @@ export default function AddPost() {
   const [selectedProductCategoryIds, setSelectedProductCategoryIds] = useState<
     string[]
   >([]);
-
   const fetchProductCategories = async () => {
     try {
       const res = await fetch("/api/product-categories");
       const data: ProductCategory[] = await res.json();
       if (Array.isArray(data)) {
-        setProductCategories(data);
+        const filtered = data.filter(
+          (category) => category.title !== "بدون دسته بندی"
+        );
+        setProductCategories(filtered);
       }
     } catch (err) {
       console.error("Error fetching product categories:", err);

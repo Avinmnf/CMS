@@ -88,8 +88,12 @@ export default function EditPost() {
     try {
       const res = await fetch("/api/product-categories");
       const data: ProductCategory[] = await res.json();
+
       if (Array.isArray(data)) {
-        setProductCategories(data);
+        const filtered = data.filter(
+          (category) => category.title !== "بدون دسته بندی"
+        );
+        setProductCategories(filtered);
       }
     } catch (err) {
       console.error("Error fetching product categories:", err);
@@ -139,18 +143,20 @@ export default function EditPost() {
 
     const fetchData = async () => {
       try {
-        // 1️⃣ Fetch all product categories
+        // Fetch product categories
         const resCategories = await fetch("/api/product-categories");
         const categoriesData: ProductCategory[] = await resCategories.json();
-        setProductCategories(categoriesData);
+        const filteredCategories = categoriesData.filter(
+          (cat) => cat.title !== "بدون دسته بندی"
+        );
+        setProductCategories(filteredCategories);
 
-        // 2️⃣ Fetch post
+        // Fetch post
         const resPost = await fetch(`/api/edit-post/${postId}`);
         const post = await resPost.json();
 
-        if (post.error) {
-          setStatus(`❌ ${post.error}`);
-        } else {
+        if (!post.error) {
+          // Set fields
           setTitle(post.title);
           setSlug(post.slug);
           setSeoTitle(post.seoTitle);
@@ -173,18 +179,15 @@ export default function EditPost() {
           setPublishDate(post.publishDate ? new Date(post.publishDate) : null);
           setAllowScheduling(post.status !== "published");
 
-          // 3️⃣ Set selected product categories using IDs that exist in the fetched list
+          // **Set selected product categories excluding "بدون دسته بندی"**
           const validIds =
             post.relatedCategories
-              ?.map((cat: ProductCategory) => cat.id)
-              .filter((id: string) =>
-                categoriesData.some((c) => c.id === id)
-              ) || [];
+              ?.filter((c: ProductCategory) => c.title !== "بدون دسته بندی")
+              .map((c: ProductCategory) => c.id) || [];
           setSelectedProductCategoryIds(validIds);
         }
-      } catch (error) {
-        console.error(error);
-        setStatus("❌ خطا در دریافت پست یا دسته‌بندی‌ها");
+      } catch (err) {
+        console.error(err);
       } finally {
         setLoading(false);
       }
