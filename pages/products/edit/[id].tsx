@@ -37,15 +37,8 @@ type Category = {
     values: { id: string; value: string }[];
   }[];
 };
-export type ProductInputField = {
-  id: string; // always exists when fetched
-  label: string;
-  placeholder?: string;
-  fieldType: "text" | "textarea" | "number" | "url" | "select";
-  required: "required" | "optional";
-};
 export type ProductInputFieldInput = {
-  id?: string; // optional when creating/updating
+  id?: string;
   label: string;
   placeholder?: string;
   fieldType: "text" | "textarea" | "number" | "url" | "select";
@@ -54,7 +47,6 @@ export type ProductInputFieldInput = {
 export default function EditProductPage() {
   const router = useRouter();
   const { id: productId } = router.query;
-
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
