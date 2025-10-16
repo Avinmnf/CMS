@@ -1,0 +1,428 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import AdminLayout from "@/layout/AdminLayout";
+
+interface ReactionType {
+  id: string;
+  name: string;
+  type: "button" | "emoji" | "star";
+  svg?: string;
+  maxStars?: number;
+}
+
+interface ReactionSetting {
+  id: string;
+  module: "post" | "product";
+  reactionType: ReactionType;
+}
+
+export default function ReactionsAdminPage() {
+  const [reactionTypes, setReactionTypes] = useState<ReactionType[]>([]);
+  const [reactionSettings, setReactionSettings] = useState<ReactionSetting[]>([]);
+  const [newReaction, setNewReaction] = useState({
+    name: "",
+    type: "button" as "button" | "emoji" | "star",
+    svg: "",
+    maxStars: 5,
+  });
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"types" | "settings">("types");
+  const [isAdding, setIsAdding] = useState(false);
+
+  // Fetch reaction types and settings
+  const fetchData = async () => {
+    try {
+      const [typesRes, settingsRes] = await Promise.all([
+        fetch("/api/reactions/types"),
+        fetch("/api/reactions/settings"),
+      ]);
+      const typesData = await typesRes.json();
+      const settingsData = await settingsRes.json();
+      setReactionTypes(typesData);
+      setReactionSettings(settingsData);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Add new reaction type
+  const handleAddReactionType = async () => {
+    if (!newReaction.name.trim()) return;
+    
+    setIsAdding(true);
+    try {
+      const res = await fetch("/api/reactions/types", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newReaction),
+      });
+      const saved = await res.json();
+      setReactionTypes([...reactionTypes, saved]);
+      setNewReaction({ name: "", type: "button", svg: "", maxStars: 5 });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  // Delete reaction type
+  const handleDeleteReactionType = async (id: string) => {
+    if (!confirm("آیا از حذف این واکنش مطمئن هستید؟")) return;
+    try {
+      await fetch(`/api/reactions/types/${id}`, { method: "DELETE" });
+      setReactionTypes(reactionTypes.filter((r) => r.id !== id));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Update reaction setting per module
+  const handleChangeSetting = async (
+    module: "post" | "product",
+    reactionTypeId: string
+  ) => {
+    try {
+      const res = await fetch("/api/reactions/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ module, reactionTypeId }),
+      });
+      const updated = await res.json();
+
+      setReactionSettings((prev) => {
+        const idx = prev.findIndex((s) => s.module === module);
+        if (idx > -1) {
+          prev[idx] = updated;
+          return [...prev];
+        }
+        return [...prev, updated];
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const getTypeIcon = (type: string) => {
+    switch (type) {
+      case "button": return "🔘";
+      case "emoji": return "😊";
+      case "star": return "⭐";
+      default: return "❓";
+    }
+  };
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case "button": return "bg-blue-100 text-blue-800";
+      case "emoji": return "bg-green-100 text-green-800";
+      case "star": return "bg-yellow-100 text-yellow-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  if (loading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center min-h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  return (
+    <AdminLayout>
+      <div className="">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">مدیریت واکنش‌ها</h1>
+            <p className="text-gray-600 mt-1">مدیریت انواع واکنش‌ها و تنظیمات ماژول‌ها</p>
+          </div>
+          
+          {/* Tab Navigation */}
+          <div className="flex bg-gray-100 rounded-lg p-1">
+            <button
+              onClick={() => setActiveTab("types")}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                activeTab === "types"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              انواع واکنش‌ها
+            </button>
+            <button
+              onClick={() => setActiveTab("settings")}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                activeTab === "settings"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              تنظیمات ماژول‌ها
+            </button>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Add New Reaction - Always visible on left */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">واکنش جدید</h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    نام واکنش
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="مثلاً: لایک، امتیاز‌دهی و..."
+                    value={newReaction.name}
+                    onChange={(e) =>
+                      setNewReaction({ ...newReaction, name: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    نوع واکنش
+                  </label>
+                  <select
+                    value={newReaction.type}
+                    onChange={(e) =>
+                      setNewReaction({
+                        ...newReaction,
+                        type: e.target.value as "button" | "emoji" | "star",
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  >
+                    <option value="button">دکمه (Button)</option>
+                    <option value="emoji">ایموجی (Emoji)</option>
+                    <option value="star">ستاره (Star)</option>
+                  </select>
+                </div>
+
+                {(newReaction.type === "button" || newReaction.type === "emoji") && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      آیکون SVG (اختیاری)
+                    </label>
+                    <textarea
+                      placeholder="کد SVG را اینجا وارد کنید..."
+                      value={newReaction.svg}
+                      onChange={(e) =>
+                        setNewReaction({ ...newReaction, svg: e.target.value })
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors h-24 font-mono text-sm"
+                    />
+                  </div>
+                )}
+
+                {newReaction.type === "star" && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      حداکثر تعداد ستاره
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={newReaction.maxStars}
+                      onChange={(e) =>
+                        setNewReaction({
+                          ...newReaction,
+                          maxStars: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                )}
+
+                <button
+                  onClick={handleAddReactionType}
+                  disabled={!newReaction.name.trim() || isAdding}
+                  className="w-full bg-blue-600 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                >
+                  {isAdding ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      در حال افزودن...
+                    </>
+                  ) : (
+                    <>
+                      <span>➕</span>
+                      افزودن واکنش
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Side Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Reaction Types List */}
+            {activeTab === "types" && (
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div className="p-6 border-b border-gray-200">
+                  <h3 className="text-lg font-semibold text-gray-900">لیست واکنش‌ها</h3>
+                  <p className="text-gray-600 text-sm mt-1">
+                    {reactionTypes.length} واکنش تعریف شده
+                  </p>
+                </div>
+                
+                <div className="p-6">
+                  {reactionTypes.length === 0 ? (
+                    <div className="text-center py-8">
+                      <div className="text-gray-400 text-4xl mb-3">😴</div>
+                      <p className="text-gray-500">هنوز هیچ واکنشی تعریف نشده است.</p>
+                    </div>
+                  ) : (
+                    <div className="grid gap-3">
+                      {reactionTypes.map((reaction) => (
+                        <div
+                          key={reaction.id}
+                          className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors group"
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-3">
+                              {reaction.svg ? (
+                                <div
+                                  className="w-8 h-8 flex items-center justify-center"
+                                  dangerouslySetInnerHTML={{ __html: reaction.svg }}
+                                />
+                              ) : (
+                                <span className="text-xl">{getTypeIcon(reaction.type)}</span>
+                              )}
+                              
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-semibold text-gray-900">{reaction.name}</p>
+                                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeColor(reaction.type)}`}>
+                                    {reaction.type}
+                                  </span>
+                                </div>
+                                {reaction.type === "star" && (
+                                  <p className="text-sm text-gray-600 mt-1">
+                                    {reaction.maxStars} ستاره
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <button
+                            onClick={() => handleDeleteReactionType(reaction.id)}
+                            className="opacity-0 group-hover:opacity-100 p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                            title="حذف واکنش"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Module Settings */}
+            {activeTab === "settings" && (
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div className="p-6 border-b border-gray-200">
+                  <h3 className="text-lg font-semibold text-gray-900">تنظیمات ماژول‌ها</h3>
+                  <p className="text-gray-600 text-sm mt-1">
+                    انتخاب واکنش پیش‌فرض برای هر ماژول
+                  </p>
+                </div>
+                
+                <div className="p-6">
+                  <div className="grid gap-6">
+                    {["post", "product"].map((module) => {
+                      const setting = reactionSettings.find((s) => s.module === module);
+                      const moduleInfo = {
+                        post: { name: "مقالات", icon: "📝", color: "bg-blue-50 text-blue-700" },
+                        product: { name: "محصولات", icon: "🛍️", color: "bg-green-50 text-green-700" },
+                      }[module];
+
+                      return (
+                        <div key={module} className="border border-gray-200 rounded-lg p-5">
+                          <div className="flex items-center gap-3 mb-4">
+                            <div>
+                              <p className="text-sm text-gray-600">انتخاب نوع واکنش پیش‌فرض</p>
+                            </div>
+                          </div>
+
+                          <select
+                            value={setting?.reactionType?.id || ""}
+                            onChange={(e) =>
+                              handleChangeSetting(
+                                module as "post" | "product",
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                          >
+                            <option value="">انتخاب نوع واکنش</option>
+                            {reactionTypes.map((rt) => (
+                              <option key={rt.id} value={rt.id}>
+                                {rt.name} ({rt.type})
+                              </option>
+                            ))}
+                          </select>
+
+                          {setting?.reactionType && (
+                            <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                              <div className="flex items-center gap-3">
+                                {setting.reactionType.svg && (
+                                  <div
+                                    className="w-6 h-6 flex items-center justify-center"
+                                    dangerouslySetInnerHTML={{
+                                      __html: setting.reactionType.svg,
+                                    }}
+                                  />
+                                )}
+                                <span className="font-medium text-gray-900">
+                                  {setting.reactionType.name}
+                                </span>
+                                <span className={`px-2 py-1 rounded-full text-xs ${getTypeColor(setting.reactionType.type)}`}>
+                                  {setting.reactionType.type}
+                                </span>
+                                {setting.reactionType.type === "star" && (
+                                  <span className="text-yellow-500 text-sm">
+                                    ⭐ {setting.reactionType.maxStars}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}
