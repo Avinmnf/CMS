@@ -19,7 +19,9 @@ interface ReactionSetting {
 
 export default function ReactionsAdminPage() {
   const [reactionTypes, setReactionTypes] = useState<ReactionType[]>([]);
-  const [reactionSettings, setReactionSettings] = useState<ReactionSetting[]>([]);
+  const [reactionSettings, setReactionSettings] = useState<ReactionSetting[]>(
+    []
+  );
   const [newReaction, setNewReaction] = useState({
     name: "",
     type: "button" as "button" | "emoji" | "star",
@@ -55,7 +57,7 @@ export default function ReactionsAdminPage() {
   // Add new reaction type
   const handleAddReactionType = async () => {
     if (!newReaction.name.trim()) return;
-    
+
     setIsAdding(true);
     try {
       const res = await fetch("/api/reactions/types", {
@@ -112,19 +114,27 @@ export default function ReactionsAdminPage() {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "button": return "🔘";
-      case "emoji": return "😊";
-      case "star": return "⭐";
-      default: return "❓";
+      case "button":
+        return "🔘";
+      case "emoji":
+        return "😊";
+      case "star":
+        return "⭐";
+      default:
+        return "❓";
     }
   };
 
   const getTypeColor = (type: string) => {
     switch (type) {
-      case "button": return "bg-blue-100 text-blue-800";
-      case "emoji": return "bg-green-100 text-green-800";
-      case "star": return "bg-yellow-100 text-yellow-800";
-      default: return "bg-gray-100 text-gray-800";
+      case "button":
+        return "bg-blue-100 text-blue-800";
+      case "emoji":
+        return "bg-green-100 text-green-800";
+      case "star":
+        return "bg-yellow-100 text-yellow-800";
+      default:
+        return "bg-gray-100 text-gray-800";
     }
   };
 
@@ -144,10 +154,14 @@ export default function ReactionsAdminPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">مدیریت واکنش‌ها</h1>
-            <p className="text-gray-600 mt-1">مدیریت انواع واکنش‌ها و تنظیمات ماژول‌ها</p>
+            <h1 className="text-2xl font-bold text-gray-900">
+              مدیریت واکنش‌ها
+            </h1>
+            <p className="text-gray-600 mt-1">
+              مدیریت انواع واکنش‌ها و تنظیمات ماژول‌ها
+            </p>
           </div>
-          
+
           {/* Tab Navigation */}
           <div className="flex bg-gray-100 rounded-lg p-1">
             <button
@@ -178,8 +192,10 @@ export default function ReactionsAdminPage() {
           {/* Add New Reaction - Always visible on left */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">واکنش جدید</h3>
-              
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                واکنش جدید
+              </h3>
+
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -216,7 +232,8 @@ export default function ReactionsAdminPage() {
                   </select>
                 </div>
 
-                {(newReaction.type === "button" || newReaction.type === "emoji") && (
+                {(newReaction.type === "button" ||
+                  newReaction.type === "emoji") && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       آیکون SVG (اختیاری)
@@ -280,17 +297,21 @@ export default function ReactionsAdminPage() {
             {activeTab === "types" && (
               <div className="bg-white rounded-xl shadow-sm border border-gray-200">
                 <div className="p-6 border-b border-gray-200">
-                  <h3 className="text-lg font-semibold text-gray-900">لیست واکنش‌ها</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    لیست واکنش‌ها
+                  </h3>
                   <p className="text-gray-600 text-sm mt-1">
                     {reactionTypes.length} واکنش تعریف شده
                   </p>
                 </div>
-                
+
                 <div className="p-6">
                   {reactionTypes.length === 0 ? (
                     <div className="text-center py-8">
                       <div className="text-gray-400 text-4xl mb-3">😴</div>
-                      <p className="text-gray-500">هنوز هیچ واکنشی تعریف نشده است.</p>
+                      <p className="text-gray-500">
+                        هنوز هیچ واکنشی تعریف نشده است.
+                      </p>
                     </div>
                   ) : (
                     <div className="grid gap-3">
@@ -304,16 +325,26 @@ export default function ReactionsAdminPage() {
                               {reaction.svg ? (
                                 <div
                                   className="w-8 h-8 flex items-center justify-center"
-                                  dangerouslySetInnerHTML={{ __html: reaction.svg }}
+                                  dangerouslySetInnerHTML={{
+                                    __html: reaction.svg,
+                                  }}
                                 />
                               ) : (
-                                <span className="text-xl">{getTypeIcon(reaction.type)}</span>
+                                <span className="text-xl">
+                                  {getTypeIcon(reaction.type)}
+                                </span>
                               )}
-                              
+
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <p className="font-semibold text-gray-900">{reaction.name}</p>
-                                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeColor(reaction.type)}`}>
+                                  <p className="font-semibold text-gray-900">
+                                    {reaction.name}
+                                  </p>
+                                  <span
+                                    className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeColor(
+                                      reaction.type
+                                    )}`}
+                                  >
                                     {reaction.type}
                                   </span>
                                 </div>
@@ -325,14 +356,26 @@ export default function ReactionsAdminPage() {
                               </div>
                             </div>
                           </div>
-                          
+
                           <button
-                            onClick={() => handleDeleteReactionType(reaction.id)}
+                            onClick={() =>
+                              handleDeleteReactionType(reaction.id)
+                            }
                             className="opacity-0 group-hover:opacity-100 p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all"
                             title="حذف واکنش"
                           >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                              />
                             </svg>
                           </button>
                         </div>
@@ -347,26 +390,45 @@ export default function ReactionsAdminPage() {
             {activeTab === "settings" && (
               <div className="bg-white rounded-xl shadow-sm border border-gray-200">
                 <div className="p-6 border-b border-gray-200">
-                  <h3 className="text-lg font-semibold text-gray-900">تنظیمات ماژول‌ها</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    تنظیمات ماژول‌ها
+                  </h3>
                   <p className="text-gray-600 text-sm mt-1">
                     انتخاب واکنش پیش‌فرض برای هر ماژول
                   </p>
                 </div>
-                
+
                 <div className="p-6">
                   <div className="grid gap-6">
                     {["post", "product"].map((module) => {
-                      const setting = reactionSettings.find((s) => s.module === module);
+                      const setting = reactionSettings.find(
+                        (s) => s.module === module
+                      );
                       const moduleInfo = {
-                        post: { name: "مقالات", icon: "📝", color: "bg-blue-50 text-blue-700" },
-                        product: { name: "محصولات", icon: "🛍️", color: "bg-green-50 text-green-700" },
+                        post: {
+                          name: "مقالات",
+                          color: "text-blue-700 ",
+                        },
+                        product: {
+                          name: "محصولات",
+                          color: " text-green-700",
+                        },
                       }[module];
 
                       return (
-                        <div key={module} className="border border-gray-200 rounded-lg p-5">
+                        <div
+                          key={module}
+                          className="border border-gray-200 rounded-lg p-5"
+                        >
                           <div className="flex items-center gap-3 mb-4">
-                            <div>
-                              <p className="text-sm text-gray-600">انتخاب نوع واکنش پیش‌فرض</p>
+                            <div
+                              className={`${
+                                moduleInfo?.color || "bg-gray-50 text-gray-700"
+                              } px-2 py-1 rounded-md flex items-center gap-2`}
+                            >
+                              <span className="font-semibold">
+                                {moduleInfo?.name || "نامعلوم"}
+                              </span>
                             </div>
                           </div>
 
@@ -402,7 +464,11 @@ export default function ReactionsAdminPage() {
                                 <span className="font-medium text-gray-900">
                                   {setting.reactionType.name}
                                 </span>
-                                <span className={`px-2 py-1 rounded-full text-xs ${getTypeColor(setting.reactionType.type)}`}>
+                                <span
+                                  className={`px-2 py-1 rounded-full text-xs ${getTypeColor(
+                                    setting.reactionType.type
+                                  )}`}
+                                >
                                   {setting.reactionType.type}
                                 </span>
                                 {setting.reactionType.type === "star" && (

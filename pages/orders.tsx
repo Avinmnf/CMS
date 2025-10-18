@@ -769,13 +769,18 @@ export default function AdminOrdersPage() {
                                                   </span>
                                                 </td>
                                                 <td className="py-3 px-4 text-gray-700 text-center text-sm">
-                                                  {item.originalPrice.toLocaleString()}{" "}
+                                                  {(
+                                                    item.originalPrice / 10
+                                                  ).toLocaleString()}
                                                   تومان
                                                 </td>
                                                 <td className="py-3 px-4 text-green-700 text-center text-sm">
-                                                  {item.finalPrice.toLocaleString()}{" "}
+                                                  {(
+                                                    item.finalPrice / 10
+                                                  ).toLocaleString()}
                                                   تومان
                                                 </td>
+
                                                 <td className="py-3 px-4 text-center">
                                                   <span
                                                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
