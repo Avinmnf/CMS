@@ -225,7 +225,7 @@ const AppSidebar: React.FC = () => {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="p-2 flex justify-center bg-gray-500 rounded-lg text-white">
-        MAMAD panel
+        Webofen panel
       </div>
       <nav className="flex flex-col mt-6 bg-gray-400 py-6 rounded-lg gap-4">
         {filteredLinks.map((link) => {
