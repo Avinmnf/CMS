@@ -19,6 +19,7 @@ export default async function handler(
             seoDescription
             createdAt
             imageUrl
+            videoUrl
             imageAlt
             status
             category { id title }
@@ -53,6 +54,7 @@ export default async function handler(
         description,
         canonical,
         imageUrl,
+        videoUrl, // Added videoUrl
         imageAlt,
         content,
         isSlider = false,
@@ -64,6 +66,7 @@ export default async function handler(
         categoryId,
         tags = [],
         relatedProductCategoryIds = [],
+        isIndexed = true, // Added isIndexed
       } = req.body;
 
       const finalSlug = slug || title.trim().replace(/\s+/g, "-").toLowerCase();
@@ -128,12 +131,14 @@ export default async function handler(
         description,
         canonical,
         imageUrl,
+        videoUrl, // Added videoUrl
         imageAlt,
         content,
         isSlider,
         isFeature,
         isImportant,
         isDeleted,
+        isIndexed, // Added isIndexed
         status: publishDate ? "scheduled" : postStatus,
       };
 
@@ -146,6 +151,7 @@ export default async function handler(
         dataInput.relatedCategories = {
           connect: relatedProductCategoryIds.map((id: string) => ({ id })),
         };
+
       // ===== Create / Update post =====
       let gqlQuery = "";
       let variables = {};
@@ -158,6 +164,9 @@ export default async function handler(
               title
               slug
               status
+              imageUrl
+              videoUrl
+              isIndexed
               tags { id name }
               category { id title }
               relatedCategories { id title }
@@ -173,6 +182,9 @@ export default async function handler(
               title
               slug
               status
+              imageUrl
+              videoUrl
+              isIndexed
               tags { id name }
               category { id title }
               relatedCategories { id title }

@@ -22,6 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             description
             canonical
             imageUrl
+            videoUrl
             imageAlt
             content
             status
@@ -96,6 +97,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         description: body.description,
         canonical: body.canonical,
         imageUrl: body.imageUrl,
+        videoUrl: body.videoUrl,
         imageAlt: body.imageAlt,
         content: body.content,
         isSlider: body.isSlider || false,

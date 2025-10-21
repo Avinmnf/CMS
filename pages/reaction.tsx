@@ -14,7 +14,7 @@ interface ReactionType {
 interface ReactionSetting {
   id: string;
   module: "post" | "product";
-  reactionType: ReactionType;
+  reactionTypes: ReactionType[];
 }
 
 export default function ReactionsAdminPage() {
@@ -75,27 +75,43 @@ export default function ReactionsAdminPage() {
     }
   };
 
-  // Delete reaction type
   const handleDeleteReactionType = async (id: string) => {
     if (!confirm("آیا از حذف این واکنش مطمئن هستید؟")) return;
+
     try {
-      await fetch(`/api/reactions/types/${id}`, { method: "DELETE" });
-      setReactionTypes(reactionTypes.filter((r) => r.id !== id));
+      const res = await fetch(`/api/reactions/types/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        console.error("Delete failed:", err);
+        alert("خطا در حذف واکنش");
+        return;
+      }
+
+      const deleted = await res.json();
+      if (deleted?.id) {
+        setReactionTypes((prev) => prev.filter((r) => r.id !== id));
+      } else {
+        alert("واکنش حذف نشد");
+      }
     } catch (err) {
-      console.error(err);
+      console.error("Delete error:", err);
+      alert("مشکلی پیش آمده است");
     }
   };
 
   // Update reaction setting per module
   const handleChangeSetting = async (
     module: "post" | "product",
-    reactionTypeId: string
+    selectedIds: string[]
   ) => {
     try {
+      // send multiple IDs to backend (modify API to accept array)
       const res = await fetch("/api/reactions/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ module, reactionTypeId }),
+        body: JSON.stringify({ module, reactionTypeIds: selectedIds }),
       });
       const updated = await res.json();
 
@@ -314,72 +330,84 @@ export default function ReactionsAdminPage() {
                       </p>
                     </div>
                   ) : (
-                    <div className="grid gap-3">
-                      {reactionTypes.map((reaction) => (
-                        <div
-                          key={reaction.id}
-                          className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors group"
-                        >
-                          <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-3">
-                              {reaction.svg ? (
-                                <div
-                                  className="w-8 h-8 flex items-center justify-center"
-                                  dangerouslySetInnerHTML={{
-                                    __html: reaction.svg,
-                                  }}
-                                />
-                              ) : (
-                                <span className="text-xl">
-                                  {getTypeIcon(reaction.type)}
-                                </span>
-                              )}
-
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <p className="font-semibold text-gray-900">
-                                    {reaction.name}
-                                  </p>
-                                  <span
-                                    className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeColor(
-                                      reaction.type
-                                    )}`}
-                                  >
-                                    {reaction.type}
-                                  </span>
-                                </div>
-                                {reaction.type === "star" && (
-                                  <p className="text-sm text-gray-600 mt-1">
-                                    {reaction.maxStars} ستاره
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            onClick={() =>
-                              handleDeleteReactionType(reaction.id)
-                            }
-                            className="opacity-0 group-hover:opacity-100 p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                            title="حذف واکنش"
-                          >
-                            <svg
-                              className="w-4 h-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
+                    <div className="p-6">
+                      {Array.isArray(reactionTypes) &&
+                      reactionTypes.length > 0 ? (
+                        <div className="grid gap-3">
+                          {reactionTypes.map((reaction) => (
+                            <div
+                              key={reaction.id}
+                              className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors group"
                             >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                              />
-                            </svg>
-                          </button>
+                              <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-3">
+                                  {reaction.svg ? (
+                                    <div
+                                      className="w-8 h-8 flex items-center justify-center"
+                                      dangerouslySetInnerHTML={{
+                                        __html: reaction.svg,
+                                      }}
+                                    />
+                                  ) : (
+                                    <span className="text-xl">
+                                      {getTypeIcon(reaction.type)}
+                                    </span>
+                                  )}
+
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <p className="font-semibold text-gray-900">
+                                        {reaction.name}
+                                      </p>
+                                      <span
+                                        className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeColor(
+                                          reaction.type
+                                        )}`}
+                                      >
+                                        {reaction.type}
+                                      </span>
+                                    </div>
+                                    {reaction.type === "star" && (
+                                      <p className="text-sm text-gray-600 mt-1">
+                                        {reaction.maxStars} ستاره
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <button
+                                onClick={() =>
+                                  handleDeleteReactionType(reaction.id)
+                                }
+                                className="opacity-0 group-hover:opacity-100 p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                                title="حذف واکنش"
+                              >
+                                <svg
+                                  className="w-4 h-4"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                  />
+                                </svg>
+                              </button>
+                            </div>
+                          ))}
                         </div>
-                      ))}
+                      ) : (
+                        <div className="text-center py-8">
+                          <div className="text-gray-400 text-4xl mb-3">😴</div>
+                          <p className="text-gray-500">
+                            هنوز هیچ واکنشی تعریف نشده است.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -394,7 +422,7 @@ export default function ReactionsAdminPage() {
                     تنظیمات ماژول‌ها
                   </h3>
                   <p className="text-gray-600 text-sm mt-1">
-                    انتخاب واکنش پیش‌فرض برای هر ماژول
+                    انتخاب حداکثر دو واکنش پیش‌فرض برای هر ماژول
                   </p>
                 </div>
 
@@ -405,15 +433,26 @@ export default function ReactionsAdminPage() {
                         (s) => s.module === module
                       );
                       const moduleInfo = {
-                        post: {
-                          name: "مقالات",
-                          color: "text-blue-700 ",
-                        },
-                        product: {
-                          name: "محصولات",
-                          color: " text-green-700",
-                        },
+                        post: { name: "مقالات", color: "text-blue-700" },
+                        product: { name: "محصولات", color: "text-green-700" },
                       }[module];
+
+                      // Extract selected IDs or empty array
+                      const selectedIds =
+                        setting?.reactionTypes.map((r) => r.id) || [];
+
+                      const handleSelectChange = (
+                        e: React.ChangeEvent<HTMLSelectElement>
+                      ) => {
+                        const ids = Array.from(e.target.selectedOptions).map(
+                          (o) => o.value
+                        );
+                        if (ids.length > 2) {
+                          alert("فقط می‌توانید حداکثر ۲ واکنش انتخاب کنید");
+                          return;
+                        }
+                        handleChangeSetting(module as "post" | "product", ids);
+                      };
 
                       return (
                         <div
@@ -432,17 +471,13 @@ export default function ReactionsAdminPage() {
                             </div>
                           </div>
 
+                          {/* Multi-select dropdown */}
                           <select
-                            value={setting?.reactionType?.id || ""}
-                            onChange={(e) =>
-                              handleChangeSetting(
-                                module as "post" | "product",
-                                e.target.value
-                              )
-                            }
+                            multiple
+                            value={selectedIds}
+                            onChange={handleSelectChange}
                             className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                           >
-                            <option value="">انتخاب نوع واکنش</option>
                             {reactionTypes.map((rt) => (
                               <option key={rt.id} value={rt.id}>
                                 {rt.name} ({rt.type})
@@ -450,35 +485,37 @@ export default function ReactionsAdminPage() {
                             ))}
                           </select>
 
-                          {setting?.reactionType && (
-                            <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                              <div className="flex items-center gap-3">
-                                {setting.reactionType.svg && (
+                          {/* Display selected reactions */}
+                          <div className="mt-4 flex flex-wrap gap-3">
+                            {setting?.reactionTypes.map((rt) => (
+                              <div
+                                key={rt.id}
+                                className="p-2 bg-gray-50 border border-gray-200 rounded-lg flex items-center gap-2"
+                              >
+                                {rt.svg ? (
                                   <div
                                     className="w-6 h-6 flex items-center justify-center"
-                                    dangerouslySetInnerHTML={{
-                                      __html: setting.reactionType.svg,
-                                    }}
+                                    dangerouslySetInnerHTML={{ __html: rt.svg }}
                                   />
+                                ) : (
+                                  <span>{getTypeIcon(rt.type)}</span>
                                 )}
-                                <span className="font-medium text-gray-900">
-                                  {setting.reactionType.name}
-                                </span>
+                                <span className="font-medium">{rt.name}</span>
                                 <span
                                   className={`px-2 py-1 rounded-full text-xs ${getTypeColor(
-                                    setting.reactionType.type
+                                    rt.type
                                   )}`}
                                 >
-                                  {setting.reactionType.type}
+                                  {rt.type}
                                 </span>
-                                {setting.reactionType.type === "star" && (
+                                {rt.type === "star" && (
                                   <span className="text-yellow-500 text-sm">
-                                    ⭐ {setting.reactionType.maxStars}
+                                    ⭐ {rt.maxStars}
                                   </span>
                                 )}
                               </div>
-                            </div>
-                          )}
+                            ))}
+                          </div>
                         </div>
                       );
                     })}

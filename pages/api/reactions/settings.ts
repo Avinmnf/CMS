@@ -1,47 +1,56 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
+const GRAPHQL_URL = process.env.GRAPHQL_URL || "http://localhost:3000/api/graphql";
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method === "GET") {
-    const query = `
-      query {
-        reactionSettings {
-          id
-          module
-          reactionType {
+  if (!GRAPHQL_URL) return res.status(500).json({ error: "GRAPHQL_URL not defined" });
+
+  try {
+    // -----------------------
+    // GET: fetch all reaction settings
+    // -----------------------
+    if (req.method === "GET") {
+      const query = `
+        query {
+          reactionSettings {
             id
-            name
-            type
-            svg
-            maxStars
+            module
+            reactionTypes {
+              id
+              name
+              type
+              svg
+              maxStars
+            }
           }
         }
-      }
-    `;
-    try {
-      const response = await fetch(process.env.NEXT_PUBLIC_GRAPHQL_URL!, {
+      `;
+
+      const response = await fetch(GRAPHQL_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query }),
       });
+
+      if (!response.ok) throw new Error(`GraphQL GET failed: ${response.status}`);
+
       const json = await response.json();
-      if (!json.data || !Array.isArray(json.data.reactionSettings)) {
-        console.error("Invalid GET response from GraphQL:", json);
-        return res.status(500).json({ error: "Invalid response from GraphQL" });
+      if (!json.data) throw new Error("No data returned from GraphQL GET");
+
+      res.status(200).json(json.data.reactionSettings || []);
+      return;
+    }
+
+    // -----------------------
+    // POST: create or update reaction setting
+    // -----------------------
+    if (req.method === "POST") {
+      const { module, reactionTypeId } = req.body;
+      if (!module || !reactionTypeId) {
+        return res.status(400).json({ error: "module and reactionTypeId are required" });
       }
-      res.status(200).json(json.data.reactionSettings);
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ error: "Failed to fetch reaction settings" });
-    }
-  } else if (req.method === "POST") {
-    const { module, reactionTypeId } = req.body;
 
-    if (!module || !reactionTypeId) {
-      return res.status(400).json({ error: "module and reactionTypeId are required" });
-    }
-
-    try {
-      // 1. Check if a setting already exists for this module
+      // Check if a setting exists for this module
       const checkQuery = `
         query($module: String!) {
           reactionSettings(where: { module: { equals: $module } }) {
@@ -49,73 +58,78 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }
         }
       `;
-      const checkRes = await fetch(process.env.NEXT_PUBLIC_GRAPHQL_URL!, {
+      const checkRes = await fetch(GRAPHQL_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: checkQuery, variables: { module } }),
       });
       const checkJson = await checkRes.json();
+      const exists = checkJson.data?.reactionSettings?.[0]?.id;
 
-      if (!checkJson.data || !Array.isArray(checkJson.data.reactionSettings)) {
-        console.error("Invalid response from GraphQL:", checkJson);
-        return res.status(500).json({ error: "Invalid response from GraphQL" });
-      }
+      let mutation = "";
+      let variables: any = {};
 
-      let mutation: string;
-      let variables: any;
-
-      if (checkJson.data.reactionSettings.length > 0) {
-        // Update existing
-        const id = checkJson.data.reactionSettings[0].id;
+      if (exists) {
+        // Update existing setting (connect new ReactionType)
         mutation = `
           mutation($id: ID!, $reactionTypeId: ID!) {
             updateReactionSetting(
-              where: { id: $id },
-              data: { reactionType: { connect: { id: $reactionTypeId } } }
+              where: { id: $id }
+              data: { reactionTypes: { connect: { id: $reactionTypeId } } }
             ) {
               id
               module
-              reactionType { id name type svg maxStars }
+              reactionTypes {
+                id
+                name
+                type
+                svg
+                maxStars
+              }
             }
           }
         `;
-        variables = { id, reactionTypeId };
+        variables = { id: exists, reactionTypeId };
       } else {
-        // Create new
+        // Create new setting
         mutation = `
           mutation($module: String!, $reactionTypeId: ID!) {
             createReactionSetting(
-              data: { module: $module, reactionType: { connect: { id: $reactionTypeId } } }
+              data: { module: $module, reactionTypes: { connect: { id: $reactionTypeId } } }
             ) {
               id
               module
-              reactionType { id name type svg maxStars }
+              reactionTypes {
+                id
+                name
+                type
+                svg
+                maxStars
+              }
             }
           }
         `;
         variables = { module, reactionTypeId };
       }
 
-      const response = await fetch(process.env.NEXT_PUBLIC_GRAPHQL_URL!, {
+      const mutationRes = await fetch(GRAPHQL_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: mutation, variables }),
       });
-      const json = await response.json();
 
-      if (!json.data) {
-        console.error("GraphQL mutation failed:", json);
-        return res.status(500).json({ error: "Failed to save reaction setting" });
-      }
+      if (!mutationRes.ok) throw new Error(`GraphQL POST failed: ${mutationRes.status}`);
+      const mutationJson = await mutationRes.json();
 
-      const data = json.data.updateReactionSetting || json.data.createReactionSetting;
+      const data = mutationJson.data.updateReactionSetting || mutationJson.data.createReactionSetting;
       res.status(200).json(data);
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ error: "Failed to save reaction setting" });
+      return;
     }
-  } else {
+
     res.setHeader("Allow", ["GET", "POST"]);
     res.status(405).end(`Method ${req.method} Not Allowed`);
+  } catch (err: any) {
+    console.error("API Error:", err);
+    res.status(500).json({ error: err.message || "Server error" });
   }
 }
