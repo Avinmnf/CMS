@@ -79,42 +79,44 @@ export default function DashboardPage() {
 
   return (
     <AdminLayout>
-      <div className="min-h-screen bg-gray-100 p-8 relative">
+      <div className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 relative">
         <PageBreadcrumb pageTitle="داشبورد" />
 
         {/* Welcome card */}
-        <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-md p-6">
-          <h1 className="text-3xl font-bold mb-2 text-gray-800">
+        <div className="w-full max-w-2xl mx-auto bg-white rounded-xl shadow-md p-4 md:p-6 mb-6 md:mb-8">
+          <h1 className="text-2xl md:text-3xl font-bold mb-2 text-gray-800">
             سلام، {user.name} 👋
           </h1>
-          <p className="text-gray-600">به پنل مدیریت خوش اومدی!</p>
+          <p className="text-gray-600 text-sm md:text-base">به پنل مدیریت خوش اومدی!</p>
         </div>
 
         {/* Sales chart section */}
-        <div className="mt-10">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-700">گزارش فروش</h2>
+        <div className="mt-6 md:mt-8 lg:mt-10">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <h2 className="text-lg md:text-xl font-semibold text-gray-700">گزارش فروش</h2>
             <ChartTab 
               orders={allOrders} 
               selected={chartFilter} 
               onChange={setChartFilter} 
             />
           </div>
-          <LineChartOne orders={allOrders} filter={chartFilter} />
+          <div className="w-full overflow-x-auto">
+            <LineChartOne orders={allOrders} filter={chartFilter} />
+          </div>
 
           {/* Metrics */}
-          <div className="mt-10">
+          <div className="mt-6 md:mt-8 lg:mt-10">
             <EcommerceMetrics orders={userOrders} userId={user.id} />
           </div>
         </div>
 
         {/* Recent orders */}
-        <div className="mt-10">
+        <div className="mt-6 md:mt-8 lg:mt-10">
           <RecentOrders />
         </div>
 
         {/* Page views table */}
-        <div className="mt-10">
+        <div className="mt-6 md:mt-8 lg:mt-10">
           <PageViewsTable />
         </div>
       </div>
