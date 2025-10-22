@@ -38,7 +38,7 @@ export default function RegisterForm() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
