@@ -60,7 +60,7 @@ export default function SeoSettingsPage() {
     fetchSeoData();
   }, []);
 
-  const handleConfirm = (images: { id: string; url: string }[]) => {
+  const handleConfirm = (images: SelectedMedia[]) => {
     if (images.length === 0) return;
     const url = images[0].url;
     if (selectingFor === "favicon") setFaviconUrl(url);
