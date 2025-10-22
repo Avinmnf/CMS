@@ -19,10 +19,14 @@ export async function sendUserAdminStatusSms({
   statusValue,
 }: SendUserAdminStatusSmsParams) {
   try {
+    if (statusValue === "pending") {
+      console.log("[USER SMS] Status is pending, SMS will not be sent.");
+      return null;
+    }
+
     // Map statusValue to Persian
     const persianStatusMap: Record<string, string> = {
       cancelled: "رد شده",
-      pending: "در انتظار تایید",
       in_progress: "در حال انجام",
       completed: "تکمیل شده",
     };

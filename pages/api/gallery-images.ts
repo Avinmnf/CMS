@@ -11,13 +11,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const folderQuery = req.query.folder as string | undefined;
-    const images: { id: string; url: string }[] = [];
+    const images: { id: string; url: string; createdAt: string }[] = [];
 
     // List objects from MinIO
     const stream = minioClient.listObjectsV2(BUCKET, '', true);
 
     for await (const obj of stream) {
-      // obj.name: "folder/file.jpg"
       const parts = obj.name.split('/');
       const folder = parts[0];
       const fileName = parts.slice(1).join('/');
@@ -28,10 +27,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           images.push({
             id: fileName,
             url: `${cdnUrl}/${BUCKET}/${obj.name}`,
+            createdAt: obj.lastModified.toISOString(), // Add createdAt
           });
         }
       }
     }
+
+    // Sort images by createdAt descending (newest first)
+    images.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return res.status(200).json({ images });
   } catch (error) {

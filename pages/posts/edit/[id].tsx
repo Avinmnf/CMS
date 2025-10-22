@@ -14,6 +14,22 @@ import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import ImageSelector from "@/components/uppy/imageselector";
 import Image from "next/image";
 
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
+
+interface Category {
+  id: string;
+  title: string;
+}
+
+export interface ProductCategory {
+  id: string;
+  title: string;
+}
+
 export default function EditPost() {
   const router = useRouter();
   const postId = router.query.id as string;
@@ -29,6 +45,7 @@ export default function EditPost() {
   const [description, setDescription] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [videoUrl, setVideoUrl] = useState(""); // Added videoUrl
   const [imageAlt, setImageAlt] = useState("");
   const [canonical, setCanonical] = useState("");
   const [content, setContent] = useState("");
@@ -36,6 +53,7 @@ export default function EditPost() {
   const [isFeature, setIsFeature] = useState(false);
   const [isImportant, setIsImportant] = useState(false);
   const [isDeleted, setIsDeleted] = useState(false);
+  const [isIndexed, setIsIndexed] = useState(true); // Added isIndexed
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState("");
   const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
@@ -58,20 +76,39 @@ export default function EditPost() {
   const [allowScheduling, setAllowScheduling] = useState(true);
 
   // Modal and ImageSelector
-  const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
-  const [selectedFolder, setSelectedFolder] = useState("");
-  const [uploadedImages, setUploadedImages] = useState<
-    { url: string; fileName: string }[]
-  >([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
-  type SelectedImage = { id: string; url: string };
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState("");
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
+  const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"image" | "video">("image");
 
-  interface Category {
-    id: string;
-    title: string;
-  }
+  // product categories
+  const [productCategories, setProductCategories] = useState<ProductCategory[]>(
+    []
+  );
+  const [selectedProductCategoryIds, setSelectedProductCategoryIds] = useState<
+    string[]
+  >([]);
+
+  const fetchProductCategories = async () => {
+    try {
+      const res = await fetch("/api/product-categories");
+      const data: ProductCategory[] = await res.json();
+
+      if (Array.isArray(data)) {
+        const filtered = data.filter(
+          (category) => category.title !== "بدون دسته بندی"
+        );
+        setProductCategories(filtered);
+      }
+    } catch (err) {
+      console.error("Error fetching product categories:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchProductCategories();
+  }, []);
 
   const fetchTagSuggestions = async (query: string) => {
     if (query.length < 2) {
@@ -107,24 +144,56 @@ export default function EditPost() {
     }
   };
 
-  // fetch post & categories
+  // ===== Media Functions =====
+  const openMediaModal = (mode: "image" | "video") => {
+    setModalMode(mode);
+    setSelectedImages([]);
+    setIsMediaModalOpen(true);
+  };
+
+  const handleMediaConfirm = (selected: SelectedMedia[]) => {
+    if (selected.length === 0) {
+      setIsMediaModalOpen(false);
+      return;
+    }
+
+    const selectedItem = selected[0]; // Only take the first selected item
+
+    if (modalMode === "image") {
+      setImageUrl(selectedItem.url);
+    } else if (modalMode === "video") {
+      setVideoUrl(selectedItem.url);
+    }
+
+    setIsMediaModalOpen(false);
+  };
+
   useEffect(() => {
     if (!postId) return;
 
-    const fetchPost = async () => {
+    const fetchData = async () => {
       try {
-        const res = await fetch(`/api/edit-post/${postId}`, { method: "GET" });
-        const post = await res.json();
+        // Fetch product categories
+        const resCategories = await fetch("/api/product-categories");
+        const categoriesData: ProductCategory[] = await resCategories.json();
+        const filteredCategories = categoriesData.filter(
+          (cat) => cat.title !== "بدون دسته بندی"
+        );
+        setProductCategories(filteredCategories);
 
-        if (post.error) {
-          setStatus(`❌ ${post.error}`);
-        } else {
+        // Fetch post
+        const resPost = await fetch(`/api/edit-post/${postId}`);
+        const post = await resPost.json();
+
+        if (!post.error) {
+          // Set fields
           setTitle(post.title);
           setSlug(post.slug);
           setSeoTitle(post.seoTitle);
           setDescription(post.description);
           setSeoDescription(post.seoDescription);
           setImageUrl(post.imageUrl);
+          setVideoUrl(post.videoUrl || ""); // Added videoUrl
           setImageAlt(post.imageAlt);
           setCanonical(post.canonical);
           setContent(post.content);
@@ -132,32 +201,39 @@ export default function EditPost() {
           setIsFeature(post.isFeature);
           setIsImportant(post.isImportant);
           setIsDeleted(post.isDeleted);
+          setIsIndexed(post.isIndexed ?? true); // Added isIndexed
           setPostStatus(post.status);
-          setCategoryId(post.category?.id || ""); // ← مقدار دسته
+          setCategoryId(post.category?.id || "");
           setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })));
           setCurrentTags(
             post.tags.map((t: any) => ({ id: t.id, name: t.name }))
           );
           setPublishDate(post.publishDate ? new Date(post.publishDate) : null);
           setAllowScheduling(post.status !== "published");
+
+          // **Set selected product categories excluding "بدون دسته بندی"**
+          const validIds =
+            post.relatedCategories
+              ?.filter((c: ProductCategory) => c.title !== "بدون دسته بندی")
+              .map((c: ProductCategory) => c.id) || [];
+          setSelectedProductCategoryIds(validIds);
         }
-      } catch (error) {
-        console.error(error);
-        setStatus("❌ خطا در دریافت پست");
+      } catch (err) {
+        console.error(err);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchPost();
-    fetchCats(); // ← fetch categories
+    fetchData();
+    fetchCats();
   }, [postId]);
 
   // Tags
   const handleAddTag = () => {
     const newTag = tagInput.trim();
     if (newTag && !tags.some((tag) => tag.name === newTag)) {
-      setTags([...tags, { name: newTag }]); // ✅ wrap string in object
+      setTags([...tags, { name: newTag }]);
     }
     setTagInput("");
   };
@@ -193,18 +269,21 @@ export default function EditPost() {
       description,
       seoDescription,
       imageUrl,
+      videoUrl, // Added videoUrl
       imageAlt,
       canonical,
       content,
+      isIndexed, // Added isIndexed
       status: statusValue,
       isSlider,
       isFeature,
       isImportant,
       isDeleted,
       categoryId,
-      tags, // ← new/updated tags
-      currentTags, // ← current tags in post
+      tags,
+      currentTags,
       publishDate: publishDate ? publishDate.toISOString() : null,
+      relatedCategoryIds: selectedProductCategoryIds,
     };
 
     try {
@@ -228,7 +307,6 @@ export default function EditPost() {
         setPostStatus(statusValue);
         if (statusValue === "published") setAllowScheduling(false);
         setTimeout(() => router.push("/posts"), 1500);
-
       }
       setShowMessage(true);
     } catch (error) {
@@ -255,26 +333,11 @@ export default function EditPost() {
     fetchFolders();
   }, []);
 
-  useEffect(() => {
-    if (!isModalOpen || !selectedFolder) return;
-    async function fetchGalleryData() {
-      try {
-        const res = await fetch(
-          `/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`
-        );
-        const data = await res.json();
-        setUploadedImages(data.images || []);
-      } catch (error) {
-        console.error(error);
-      }
-    }
-    fetchGalleryData();
-  }, [isModalOpen, selectedFolder]);
-
   if (loading)
     return (
       <p style={{ textAlign: "center", padding: 40 }}>در حال بارگذاری...</p>
     );
+
   return (
     <AdminLayout>
       <div className="flex flex-col md:flex-row gap-6">
@@ -401,16 +464,18 @@ export default function EditPost() {
                     setTags([...tags, { name: recommendedTag }]);
                   }
                 }}
-                className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${tags.some((tag) => tag.name === recommendedTag)
+                className={`flex items-center px-2 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${
+                  tags.some((tag) => tag.name === recommendedTag)
                     ? "bg-blue-900 text-white"
                     : "bg-blue-200 text-gray-700"
-                  }`}
+                }`}
               >
                 <span
-                  className={`inline-block transition-all duration-300 transform ${tags.some((tag) => tag.name === recommendedTag)
+                  className={`inline-block transition-all duration-300 transform ${
+                    tags.some((tag) => tag.name === recommendedTag)
                       ? "opacity-100 scale-100 mr-1"
                       : "opacity-0 scale-0 -mr-2"
-                    }`}
+                  }`}
                 >
                   <svg
                     className="w-4 h-4 pl-1"
@@ -434,7 +499,7 @@ export default function EditPost() {
                 onChange={(e) => {
                   const value = e.target.value;
                   setTagInput(value);
-                  fetchTagSuggestions(value); // call fetch outside JSX
+                  fetchTagSuggestions(value);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === ",") {
@@ -487,103 +552,280 @@ export default function EditPost() {
         </div>
 
         <div className="w-full md:w-1/4">
-          <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
-            <div>
-              <p className="font-semibold">تصویر شاخص</p>
+          {/* ===== Media Section (Same as Add Page) ===== */}
+          <div className="bg-white p-4 rounded-xl border mb-6">
+            <h3 className="text-lg font-semibold mb-2">تصویر و ویدیوی شاخص</h3>
 
+            {/* Display current selections */}
+            <div className="space-y-4">
+              {/* Main Image */}
               {imageUrl && (
-                <div className="relative mt-3">
-                  {(() => {
-                    const ext = imageUrl.split('.').pop()?.toLowerCase();
-                    const isVideo = ext === 'mp4' || ext === 'avi' || ext === 'mov' || ext === 'webm';
-
-                    if (isVideo) {
-                      return (
-                        <video
-                          src={imageUrl}
-                          className="rounded-md w-full"
-                          controls
-                          muted
-                          loop
-                        />
-                      );
-                    } else {
-                      return (
-                        <Image
-                          src={imageUrl}
-                          alt={imageAlt || "پیش‌نمایش"}
-                          width={320}
-                          height={340}
-                          className="rounded-md w-full"
-                        />
-                      );
-                    }
-                  })()}
-
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl("")}
-                    className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                    title="حذف تصویر"
-                  >
-                    &times;
-                  </button>
-                </div>
-              )}
-
-
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-              >
-                انتخاب یا آپلود تصویر
-              </button>
-
-              {isModalOpen && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
-                  <div className="bg-white p-4 rounded-2xl shadow  w-8/12 h-8/12 overflow-hidden relative">
-                    <button
-                      onClick={() => setIsModalOpen(false)}
-                      className="absolute top-2 right-2 text-red-600 text-lg z-9999"
-                      aria-label="Close modal"
-                    >
-                      ✕
-                    </button>
-                    <ImageSelector
-                      folders={folders}
-                      selectedFolder={selectedFolder}
-                      setSelectedFolder={setSelectedFolder}
-                      selectedImages={selectedImages}
-                      setSelectedImages={setSelectedImages}
-                      setIsModalOpen={setIsModalOpen}
-                      multiple={false}
-                      onConfirm={(selected) => {
-                        if (selected.length > 0) setImageUrl(selected[0].url); // <-- note .url here
-                        setIsModalOpen(false);
-                      }}
+                <div className="relative group bg-white rounded-xl border-2 border-gray-100 p-3 transition-all duration-200">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center">
+                      <svg
+                        className="w-5 h-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
+                        <g
+                          id="SVGRepo_tracerCarrier"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        ></g>
+                        <g id="SVGRepo_iconCarrier">
+                          <circle
+                            cx="16"
+                            cy="8"
+                            r="2"
+                            stroke="#1C274C"
+                            strokeWidth="1.5"
+                          ></circle>
+                          <path
+                            d="M5 13.307L5.81051 12.5542C6.73658 11.6941 8.18321 11.7424 9.04988 12.6623L11.6974 15.4727C12.2356 16.0439 13.1166 16.1209 13.7457 15.6516C14.6522 14.9753 15.9144 15.0522 16.7322 15.8334L19 18"
+                            stroke="#1C274C"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          ></path>
+                          <path
+                            d="M22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C21.5093 4.43821 21.8356 5.80655 21.9449 8"
+                            stroke="#1C274C"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          ></path>
+                        </g>
+                      </svg>
+                    </div>
+                    <span className="text-sm font-medium text-gray-700">
+                      تصویر اصلی
+                    </span>
+                  </div>
+                  <div className="relative aspect-[5/3] bg-gray-100 rounded-lg overflow-hidden">
+                    <Image
+                      src={imageUrl}
+                      alt="تصویر شاخص پست"
+                      fill
+                      className="object-cover"
+                      priority
                     />
+                  </div>
+                  <div className="flex items-center justify-between mt-2">
+                    <p className="text-xs text-gray-500 truncate flex-1 mr-2">
+                      {imageUrl.split("/").pop()}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl("")}
+                      className="text-red-500 hover:text-red-700 text-xs bg-red-50 px-2 py-1 rounded-md transition-colors"
+                    >
+                      <svg
+                        className="w-4 h-5"
+                        viewBox="0 0 24 24"
+                        version="1.1"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="#000000"
+                      >
+                        <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
+                        <g
+                          id="SVGRepo_tracerCarrier"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        ></g>
+                        <g id="SVGRepo_iconCarrier">
+                          <title>delete_2_line</title>
+                          <g
+                            id="页面-1"
+                            stroke="none"
+                            strokeWidth="1"
+                            fill="none"
+                            fillRule="evenodd"
+                          >
+                            <g
+                              id="System"
+                              transform="translate(-576.000000, -192.000000)"
+                              fillRule="nonzero"
+                            >
+                              <g
+                                id="delete_2_line"
+                                transform="translate(576.000000, 192.000000)"
+                              >
+                                <path
+                                  d="M24,0 L24,24 L0,24 L0,0 L24,0 Z M12.5934901,23.257841 L12.5819402,23.2595131 L12.5108777,23.2950439 L12.4918791,23.2987469 L12.4918791,23.2987469 L12.4767152,23.2950439 L12.4056548,23.2595131 C12.3958229,23.2563662 12.3870493,23.2590235 12.3821421,23.2649074 L12.3780323,23.275831 L12.360941,23.7031097 L12.3658947,23.7234994 L12.3769048,23.7357139 L12.4804777,23.8096931 L12.4953491,23.8136134 L12.4953491,23.8136134 L12.5071152,23.8096931 L12.6106902,23.7357139 L12.6232938,23.7196733 L12.6232938,23.7196733 L12.6266527,23.7031097 L12.609561,23.275831 C12.6075724,23.2657013 12.6010112,23.2592993 12.5934901,23.257841 L12.5934901,23.257841 Z M12.8583906,23.1452862 L12.8445485,23.1473072 L12.6598443,23.2396597 L12.6498822,23.2499052 L12.6498822,23.2499052 L12.6471943,23.2611114 L12.6650943,23.6906389 L12.6699349,23.7034178 L12.6699349,23.7034178 L12.678386,23.7104931 L12.8793402,23.8032389 C12.8914285,23.8068999 12.9022333,23.8029875 12.9078286,23.7952264 L12.9118235,23.7811639 L12.8776777,23.1665331 C12.8752882,23.1545897 12.8674102,23.1470016 12.8583906,23.1452862 L12.8583906,23.1452862 Z M12.1430473,23.1473072 C12.1332178,23.1423925 12.1221763,23.1452606 12.1156365,23.1525954 L12.1099173,23.1665331 L12.0757714,23.7811639 C12.0751323,23.7926639 12.0828099,23.8018602 12.0926481,23.8045676 L12.108256,23.8032389 L12.3092106,23.7104931 L12.3186497,23.7024347 L12.3186497,23.7024347 L12.3225043,23.6906389 L12.340401,23.2611114 L12.337245,23.2485176 L12.337245,23.2485176 L12.3277531,23.2396597 L12.1430473,23.1473072 Z"
+                                  id="MingCute"
+                                  fillRule="nonzero"
+                                ></path>
+                                <path
+                                  d="M14.2792,2 C15.1401,2 15.9044,2.55086 16.1766,3.36754 L16.7208,5 L20,5 C20.5523,5 21,5.44772 21,6 C21,6.55227 20.5523,6.99998 20,7 L19.9975,7.07125 L19.9975,7.07125 L19.1301,19.2137 C19.018,20.7837 17.7117,22 16.1378,22 L7.86224,22 C6.28832,22 4.982,20.7837 4.86986,19.2137 L4.00254,7.07125 C4.00083,7.04735 3.99998,7.02359 3.99996,7 C3.44769,6.99998 3,6.55227 3,6 C3,5.44772 3.44772,5 4,5 L7.27924,5 L7.82339,3.36754 C8.09562,2.55086 8.8599,2 9.72076,2 L14.2792,2 Z M17.9975,7 L6.00255,7 L6.86478,19.0712 C6.90216,19.5946 7.3376,20 7.86224,20 L16.1378,20 C16.6624,20 17.0978,19.5946 17.1352,19.0712 L17.9975,7 Z M10,10 C10.51285,10 10.9355092,10.386027 10.9932725,10.8833761 L11,11 L11,16 C11,16.5523 10.5523,17 10,17 C9.48715929,17 9.06449214,16.613973 9.00672766,16.1166239 L9,16 L9,11 C9,10.4477 9.44771,10 10,10 Z M14,10 C14.5523,10 15,10.4477 15,11 L15,16 C15,16.5523 14.5523,17 14,17 C13.4477,17 13,16.5523 13,16 L13,11 C13,10.4477 13.4477,10 14,10 Z M14.2792,4 L9.72076,4 L9.38743,5 L14.6126,5 L14.2792,4 Z"
+                                  id="形状"
+                                  fill="#5e5e5e"
+                                ></path>
+                              </g>
+                            </g>
+                          </g>
+                        </g>
+                      </svg>
+                    </button>
                   </div>
                 </div>
               )}
+
+              {/* Video */}
+              {/* Video */}
+              {videoUrl && (
+                <div className="relative group bg-white rounded-xl border-2 border-gray-100 p-3">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center">
+                      <svg
+                        className="w-5 h-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
+                        <g
+                          id="SVGRepo_tracerCarrier"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        ></g>
+                        <g id="SVGRepo_iconCarrier">
+                          <path
+                            d="M2.94414 8.28418C3.31747 6.62497 4.60448 5.31882 6.26653 4.91238C8.53218 4.35834 10.9252 4.36467 13.1909 4.91871C14.832 5.32005 16.1361 6.59343 16.549 8.22135L16.574 8.31991C17.1868 10.7356 17.1868 13.2644 16.574 15.6801L16.549 15.7787C16.1361 17.4066 14.832 18.68 13.1909 19.0813C10.9252 19.6353 8.53218 19.6417 6.26653 19.0876C4.60449 18.6812 3.31747 17.375 2.94414 15.7158L2.8825 15.4419C2.3725 13.1752 2.3725 10.8248 2.8825 8.55815L2.94414 8.28418Z"
+                            stroke="#363853"
+                            strokeWidth="1.5"
+                          ></path>
+                          <path
+                            d="M16.6633 15.3084L16.8603 15.3736C16.9115 15.3905 16.9614 15.4111 17.0097 15.4351L18.6936 16.2713C19.9829 16.9117 21.5 15.9804 21.5 14.5485L21.5 9.81013C21.5 8.29729 19.8246 7.37498 18.533 8.17679L17.0474 9.09908C16.9742 9.14452 16.9064 9.19808 16.8453 9.25871L16.7904 9.31325C17.1526 11.2977 17.1102 13.3366 16.6633 15.3084Z"
+                            stroke="#363853"
+                            strokeWidth="1.5"
+                          ></path>
+                        </g>
+                      </svg>
+                    </div>
+                    <span className="text-sm font-medium text-gray-700">
+                      ویدیوی اصلی
+                    </span>
+                  </div>
+                  <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
+                    <video
+                      src={videoUrl}
+                      className="w-full h-full object-cover"
+                      controls
+                      controlsList="nodownload"
+                    >
+                      مرورگر شما از نمایش ویدیو پشتیبانی نمی‌کند.
+                    </video>
+                  </div>
+                  <div className="flex items-center justify-between mt-2">
+                    <p className="text-xs text-gray-500 truncate flex-1 mr-2">
+                      {videoUrl.split("/").pop()}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setVideoUrl("")}
+                      className="text-red-500 hover:text-red-700 text-xs bg-red-50 px-2 py-1 rounded-md transition-colors"
+                    >
+                      <svg
+                        className="w-4 h-5"
+                        viewBox="0 0 24 24"
+                        version="1.1"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="#000000"
+                      >
+                        <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
+                        <g
+                          id="SVGRepo_tracerCarrier"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        ></g>
+                        <g id="SVGRepo_iconCarrier">
+                          <title>delete_2_line</title>
+                          <g
+                            id="页面-1"
+                            stroke="none"
+                            strokeWidth="1"
+                            fill="none"
+                            fillRule="evenodd"
+                          >
+                            <g
+                              id="System"
+                              transform="translate(-576.000000, -192.000000)"
+                              fillRule="nonzero"
+                            >
+                              <g
+                                id="delete_2_line"
+                                transform="translate(576.000000, 192.000000)"
+                              >
+                                <path
+                                  d="M24,0 L24,24 L0,24 L0,0 L24,0 Z M12.5934901,23.257841 L12.5819402,23.2595131 L12.5108777,23.2950439 L12.4918791,23.2987469 L12.4918791,23.2987469 L12.4767152,23.2950439 L12.4056548,23.2595131 C12.3958229,23.2563662 12.3870493,23.2590235 12.3821421,23.2649074 L12.3780323,23.275831 L12.360941,23.7031097 L12.3658947,23.7234994 L12.3769048,23.7357139 L12.4804777,23.8096931 L12.4953491,23.8136134 L12.4953491,23.8136134 L12.5071152,23.8096931 L12.6106902,23.7357139 L12.6232938,23.7196733 L12.6232938,23.7196733 L12.6266527,23.7031097 L12.609561,23.275831 C12.6075724,23.2657013 12.6010112,23.2592993 12.5934901,23.257841 L12.5934901,23.257841 Z M12.8583906,23.1452862 L12.8445485,23.1473072 L12.6598443,23.2396597 L12.6498822,23.2499052 L12.6498822,23.2499052 L12.6471943,23.2611114 L12.6650943,23.6906389 L12.6699349,23.7034178 L12.6699349,23.7034178 L12.678386,23.7104931 L12.8793402,23.8032389 C12.8914285,23.8068999 12.9022333,23.8029875 12.9078286,23.7952264 L12.9118235,23.7811639 L12.8776777,23.1665331 C12.8752882,23.1545897 12.8674102,23.1470016 12.8583906,23.1452862 L12.8583906,23.1452862 Z M12.1430473,23.1473072 C12.1332178,23.1423925 12.1221763,23.1452606 12.1156365,23.1525954 L12.1099173,23.1665331 L12.0757714,23.7811639 C12.0751323,23.7926639 12.0828099,23.8018602 12.0926481,23.8045676 L12.108256,23.8032389 L12.3092106,23.7104931 L12.3186497,23.7024347 L12.3186497,23.7024347 L12.3225043,23.6906389 L12.340401,23.2611114 L12.337245,23.2485176 L12.337245,23.2485176 L12.3277531,23.2396597 L12.1430473,23.1473072 Z"
+                                  id="MingCute"
+                                  fillRule="nonzero"
+                                ></path>
+                                <path
+                                  d="M14.2792,2 C15.1401,2 15.9044,2.55086 16.1766,3.36754 L16.7208,5 L20,5 C20.5523,5 21,5.44772 21,6 C21,6.55227 20.5523,6.99998 20,7 L19.9975,7.07125 L19.9975,7.07125 L19.1301,19.2137 C19.018,20.7837 17.7117,22 16.1378,22 L7.86224,22 C6.28832,22 4.982,20.7837 4.86986,19.2137 L4.00254,7.07125 C4.00083,7.04735 3.99998,7.02359 3.99996,7 C3.44769,6.99998 3,6.55227 3,6 C3,5.44772 3.44772,5 4,5 L7.27924,5 L7.82339,3.36754 C8.09562,2.55086 8.8599,2 9.72076,2 L14.2792,2 Z M17.9975,7 L6.00255,7 L6.86478,19.0712 C6.90216,19.5946 7.3376,20 7.86224,20 L16.1378,20 C16.6624,20 17.0978,19.5946 17.1352,19.0712 L17.9975,7 Z M10,10 C10.51285,10 10.9355092,10.386027 10.9932725,10.8833761 L11,11 L11,16 C11,16.5523 10.5523,17 10,17 C9.48715929,17 9.06449214,16.613973 9.00672766,16.1166239 L9,16 L9,11 C9,10.4477 9.44771,10 10,10 Z M14,10 C14.5523,10 15,10.4477 15,11 L15,16 C15,16.5523 14.5523,17 14,17 C13.4477,17 13,16.5523 13,16 L13,11 C13,10.4477 13.4477,10 14,10 Z M14.2792,4 L9.72076,4 L9.38743,5 L14.6126,5 L14.2792,4 Z"
+                                  id="形状"
+                                  fill="#5e5e5e"
+                                ></path>
+                              </g>
+                            </g>
+                          </g>
+                        </g>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              )}
+              {/* Empty State */}
+              {!imageUrl && !videoUrl && (
+                <div className="text-center py-6 px-4 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 mb-4">
+                  <svg
+                    className="w-8 h-8 text-gray-400 mx-auto mb-2"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                  <p className="text-gray-500 text-sm">
+                    رسانه شاخصی وجود ندارد
+                  </p>
+                </div>
+              )}
             </div>
-            <div>
-              <Label className="mt-4">توضیح تصویر</Label>
+
+            {/* Media selection buttons */}
+            <div className="space-y-2 mt-3">
+              <button
+                type="button"
+                onClick={() => openMediaModal("image")}
+                className="w-full bg-blue-50 text-gray-700 px-3 py-2 rounded text-sm"
+              >
+                انتخاب تصویر شاخص
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openMediaModal("video")}
+                className="w-full bg-purple-50 text-gray-700 px-3 py-2 rounded text-sm"
+              >
+                انتخاب ویدیوی شاخص
+              </button>
+            </div>
+
+            {/* Image Alt Input */}
+            <div className="mt-4">
+              <label className="block mb-1">توضیح تصویر</label>
               <input
                 type="text"
                 value={imageAlt}
                 onChange={(e) => setImageAlt(e.target.value)}
-                className="w-full p-2 rounded-md border border-gray-300"
-              />
-            </div>
-
-            <div>
-              <Label className="mt-4 font-semibold text-l">کنونیکال</Label>
-              <input
-                type="text"
-                value={canonical}
-                onChange={(e) => setCanonical(e.target.value)}
-                className="w-full  p-2 rounded-md border border-gray-300"
+                className="w-full p-2 rounded-md border border-gray-300 text-sm"
               />
             </div>
           </div>
@@ -620,6 +862,50 @@ export default function EditPost() {
               <option>select a category</option>
             </select>
           </div>
+          <div className="mt-4">
+            <label className="block mb-2 font-semibold">
+              دسته‌بندی محصولات مرتبط
+            </label>
+            <div className="flex flex-col gap-2 max-h-60 overflow-y-auto border p-2 rounded bg-blue-100">
+              {productCategories.map((cat) => (
+                <label key={cat.id} className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    value={cat.id}
+                    checked={selectedProductCategoryIds.includes(cat.id)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedProductCategoryIds([
+                          ...selectedProductCategoryIds,
+                          cat.id,
+                        ]);
+                      } else {
+                        setSelectedProductCategoryIds(
+                          selectedProductCategoryIds.filter(
+                            (id) => id !== cat.id
+                          )
+                        );
+                      }
+                    }}
+                    className="accent-blue-500"
+                  />
+                  {cat.title}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Indexing Checkbox */}
+          <label className="flex items-center gap-2 mt-4 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isIndexed}
+              onChange={(e) => setIsIndexed(e.target.checked)}
+              className="h-4 w-4"
+            />
+            <span>اجازه ایندکس توسط موتورهای جستجو</span>
+          </label>
+
           {/* Post status (draft/published) select */}
           <div className="mt-6 border border-gray-200 p-5 rounded-2xl ">
             <label className="block mb-2 font-semibold">زمان انتشار</label>
@@ -653,7 +939,7 @@ export default function EditPost() {
                         locale={persian_fa}
                         format="YYYY/MM/DD HH:mm"
                         plugins={[<TimePicker position="bottom" />]}
-                        minDate={new Date()} // جلوگیری از تاریخ گذشته
+                        minDate={new Date()}
                       />
                       <div className="flex border-t divide-x">
                         <button
@@ -755,6 +1041,52 @@ export default function EditPost() {
           </div>
         </div>
       </div>
+
+      {/* ===== Media Modal ===== */}
+      {isMediaModalOpen && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4">
+          <div className="bg-white p-4 rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden relative flex flex-col">
+            <div className="flex-shrink-0 flex justify-between items-center p-2 border-b">
+              <h3 className="text-lg font-semibold">
+                {modalMode === "image"
+                  ? "انتخاب تصویر شاخص"
+                  : "انتخاب ویدیوی شاخص"}
+              </h3>
+              <button
+                onClick={() => setIsMediaModalOpen(false)}
+                className="text-red-600 hover:bg-red-100 p-2 rounded-full"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-grow overflow-y-auto">
+              <ImageSelector
+                folders={folders}
+                selectedFolder={selectedFolder}
+                setSelectedFolder={setSelectedFolder}
+                selectedImages={selectedImages}
+                setSelectedImages={setSelectedImages}
+                setIsModalOpen={setIsMediaModalOpen}
+                multiple={false}
+                onConfirm={handleMediaConfirm}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </AdminLayout>
   );
 }

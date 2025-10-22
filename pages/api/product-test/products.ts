@@ -59,6 +59,7 @@ type ProductInput = {
   initialStocks?: number[];
   content: string;
   imageUrl?: string;
+  videoUrl?: string;
   galleryUrls?: string[];
   discounts?: DiscountInput[];
   inputFields?: ProductInputFieldInput[];
@@ -102,6 +103,7 @@ async function handleGetRequest(res: NextApiResponse) {
       status
       content
       imageUrl
+      videoUrl
       galleryUrls
       createdAt
       category { id title }
@@ -188,6 +190,7 @@ async function handleCreateOrUpdateRequest(
     content,
     imageUrl,
     galleryUrls,
+    videoUrl,
     discounts = [],
     inputFields = [],
   } = data;
@@ -225,6 +228,7 @@ async function handleCreateOrUpdateRequest(
                 content,
                 imageUrl,
                 galleryUrls,
+                videoUrl,
               },
             }
           : {
@@ -242,6 +246,7 @@ async function handleCreateOrUpdateRequest(
                 content,
                 imageUrl,
                 galleryUrls,
+                videoUrl,
               },
             },
     };

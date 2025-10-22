@@ -205,33 +205,35 @@ export default function AdminOrdersPage() {
     }
   }
 
-
   async function deleteAllOrders() {
-  if (!confirm("آیا مطمئن هستید که می‌خواهید همه سفارش‌ها را حذف کنید؟ این عملیات غیرقابل بازگشت است!")) {
-    return;
-  }
-
-  try {
-    const res = await fetch("/api/orders/delete-orders", {
-      method: "POST",
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert("خطا در حذف سفارش‌ها: " + (data.error || "نامشخص"));
+    if (
+      !confirm(
+        "آیا مطمئن هستید که می‌خواهید همه سفارش‌ها را حذف کنید؟ این عملیات غیرقابل بازگشت است!"
+      )
+    ) {
       return;
     }
 
-    alert(data.message);
-    // Refresh the orders list after deletion
-    fetchOrders();
-  } catch (error: any) {
-    console.error(error);
-    alert("خطا در اتصال به سرور: " + error.message);
-  }
-}
+    try {
+      const res = await fetch("/api/orders/delete-orders", {
+        method: "POST",
+      });
 
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert("خطا در حذف سفارش‌ها: " + (data.error || "نامشخص"));
+        return;
+      }
+
+      alert(data.message);
+      // Refresh the orders list after deletion
+      fetchOrders();
+    } catch (error: any) {
+      console.error(error);
+      alert("خطا در اتصال به سرور: " + error.message);
+    }
+  }
 
   async function handleStatusChange(orderId: string, newStatus: string) {
     setUpdatingOrderId(orderId);
@@ -279,7 +281,7 @@ export default function AdminOrdersPage() {
   const filteredGroupsBySearch = (groups: GroupedOrders[], status: string) => {
     let filteredGroups = groups;
 
-    // If VIP is selected, only keep groups that have at least one VIP orderItem
+    // ✅ Filter for VIP
     if (status === "vip") {
       filteredGroups = groups
         .map((group) => {
@@ -287,11 +289,7 @@ export default function AdminOrdersPage() {
             order.items.some((item) => item.vipDeadline)
           );
 
-          if (vipOrders.length > 0) {
-            return { ...group, orders: vipOrders };
-          }
-
-          return null;
+          return vipOrders.length > 0 ? { ...group, orders: vipOrders } : null;
         })
         .filter(Boolean) as GroupedOrders[];
     }
@@ -308,18 +306,22 @@ export default function AdminOrdersPage() {
             order.customerName.toLowerCase().includes(lowerQuery) ||
             order.customerPhone.toLowerCase().includes(lowerQuery);
 
-          const productMatch = order.items.some((item) =>
-            item.variant?.product?.title.toLowerCase().includes(lowerQuery)
-          );
+          const productOrItemMatch = order.items.some((item) => {
+            const productTitleMatch = item.variant?.product?.title
+              ?.toLowerCase()
+              .includes(lowerQuery);
 
-          return orderMatch || productMatch;
+            const orderItemIdMatch = item.id.toLowerCase().includes(lowerQuery);
+
+            return productTitleMatch || orderItemIdMatch;
+          });
+
+          return orderMatch || productOrItemMatch;
         });
 
-        if (filteredOrders.length > 0) {
-          return { ...group, orders: filteredOrders };
-        }
-
-        return null;
+        return filteredOrders.length > 0
+          ? { ...group, orders: filteredOrders }
+          : null;
       })
       .filter(Boolean) as GroupedOrders[];
   };
@@ -342,13 +344,13 @@ export default function AdminOrdersPage() {
           >
             حذف همه آیتم‌های سفارش
           </button>
-          
-    <button
-      onClick={deleteAllOrders}
-      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-    >
-      حذف همه سفارش‌ها
-    </button>
+
+          <button
+            onClick={deleteAllOrders}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+          >
+            حذف همه سفارش‌ها
+          </button>
         </div>
 
         {/* Status Filter Buttons */}
@@ -767,13 +769,18 @@ export default function AdminOrdersPage() {
                                                   </span>
                                                 </td>
                                                 <td className="py-3 px-4 text-gray-700 text-center text-sm">
-                                                  {item.originalPrice.toLocaleString()}{" "}
+                                                  {(
+                                                    item.originalPrice / 10
+                                                  ).toLocaleString()}
                                                   تومان
                                                 </td>
                                                 <td className="py-3 px-4 text-green-700 text-center text-sm">
-                                                  {item.finalPrice.toLocaleString()}{" "}
+                                                  {(
+                                                    item.finalPrice / 10
+                                                  ).toLocaleString()}
                                                   تومان
                                                 </td>
+
                                                 <td className="py-3 px-4 text-center">
                                                   <span
                                                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${

@@ -22,6 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             description
             canonical
             imageUrl
+            videoUrl
             imageAlt
             content
             status
@@ -32,6 +33,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             isDeleted
             category { id title }
             tags { id name }
+            relatedCategories { id title } 
           }
         }
       `;
@@ -63,7 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const allTagsJson = await allTagsRes.json();
       const existingTags = allTagsJson.data?.tags || [];
 
-      // 2) Determine connect, create, disconnect
+      // 2) Determine connect, create, disconnect for tags
       const connectTags: { id: string }[] = [];
       const createTags: { name: string }[] = [];
       const disconnectTags: { id: string }[] = [];
@@ -71,7 +73,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const currentPostTags = body.currentTags || []; // tags currently in post
       const newTags = body.tags || []; // tags submitted in form
 
-      // Tags to connect/create
       newTags.forEach((tag: { id?: string; name: string }) => {
         if (tag.id) {
           connectTags.push({ id: tag.id });
@@ -82,7 +83,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       });
 
-      // Tags to disconnect: any current tag not in new tags
       currentPostTags.forEach((tag: { id: string; name: string }) => {
         const exists = newTags.some((t: any) => t.id === tag.id || t.name === tag.name);
         if (!exists) disconnectTags.push({ id: tag.id });
@@ -97,6 +97,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         description: body.description,
         canonical: body.canonical,
         imageUrl: body.imageUrl,
+        videoUrl: body.videoUrl,
         imageAlt: body.imageAlt,
         content: body.content,
         isSlider: body.isSlider || false,
@@ -108,23 +109,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         category: body.categoryId ? { connect: { id: body.categoryId } } : undefined,
       };
 
-      // Add tags operations - FIXED: Only include tags if there are operations
+      // 4) Related product categories → use relatedCategories
+      const relatedCategoryIds: string[] = body.relatedCategoryIds || [];
+      dataInput.relatedCategories = {
+        set: relatedCategoryIds.map((id) => ({ id })),
+      };
+
+      // 5) Tags operations
       const tagsOperations: any = {};
       if (connectTags.length) tagsOperations.connect = connectTags;
       if (createTags.length) tagsOperations.create = createTags;
       if (disconnectTags.length) tagsOperations.disconnect = disconnectTags;
+      if (Object.keys(tagsOperations).length > 0) dataInput.tags = tagsOperations;
 
-      // Only add tags to dataInput if there are any operations
-      if (Object.keys(tagsOperations).length > 0) {
-        dataInput.tags = tagsOperations;
-      }
-
-      // 4) Clean out undefined
+      // 6) Clean undefined
       Object.keys(dataInput).forEach(
         (key) => dataInput[key] === undefined && delete dataInput[key]
       );
 
-      // 5) Mutation
+      // 7) Mutation
       const mutation = `
         mutation UpdatePost($id: ID!, $data: PostUpdateInput!) {
           updatePost(where: { id: $id }, data: $data) {
@@ -134,6 +137,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             status
             category { id title }
             tags { id name }
+            relatedCategories { id title }
           }
         }
       `;

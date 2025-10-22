@@ -25,7 +25,11 @@ interface User {
   imageUrl?: string;
   role?: Role;
 }
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function EditUserForm() {
   const router = useRouter();
   const { id: userId } = router.query;
@@ -50,7 +54,7 @@ export default function EditUserForm() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
 
   // دریافت نقش‌ها
   useEffect(() => {

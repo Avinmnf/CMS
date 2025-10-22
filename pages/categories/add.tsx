@@ -6,7 +6,11 @@ import Label from '../../components/form/Label';
 import Input from '../../components/form/input/InputField';
 import ImageSelector from '@/components/uppy/imageselector';
 import Image from 'next/image';
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function AddPost() {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
@@ -23,7 +27,7 @@ export default function AddPost() {
   const [uploadedImages, setUploadedImages] = useState<{ url: string, fileName: string }[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
 
   interface Category {
     id: string;

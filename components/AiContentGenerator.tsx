@@ -12,9 +12,10 @@ type Message = {
 type Chat = {
   id: string;
   title: string;
-  type: "blog" | "product" | "content" | "general";
+  type: "وبلاگ" | "محصول" | "محتوا" | "عمومی";
   messages: Message[];
 };
+
 
 export default function ChatPage() {
   const [chatList, setChatList] = useState<Chat[]>([]);
@@ -103,7 +104,7 @@ export default function ChatPage() {
     );
   };
 
-  const createNewChat = (type: Chat["type"] = "general") => {
+  const createNewChat = (type: Chat["type"] = "عمومی") => {
     if (currentChatId) {
       setChatList(prev =>
         prev.map(chat => chat.id === currentChatId ? { ...chat, messages } : chat)
@@ -134,16 +135,16 @@ export default function ChatPage() {
     try {
       let systemPrompt = "";
       switch (currentChat.type) {
-        case "blog":
+        case "وبلاگ":
           systemPrompt = "شما یک نویسنده بلاگ هستید. پاسخ‌ها را طولانی، مقاله‌ای و بخش‌بندی‌شده بدهید. هر بخش باید با # شروع شود، سپس یک خط خالی بیاید و توضیحات زیر آن نوشته شود.";
           break;
-        case "product":
+        case "محصول":
           systemPrompt = "شما یک مشاور محصول هستید. پاسخ‌ها باید کامل و آموزشی باشند. هر بخش با # شروع شود، سپس توضیحات در خط بعد بیایند.";
           break;
-        case "content":
+        case "محتوا":
           systemPrompt = "شما یک تولیدکننده محتوا هستید. متن را با ساختار حرفه‌ای، هدینگ‌دار و پاراگرافی بنویس. هدینگ‌ها با # شروع شوند و توضیحات در خط بعد باشند.";
           break;
-        case "general":
+        case "عمومی":
         default:
           systemPrompt = "شما یک دستیار عمومی هستید. جواب‌ها باید دوستانه، طولانی و هدینگ‌دار باشند. هدینگ‌ها با # شروع شوند و توضیحات در خط بعد باشند.";
           break;
@@ -237,10 +238,10 @@ export default function ChatPage() {
       <div className="w-64 border-r bg-white p-4 overflow-auto">
         <p className="font-bold mb-2">چت جدید بساز:</p>
         <div className="flex flex-col space-y-2 mb-4">
-          <button onClick={() => createNewChat("blog")} className="w-full bg-green-600 text-white py-2 rounded">چت بلاگ 📝</button>
-          <button onClick={() => createNewChat("product")} className="w-full bg-blue-600 text-white py-2 rounded">چت محصول 🛒</button>
-          <button onClick={() => createNewChat("content")} className="w-full bg-purple-600 text-white py-2 rounded">چت محتوا 📚</button>
-          <button onClick={() => createNewChat("general")} className="w-full bg-gray-600 text-white py-2 rounded">چت عمومی 💬</button>
+          <button onClick={() => createNewChat("وبلاگ")} className="w-full bg-green-600 text-white py-2 rounded">چت بلاگ 📝</button>
+          <button onClick={() => createNewChat("محصول")} className="w-full bg-blue-600 text-white py-2 rounded">چت محصول 🛒</button>
+          <button onClick={() => createNewChat("محتوا")} className="w-full bg-purple-600 text-white py-2 rounded">چت محتوا 📚</button>
+          <button onClick={() => createNewChat("عمومی")} className="w-full bg-gray-600 text-white py-2 rounded">چت عمومی 💬</button>
         </div>
 
         <p className="font-bold mb-2">چت‌های موجود:</p>

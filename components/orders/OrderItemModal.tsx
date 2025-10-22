@@ -6,6 +6,7 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import { FiClock } from "react-icons/fi";
+import TiptapEditor from "../../components/form/editor";
 
 interface OrderItemInputValue {
   id: string;
@@ -313,7 +314,7 @@ export default function OrderItemsModal({
             </div>
             <div>
               <p className="font-semibold">قیمت نهایی:</p>
-              <p>{item.finalPrice.toLocaleString()} تومان</p>
+              <p>{(item.finalPrice / 10).toLocaleString()} تومان</p>
             </div>
           </div>
 
@@ -484,16 +485,12 @@ export default function OrderItemsModal({
               </>
             )}
           </div>
-
           {/* Completion Report */}
           <div className="space-y-2">
             <label className="font-semibold text-sm">گزارش انجام کار:</label>
-            <textarea
-              placeholder="گزارش انجام کار را وارد کنید..."
+            <TiptapEditor
               value={completionReport}
-              onChange={(e) => setCompletionReport(e.target.value)}
-              className="w-full border rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-              rows={4}
+              onChange={setCompletionReport}
             />
             <button
               className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-sm disabled:bg-gray-400 disabled:cursor-not-allowed"
@@ -503,7 +500,6 @@ export default function OrderItemsModal({
               ذخیره گزارش
             </button>
           </div>
-
           {/* Delayed Badge */}
           {item.delayed && (
             <div className="absolute -top-2 -right-2">

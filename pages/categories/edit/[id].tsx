@@ -5,7 +5,11 @@ import TiptapEditor from '../../../components/form/editor'
 import Label from '@/components/form/Label'
 import ImageSelector from '@/components/uppy/imageselector'
 import Image from 'next/image'
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function EditPost() {
   const router = useRouter()
   const postId = router.query.id as string
@@ -30,7 +34,7 @@ export default function EditPost() {
   const [selectedFolder, setSelectedFolder] = useState('')
   const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([])
   type SelectedImage = { id: string; url: string };
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
 
   // Fetch post data
   useEffect(() => {

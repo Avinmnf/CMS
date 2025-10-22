@@ -14,7 +14,11 @@ interface Role {
   id: string;
   name: string;
 }
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function RegisterForm() {
   const router = useRouter();
   const [roles, setRoles] = useState<Role[]>([]);
@@ -34,7 +38,7 @@ export default function RegisterForm() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
