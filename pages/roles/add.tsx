@@ -10,7 +10,11 @@ interface Permission {
   id: string;
   name: string;
 }
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function AddRolePage() {
   const router = useRouter();
 
@@ -29,9 +33,8 @@ export default function AddRolePage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [selectedImages, setSelectedImages] = useState<
-    { id: string; url: string }[]
-  >([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
+
 
   // 🟢 ترجمه دسترسی‌ها
   const translatePermission = (key: string): string => {

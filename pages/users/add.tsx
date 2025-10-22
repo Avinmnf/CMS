@@ -14,7 +14,11 @@ interface Role {
   id: string;
   name: string;
 }
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function RegisterForm() {
   const router = useRouter();
   const [roles, setRoles] = useState<Role[]>([]);
