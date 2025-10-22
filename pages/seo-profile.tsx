@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
 import ImageSelector from "@/components/uppy/imageselector";
 import Image from "next/image";
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function ProfileForm() {
   const [type, setType] = useState<"personal" | "organizational">("personal");
   const [loading, setLoading] = useState(false);
@@ -36,7 +40,7 @@ export default function ProfileForm() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
 
   // گرفتن لیست پوشه‌ها
   useEffect(() => {

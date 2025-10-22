@@ -1,34 +1,40 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import AdminLayout from '@/layout/AdminLayout';
-import ImageSelector from '@/components/uppy/imageselector';
-import Image from 'next/image';
-
+import { useEffect, useState } from "react";
+import AdminLayout from "@/layout/AdminLayout";
+import ImageSelector from "@/components/uppy/imageselector";
+import Image from "next/image";
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function SeoSettingsPage() {
-  const [metaTitle, setMetaTitle] = useState('');
-  const [metaDescription, setMetaDescription] = useState('');
-  const [faviconUrl, setFaviconUrl] = useState('');
-  const [iconUrl, setIconUrl] = useState('');
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
+  const [faviconUrl, setFaviconUrl] = useState("");
+  const [iconUrl, setIconUrl] = useState("");
   const [seoId, setSeoId] = useState<string | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectingFor, setSelectingFor] = useState<'favicon' | 'icon' | null>(null);
+  const [selectingFor, setSelectingFor] = useState<"favicon" | "icon" | null>(
+    null
+  );
   const [folders, setFolders] = useState<string[]>([]);
-  const [selectedFolder, setSelectedFolder] = useState<string>('');
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<string>("");
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
 
   // دریافت فولدرها
   useEffect(() => {
     async function fetchFolders() {
       try {
-        const res = await fetch('/api/folders');
+        const res = await fetch("/api/folders");
         const data = await res.json();
         const folderNames = data.folders ?? [];
         setFolders(folderNames);
         if (folderNames.length > 0) setSelectedFolder(folderNames[0]);
       } catch (error) {
-        console.error('خطا در دریافت فولدرها:', error);
+        console.error("خطا در دریافت فولدرها:", error);
       }
     }
     fetchFolders();
@@ -38,17 +44,17 @@ export default function SeoSettingsPage() {
   useEffect(() => {
     async function fetchSeoData() {
       try {
-        const res = await fetch('/api/seo');
+        const res = await fetch("/api/seo");
         const data = await res.json();
         if (data.seo) {
           setSeoId(data.seo.id);
-          setMetaTitle(data.seo.metaTitle || '');
-          setMetaDescription(data.seo.metaDescription || '');
-          setFaviconUrl(data.seo.faviconUrl || '');
-          setIconUrl(data.seo.iconUrl || '');
+          setMetaTitle(data.seo.metaTitle || "");
+          setMetaDescription(data.seo.metaDescription || "");
+          setFaviconUrl(data.seo.faviconUrl || "");
+          setIconUrl(data.seo.iconUrl || "");
         }
       } catch (err) {
-        console.error('خطا در دریافت اطلاعات سئو', err);
+        console.error("خطا در دریافت اطلاعات سئو", err);
       }
     }
     fetchSeoData();
@@ -57,37 +63,43 @@ export default function SeoSettingsPage() {
   const handleConfirm = (images: { id: string; url: string }[]) => {
     if (images.length === 0) return;
     const url = images[0].url;
-    if (selectingFor === 'favicon') setFaviconUrl(url);
-    else if (selectingFor === 'icon') setIconUrl(url);
+    if (selectingFor === "favicon") setFaviconUrl(url);
+    else if (selectingFor === "icon") setIconUrl(url);
     setIsModalOpen(false);
     setSelectingFor(null);
   };
 
-  const handleRemoveImage = (type: 'favicon' | 'icon') => {
-    if (type === 'favicon') setFaviconUrl('');
-    else setIconUrl('');
+  const handleRemoveImage = (type: "favicon" | "icon") => {
+    if (type === "favicon") setFaviconUrl("");
+    else setIconUrl("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/seo', {
-        method: seoId ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: seoId, metaTitle, metaDescription, faviconUrl, iconUrl }),
+      const res = await fetch("/api/seo", {
+        method: seoId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: seoId,
+          metaTitle,
+          metaDescription,
+          faviconUrl,
+          iconUrl,
+        }),
       });
       const result = await res.json();
 
       if (res.ok && result.seo) {
         setSeoId(result.seo.id); // همیشه id سرور را ذخیره کن
-        alert('✅ تنظیمات با موفقیت ذخیره شد!');
+        alert("✅ تنظیمات با موفقیت ذخیره شد!");
       } else {
         console.error(result);
-        alert('❌ خطا در ذخیره‌سازی اطلاعات');
+        alert("❌ خطا در ذخیره‌سازی اطلاعات");
       }
     } catch (error) {
       console.error(error);
-      alert('❌ خطا در ارتباط با سرور');
+      alert("❌ خطا در ارتباط با سرور");
     }
   };
 
@@ -109,7 +121,9 @@ export default function SeoSettingsPage() {
               />
             </div>
             <div>
-              <label className="font-bold text-lg block mb-1">توضیحات متا</label>
+              <label className="font-bold text-lg block mb-1">
+                توضیحات متا
+              </label>
               <textarea
                 value={metaDescription}
                 onChange={(e) => setMetaDescription(e.target.value)}
@@ -122,18 +136,36 @@ export default function SeoSettingsPage() {
           <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
             {faviconUrl ? (
               <>
-                <Image src={faviconUrl} width={320} height={340} alt="Favicon" className="h-20" />
+                <Image
+                  src={faviconUrl}
+                  width={320}
+                  height={340}
+                  alt="Favicon"
+                  className="h-20"
+                />
                 <button
                   type="button"
-                  onClick={() => handleRemoveImage('favicon')}
+                  onClick={() => handleRemoveImage("favicon")}
                   className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
-                >×</button>
+                >
+                  ×
+                </button>
               </>
-            ) : <span>FAV ICON</span>}
+            ) : (
+              <span>FAV ICON</span>
+            )}
             <button
               type="button"
               className="text-blue-600 text-sm underline mt-2"
-              onClick={() => { setSelectingFor('favicon'); setIsModalOpen(true); setSelectedImages(faviconUrl ? [{ id: faviconUrl, url: faviconUrl }] : []); }}
+              onClick={() => {
+                setSelectingFor("favicon");
+                setIsModalOpen(true);
+                setSelectedImages(
+                  faviconUrl
+                    ? [{ id: faviconUrl, url: faviconUrl, type: "image" }]
+                    : []
+                );
+              }}
             >
               انتخاب Favicon
             </button>
@@ -143,18 +175,34 @@ export default function SeoSettingsPage() {
           <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
             {iconUrl ? (
               <>
-                <Image width={320} height={340} src={iconUrl} alt="Icon" className="h-20" />
+                <Image
+                  width={320}
+                  height={340}
+                  src={iconUrl}
+                  alt="Icon"
+                  className="h-20"
+                />
                 <button
                   type="button"
-                  onClick={() => handleRemoveImage('icon')}
+                  onClick={() => handleRemoveImage("icon")}
                   className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
-                >×</button>
+                >
+                  ×
+                </button>
               </>
-            ) : <span>ICON</span>}
+            ) : (
+              <span>ICON</span>
+            )}
             <button
               type="button"
               className="text-blue-600 text-sm underline mt-2"
-              onClick={() => { setSelectingFor('icon'); setIsModalOpen(true); setSelectedImages(iconUrl ? [{ id: iconUrl, url: iconUrl }] : []); }}
+              onClick={() => {
+                setSelectingFor("icon");
+                setIsModalOpen(true);
+                setSelectedImages(
+                  iconUrl ? [{ id: iconUrl, url: iconUrl, type: "image" }] : []
+                );
+              }}
             >
               انتخاب Icon
             </button>
@@ -174,16 +222,22 @@ export default function SeoSettingsPage() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 flex justify-center items-center p-4">
           <div className="bg-white rounded-xl shadow-xl max-w-5xl w-full h-[80vh] flex flex-col">
-            <div className="flex justify-between items-center p-4 ">
-              <h3 className="text-lg font-semibold">{selectingFor === 'favicon' ? 'انتخاب Favicon' : 'انتخاب Icon'}</h3>
+            <div className="flex justify-between items-center p-4">
+              <h3 className="text-lg font-semibold">
+                {selectingFor === "favicon" ? "انتخاب Favicon" : "انتخاب Icon"}
+              </h3>
               <button
-                onClick={() => { setIsModalOpen(false); setSelectingFor(null); }}
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setSelectingFor(null);
+                }}
                 className="text-red-600 hover:bg-red-100 p-2 rounded-full"
                 aria-label="بستن مودال"
               >
                 ×
               </button>
             </div>
+
             <div className="flex-grow overflow-auto p-4">
               <ImageSelector
                 folders={folders}
@@ -193,7 +247,7 @@ export default function SeoSettingsPage() {
                 setSelectedImages={setSelectedImages}
                 setIsModalOpen={setIsModalOpen}
                 multiple={false}
-                onConfirm={handleConfirm}
+                onConfirm={handleConfirm} // updates faviconUrl or iconUrl
               />
             </div>
           </div>

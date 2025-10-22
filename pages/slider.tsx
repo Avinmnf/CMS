@@ -19,7 +19,11 @@ type Slider = {
   link?: string;
   priority?: number;
 };
-
+type SelectedMedia = {
+  id: string;
+  url: string;
+  type: "image" | "video";
+};
 export default function AddSliderPage() {
   const [savedSlides, setSavedSlides] = useState<Slider[]>([]);
   const [formData, setFormData] = useState({ title: "", link: "", priority: 1, imageUrl: "" });
@@ -33,7 +37,7 @@ export default function AddSliderPage() {
   const [slideToEditImage, setSlideToEditImage] = useState<Slider | null>(null);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [selectedImages, setSelectedImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
   const [uploadedImages, setUploadedImages] = useState<{ url: string; fileName: string }[]>([]);
 
   // --- انتخاب چند اسلاید ---
