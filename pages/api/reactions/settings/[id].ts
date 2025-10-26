@@ -1,7 +1,7 @@
 // pages/api/reactions/settings/[id].ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
-const GRAPHQL_URL = process.env.GRAPHQL_URL || "http://localhost:3000/api/graphql";
+const GRAPHQL_URL = process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { id } = req.query;
