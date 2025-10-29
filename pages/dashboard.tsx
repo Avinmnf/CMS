@@ -79,7 +79,7 @@ export default function DashboardPage() {
 
   return (
     <AdminLayout>
-      <div className="min-h-screen bg-gray-100 p-4 md:p-6 lg:p-8 relative">
+      <div className="min-h-screen bg-gray-100 p-10 rounded-md relative">
         <PageBreadcrumb pageTitle="داشبورد" />
 
         {/* Welcome card */}
