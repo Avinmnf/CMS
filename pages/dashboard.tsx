@@ -9,7 +9,7 @@ import { EcommerceMetrics } from "@/components/ecommerce/EcommerceMetrics";
 import RecentProducts from "@/components/ecommerce/RecentProducts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import persianDate from "persian-date";
+import { toPersianDate } from "@/lib/persianDate"; // Import your custom calendar
 
 export type Order = {
   id: string;
@@ -60,7 +60,7 @@ export default function DashboardPage() {
 
         const all: Order[] = data.map((o: any) => ({
           id: o.id,
-          userId: "", // you don’t have a user relation here
+          userId: "", // you don't have a user relation here
           customerName: o.customerName || "ناشناس",
           createdAt: o.createdAt,
           totalPrice: o.totalPrice || 0,
@@ -72,72 +72,77 @@ export default function DashboardPage() {
           setUserOrders(all.filter((o) => o.userId === user.id));
         }
 
-        // Prepare quick stats
-        // Prepare quick stats dynamically
-// Today's date
-const today = new persianDate().format("YYYY-MM-DD");
+        // Prepare quick stats using custom Persian calendar
+        const today = toPersianDate(new Date()).format("YYYY-MM-DD");
+        const yesterday = toPersianDate(new Date(Date.now() - 24 * 60 * 60 * 1000)).format("YYYY-MM-DD");
 
-// Filter only today's orders
-const todaysOrders = all.filter(
-  (o) => new persianDate(o.createdAt).format("YYYY-MM-DD") === today
-);
+        // Filter today's orders
+        const todaysOrders = all.filter(
+          (o) => toPersianDate(new Date(o.createdAt)).format("YYYY-MM-DD") === today
+        );
 
-// Number of orders today
-const ordersToday = todaysOrders.length;
+        // Filter yesterday's orders
+        const yesterdaysOrders = all.filter(
+          (o) => toPersianDate(new Date(o.createdAt)).format("YYYY-MM-DD") === yesterday
+        );
 
-// Total revenue today in toman (assuming totalPrice is in rial)
-const totalRevenueToday = todaysOrders.reduce(
-  (acc, o) => acc + Number(o.totalPrice) / 10,
-  0
-);
+        // Number of orders
+        const ordersToday = todaysOrders.length;
+        const ordersYesterday = yesterdaysOrders.length;
 
-// Optional: Compare to yesterday dynamically
-const yesterday = new persianDate().subtract("days", 1).format("YYYY-MM-DD");
-const yesterdaysOrders = all.filter(
-  (o) => new persianDate(o.createdAt).format("YYYY-MM-DD") === yesterday
-);
-const ordersYesterday = yesterdaysOrders.length;
-const totalRevenueYesterday = yesterdaysOrders.reduce(
-  (acc, o) => acc + Number(o.totalPrice) / 10,
-  0
-);
+        // Total revenue (assuming totalPrice is in rial, convert to toman)
+        const totalRevenueToday = todaysOrders.reduce(
+          (acc, o) => acc + Number(o.totalPrice) / 10,
+          0
+        );
 
-// Calculate change
-function calcChange(todayValue: number, yesterdayValue: number) {
-  if (yesterdayValue === 0) return "+100%";
-  const diff = todayValue - yesterdayValue;
-  const percent = ((diff / yesterdayValue) * 100).toFixed(0);
-  return `${diff >= 0 ? "+" : ""}${percent}%`;
-}
+        const totalRevenueYesterday = yesterdaysOrders.reduce(
+          (acc, o) => acc + Number(o.totalPrice) / 10,
+          0
+        );
 
-// Set quick stats
-setQuickStats([
-  {
-    label: "سفارشات امروز",
-    value: `${ordersToday}`,
-    change: calcChange(ordersToday, ordersYesterday),
-    trend: ordersToday >= ordersYesterday ? "up" : "down",
-  },
-  {
-    label: "درآمد امروز",
-    value: `${totalRevenueToday.toLocaleString()} تومان`,
-    change: calcChange(totalRevenueToday, totalRevenueYesterday),
-    trend: totalRevenueToday >= totalRevenueYesterday ? "up" : "down",
-  },
-]);
+        // Calculate change percentage
+        function calcChange(todayValue: number, yesterdayValue: number) {
+          if (yesterdayValue === 0) return todayValue > 0 ? "+100%" : "0%";
+          const diff = todayValue - yesterdayValue;
+          const percent = ((diff / yesterdayValue) * 100).toFixed(0);
+          return `${diff >= 0 ? "+" : ""}${percent}%`;
+        }
 
-        // Prepare recent activities
+        // Set quick stats
+        setQuickStats([
+          {
+            label: "سفارشات امروز",
+            value: `${ordersToday}`,
+            change: calcChange(ordersToday, ordersYesterday),
+            trend: ordersToday >= ordersYesterday ? "up" : "down",
+          },
+          {
+            label: "درآمد امروز",
+            value: `${Math.round(totalRevenueToday).toLocaleString()} تومان`,
+            change: calcChange(totalRevenueToday, totalRevenueYesterday),
+            trend: totalRevenueToday >= totalRevenueYesterday ? "up" : "down",
+          },
+        ]);
+
+        // Prepare recent activities using custom Persian calendar
         const recent = all
           .sort(
             (a, b) =>
               new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           )
           .slice(0, 3)
-          .map((o) => ({
-            action: "سفارش جدید",
-            user: o.customerName || "ناشناس",
-            time: new persianDate(o.createdAt).format("HH:mm:ss YYYY/MM/DD"),
-          }));
+          .map((o) => {
+            const date = new Date(o.createdAt);
+            const persianDate = toPersianDate(date);
+            const time = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')} ${persianDate.format("YYYY/MM/DD")}`;
+            
+            return {
+              action: "سفارش جدید",
+              user: o.customerName || "ناشناس",
+              time: time,
+            };
+          });
 
         setRecentActivities(recent);
       } catch (err) {

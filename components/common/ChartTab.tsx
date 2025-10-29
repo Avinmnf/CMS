@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import persianDate from "persian-date";
+import { toPersianDate } from "@/lib/persianDate";
 
 export type Order = {
   id: string;
@@ -47,20 +47,21 @@ const ChartTab: React.FC<ChartTabProps> = ({ selected, onChange }) => {
   }, []);
 
   const countOrdersInPeriod = (period: "month" | "quarter" | "year") => {
-    const now = new persianDate(); // current Persian date
+    const now = toPersianDate(new Date());
+
     return orders.filter((order) => {
-      const orderDate = new persianDate(new Date(order.createdAt));
+      const orderDate = toPersianDate(new Date(order.createdAt));
 
       if (period === "month") {
-        return orderDate.month() === now.month() && orderDate.year() === now.year();
+        return orderDate.month === now.month && orderDate.year === now.year;
       }
       if (period === "quarter") {
-        const currentQuarter = Math.floor((now.month() - 1) / 3);
-        const orderQuarter = Math.floor((orderDate.month() - 1) / 3);
-        return orderQuarter === currentQuarter && orderDate.year() === now.year();
+        const currentQuarter = Math.floor((now.month - 1) / 3);
+        const orderQuarter = Math.floor((orderDate.month - 1) / 3);
+        return orderQuarter === currentQuarter && orderDate.year === now.year;
       }
       if (period === "year") {
-        return orderDate.year() === now.year();
+        return orderDate.year === now.year;
       }
       return false;
     }).length;

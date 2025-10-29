@@ -3,11 +3,9 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
-import persianDate from "persian-date";
+import { toPersianDate } from "@/lib/persianDate";
 
-const ReactApexChart = dynamic(() => import("react-apexcharts"), {
-  ssr: false,
-});
+const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 export type Order = {
   id: string;
@@ -24,7 +22,6 @@ export default function LineChartOne({ filter }: LineChartOneProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch orders from API
   useEffect(() => {
     async function fetchOrders() {
       try {
@@ -51,30 +48,29 @@ export default function LineChartOne({ filter }: LineChartOneProps) {
     fetchOrders();
   }, []);
 
-  // Prepare chart data using Persian calendar
+  // Use Persian date conversion
   const chartData = useMemo(() => {
     const months = Array(12).fill(0);
     const revenue = Array(12).fill(0);
-    const now = new persianDate();
+
+    const now = toPersianDate(new Date());
 
     orders.forEach((order) => {
-      const pd = new persianDate(new Date(order.createdAt));
-      const monthIndex = pd.month() - 1; // Persian month is 1-12
-      const year = pd.year();
-      const currentYear = now.year();
+      const pDate = toPersianDate(new Date(order.createdAt));
 
-      if (filter === "month" && year === currentYear) {
-        months[monthIndex] += 1;
-        revenue[monthIndex] += order.totalPrice || 0;
-      } else if (filter === "quarter" && year === currentYear) {
-        const currentQuarter = Math.floor((now.month() - 1) / 3);
-        if (Math.floor(monthIndex / 3) === currentQuarter) {
-          months[monthIndex] += 1;
-          revenue[monthIndex] += order.totalPrice || 0;
+      if (filter === "year" && pDate.year === now.year) {
+        months[pDate.month - 1] += 1;
+        revenue[pDate.month - 1] += order.totalPrice || 0;
+      } else if (filter === "month" && pDate.year === now.year && pDate.month === now.month) {
+        months[pDate.month - 1] += 1;
+        revenue[pDate.month - 1] += order.totalPrice || 0;
+      } else if (filter === "quarter" && pDate.year === now.year) {
+        const currentQuarter = Math.floor((now.month - 1) / 3);
+        const orderQuarter = Math.floor((pDate.month - 1) / 3);
+        if (currentQuarter === orderQuarter) {
+          months[pDate.month - 1] += 1;
+          revenue[pDate.month - 1] += order.totalPrice || 0;
         }
-      } else if (filter === "year" && year === currentYear) {
-        months[monthIndex] += 1;
-        revenue[monthIndex] += order.totalPrice || 0;
       }
     });
 
@@ -135,7 +131,7 @@ export default function LineChartOne({ filter }: LineChartOneProps) {
 
   return (
     <div className="max-w-full overflow-x-hidden custom-scrollbar">
-<div id="chartEight" className="w-full overflow-x-auto">
+      <div id="chartEight" className="w-full overflow-x-auto">
         <ReactApexChart options={options} series={series} type="area" height={310} />
       </div>
     </div>
