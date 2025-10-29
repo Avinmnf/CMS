@@ -107,7 +107,7 @@ export default function AnalysisPage() {
         <div className="text-sm text-gray-700">
           نمایش {startIndex + 1} تا {Math.min(startIndex + itemsPerPage, analyses.length)} از {analyses.length} نتیجه
         </div>
-        <div className="flex space-x-1 rtl:space-x-reverse">
+        <div className="flex space-x-2 ">
           <button
             onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
             disabled={currentPage === 1}
@@ -133,7 +133,7 @@ export default function AnalysisPage() {
           <button
             onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
             disabled={currentPage === totalPages}
-            className={`px-3 py-1 rounded-md text-sm font-medium ${
+            className={`px-4 py-1 rounded-md text-sm font-medium ${
               currentPage === totalPages
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
