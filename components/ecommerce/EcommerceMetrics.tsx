@@ -1,49 +1,56 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Order } from "@/pages/dashboard"; // import type from your DashboardPage
 
-type EcommerceMetricsProps = {
-  orders: Order[];
-  userId: string;
+type Order = {
+  id: string;
+  customerPhone: string;
+  totalPrice: number;
+  createdAt: string;
 };
 
-export const EcommerceMetrics: React.FC<EcommerceMetricsProps> = ({
-  orders,
-  userId,
-}) => {
-  const [orderCount, setOrderCount] = useState<number | null>(null);
-  const [customerCount, setCustomerCount] = useState<number | null>(null);
-  const [orderPrevCount, setOrderPrevCount] = useState<number>(3000);
-  const [customerPrevCount, setCustomerPrevCount] = useState<number>(2800);
+export const EcommerceMetrics: React.FC = () => {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [orderCount, setOrderCount] = useState<number>(0);
+  const [customerCount, setCustomerCount] = useState<number>(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // total orders
-    setOrderCount(orders.length);
+    async function fetchOrders() {
+      try {
+        const res = await fetch("/api/orders/useorders");
+        const data = await res.json();
 
-    // unique customers based on userId
-    const uniqueCustomers = new Set(orders.map((o) => o.userId)).size;
-    setCustomerCount(uniqueCustomers);
-  }, [orders]);
+        if (!res.ok) throw new Error(data.error || "خطا در دریافت سفارشات");
 
-  // percentage change for orders
-  const orderPercentChange =
-    orderCount !== null && orderPrevCount
-      ? (((orderCount - orderPrevCount) / orderPrevCount) * 100).toFixed(2)
-      : null;
-  const orderIsPositive =
-    orderPercentChange !== null && parseFloat(orderPercentChange) >= 0;
+        const allOrders: Order[] = data.map((o: any) => ({
+          id: o.id,
+          customerPhone: o.customerPhone || "",
+          totalPrice: o.totalPrice || 0,
+          createdAt: o.createdAt,
+        }));
 
-  // percentage change for customers
-  const customerPercentChange =
-    customerCount !== null && customerPrevCount
-      ? (
-          ((customerCount - customerPrevCount) / customerPrevCount) *
-          100
-        ).toFixed(2)
-      : null;
-  const customerIsPositive =
-    customerPercentChange !== null && parseFloat(customerPercentChange) >= 0;
+        setOrders(allOrders);
+        setOrderCount(allOrders.length);
+
+        const uniqueCustomers = new Set(
+          allOrders.map((o) => o.customerPhone).filter(Boolean)
+        ).size;
+        setCustomerCount(uniqueCustomers);
+      } catch (err) {
+        console.error(err);
+        setOrders([]);
+        setOrderCount(0);
+        setCustomerCount(0);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchOrders();
+  }, []);
+
+  if (loading) return <p>Loading metrics...</p>;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
@@ -81,13 +88,13 @@ export const EcommerceMetrics: React.FC<EcommerceMetricsProps> = ({
                 fill="#1C274C"
               ></path>
             </g>
-          </svg>{" "}
+          </svg>
         </div>
         <div className="flex items-end justify-between mt-5">
           <div>
-            <span className="text-sm text-gray-500">Customers</span>
+            <span className="text-sm text-gray-500">مشتریان</span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm">
-              {customerCount !== null ? customerCount.toLocaleString() : "..."}
+              {customerCount.toLocaleString()}
             </h4>
           </div>
         </div>
@@ -123,13 +130,13 @@ export const EcommerceMetrics: React.FC<EcommerceMetricsProps> = ({
                 strokeLinecap="round"
               ></path>
             </g>
-          </svg>{" "}
+          </svg>
         </div>
         <div className="flex items-end justify-between mt-5">
           <div>
-            <span className="text-sm text-gray-500">Orders</span>
+            <span className="text-sm text-gray-500">سفارشات</span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm">
-              {orderCount !== null ? orderCount.toLocaleString() : "..."}
+              {orderCount.toLocaleString()}
             </h4>
           </div>
         </div>

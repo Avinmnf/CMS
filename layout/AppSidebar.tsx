@@ -457,7 +457,7 @@ const AppSidebar: React.FC = () => {
         bg-gray-600
         border-l border-gray-700
         transition-all duration-300 ease-in-out
-        z-50 overflow-hidden
+        z-50 sidebar-content
         ${sidebarWidth}
         ${isMobileOpen ? "translate-x-0" : "translate-x-full"}
         lg:translate-x-0
