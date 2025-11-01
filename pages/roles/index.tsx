@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminLayout from "../../layout/AdminLayout";
-import { FaPlus, FaEdit, FaTrash } from "react-icons/fa";
+import { FaPlus, FaEdit, FaTrash, FaSearch, FaFilter, FaImage, FaUsers } from "react-icons/fa";
 import {
   Table,
   TableBody,
@@ -16,6 +16,8 @@ type Role = {
   id: string;
   name: string;
   imageUrl?: string;
+  createdAt?: string;
+  userCount?: number;
 };
 
 export default function RolesTable() {
@@ -29,37 +31,90 @@ export default function RolesTable() {
   const [filteredRoles, setFilteredRoles] = useState<Role[]>([]);
   const [newRoleName, setNewRoleName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sortField, setSortField] = useState<"name" | "createdAt" | "userCount">("createdAt");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
-  // --- FETCH ROLES ---
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch("/api/roles/index1");
-      if (!res.ok) throw new Error("Failed to fetch roles");
-      const data = await res.json();
-      const hidden = getHiddenRoleIds();
-      const visibleRoles = data.filter((role: Role) => !hidden.includes(role.id));
-      setRoles(visibleRoles);
-    } catch (err) {
-      console.error("Error loading roles:", err);
-    }
-  };
+  // Fetch roles
+const fetchRoles = async () => {
+  setLoading(true);
+  try {
+    const res = await fetch("/api/roles/index1");
+    if (!res.ok) throw new Error("Failed to fetch roles");
+    const data = await res.json();
+
+    // Fetch users to count them per role
+    const usersRes = await fetch("/api/users"); // Make sure this route returns users with their role info
+    const usersData = await usersRes.json();
+
+    // Count how many users are associated with each role
+    const roleUserCounts: Record<string, number> = {};
+    usersData.forEach((user: any) => {
+      if (user.role && user.role.id) {
+        roleUserCounts[user.role.id] = (roleUserCounts[user.role.id] || 0) + 1;
+      }
+    });
+
+    const hidden = getHiddenRoleIds();
+    const visibleRoles = data.filter((role: Role) => !hidden.includes(role.id));
+
+    // Attach userCount to each role
+    const rolesWithCounts = visibleRoles.map((role: Role) => ({
+      ...role,
+      userCount: roleUserCounts[role.id] || 0,
+    }));
+
+    // Sort newest first by date
+    const sortedRoles = rolesWithCounts.sort(
+      (a: Role, b: Role) =>
+        new Date(b.createdAt || "").getTime() - new Date(a.createdAt || "").getTime()
+    );
+
+    setRoles(sortedRoles);
+  } catch (err) {
+    console.error("Error loading roles:", err);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     fetchRoles();
   }, []);
 
+  // Filter and sort roles
   useEffect(() => {
-    if (!searchTerm.trim()) {
-      setFilteredRoles([]);
-      return;
+    let result = roles;
+    
+    // Apply search filter
+    if (searchTerm.trim()) {
+      result = result.filter(role =>
+        role.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
     }
-    const matches = roles.filter(role =>
-      role.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredRoles(matches);
-  }, [searchTerm, roles]);
+    
+    // Apply sorting
+    result = result.sort((a, b) => {
+      let aValue: any = a[sortField];
+      let bValue: any = b[sortField];
 
-  // --- DELETE ROLE ---
+      if (sortField === "createdAt") {
+        aValue = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        bValue = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      }
+
+      if (aValue === undefined || aValue === null) return sortDirection === "asc" ? -1 : 1;
+      if (bValue === undefined || bValue === null) return sortDirection === "asc" ? 1 : -1;
+
+      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
+      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
+      return 0;
+    });
+
+    setFilteredRoles(result);
+  }, [searchTerm, roles, sortField, sortDirection]);
+
+  // Delete role
   const deleteRole = async () => {
     if (!deleteId) return;
     try {
@@ -79,7 +134,7 @@ export default function RolesTable() {
     }
   };
 
-  // --- DELETE MULTIPLE ROLES ---
+  // Delete multiple roles
   const deleteMultipleRoles = async () => {
     if (selectedRoles.length === 0) return;
     try {
@@ -114,7 +169,7 @@ export default function RolesTable() {
     }
   };
 
-  const displayedRoles = filteredRoles.length > 0 ? filteredRoles : roles;
+  const displayedRoles = filteredRoles;
   const allSelected = selectedRoles.length > 0 && selectedRoles.length === displayedRoles.length;
   const someSelected = selectedRoles.length > 0 && selectedRoles.length < displayedRoles.length;
 
@@ -123,150 +178,266 @@ export default function RolesTable() {
     return JSON.parse(localStorage.getItem("hiddenRoles") || "[]");
   };
 
-  // --- ADD ROLE ---
-const handleAddRole = async () => {
-  if (!newRoleName.trim()) return;
-  setLoading(true);
-  try {
-    const res = await fetch("/api/roles/index1", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newRoleName }),
-    });
+  // Add role
+  const handleAddRole = async () => {
+    if (!newRoleName.trim()) return;
+    setLoading(true);
+    try {
+      const res = await fetch("/api/roles/index1", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newRoleName }),
+      });
 
-    if (!res.ok) throw new Error("Failed to add role");
-    const newRole: Role = await res.json(); // API نقش جدید را برمی‌گرداند
+      if (!res.ok) throw new Error("Failed to add role");
+      const newRole: Role = await res.json();
 
-    // اضافه کردن نقش جدید به ابتدای جدول
-    setRoles(prevRoles => [newRole, ...prevRoles]);
-    setNewRoleName("");
-  } catch (error) {
-    console.error(error);
-  } finally {
-    setLoading(false);
-  }
-};
-
-
-  // --- UPDATE ROLE IN STATE (بدون تغییر جایگاه) ---
-  const updateRoleInState = (updatedRole: Role) => {
-    setRoles(prevRoles =>
-      prevRoles.map(role =>
-        role.id === updatedRole.id ? updatedRole : role
-      )
-    );
+      setRoles(prevRoles => [newRole, ...prevRoles]);
+      setNewRoleName("");
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleSort = (field: "name" | "createdAt" | "userCount") => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  };
+
+  const SortableHeader = ({ field, children }: { field: "name" | "createdAt" | "userCount"; children: React.ReactNode }) => (
+    <div 
+      className="flex items-center justify-center gap-2 cursor-pointer hover:text-gray-900 transition-colors"
+      onClick={() => handleSort(field)}
+    >
+      {children}
+      <FaSearch className={`text-gray-400 text-xs ${sortField === field ? "text-blue-500" : ""}`} />
+    </div>
+  );
 
   return (
     <AdminLayout>
-      <div>
-        {/* Header */}
-        <div className="flex justify-between mb-10 border-b-4 border-gray-200 pb-6">
-          <h1 className="font-semibold">مدیریت نقش‌ها</h1>
-          <div className="flex justify-end w-1/3 gap-3">
-            <input
-              type="text"
-              placeholder="جستجو..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="w-1/2 bg-gray-100 p-2 border rounded-md shadow-sm text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-            
-            <button
-              onClick={() => router.push("/roles/add")}
-              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
-            >
-              <FaPlus /> افزودن نقش جدید
-            </button>
-          </div>
-        </div>
+      <div className="min-h-screen bg-gray-50/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Header Section */}
+          <div className="mb-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">مدیریت نقش‌ها</h1>
+                <p className="mt-2 text-sm text-gray-600">
+                  مدیریت و سازماندهی نقش‌های کاربری سیستم
+                </p>
+              </div>
 
-        {/* Bulk delete */}
-        {selectedRoles.length > 0 && (
-          <div className="flex items-center gap-3 mb-4">
-            <button
-              className="px-4 py-1 rounded text-white bg-red-600 hover:bg-red-700"
-              onClick={() => setIsDeleteMultipleModalOpen(true)}
-            >
-              حذف انتخاب شده‌ها
-            </button>
-            <span className="text-sm text-gray-600">{selectedRoles.length} نقش انتخاب شده است</span>
-          </div>
-        )}
+              <div className="flex flex-col sm:flex-row gap-4">
+                {selectedRoles.length > 0 && (
+                  <button
+                    onClick={() => setIsDeleteMultipleModalOpen(true)}
+                    className="flex items-center justify-center gap-2 bg-red-500 text-white px-6 py-3 rounded-xl shadow-sm hover:bg-red-600 transition-all duration-200 font-medium"
+                  >
+                    <FaTrash className="text-sm" />
+                    حذف {selectedRoles.length} نقش
+                  </button>
+                )}
 
-        {/* Table */}
-        <div className="overflow-hidden rounded-xl border bg-white">
-          <div className="min-w-[600px]">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableCell isHeader className="px-5 py-4 text-center border">
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      ref={input => { if (input) input.indeterminate = someSelected; }}
-                      onChange={toggleSelectAll}
-                    />
-                  </TableCell>
-                  <TableCell isHeader className="px-5 py-4 text-center border">تصویر</TableCell>
-                  <TableCell isHeader className="px-5 py-4 text-center border">عنوان</TableCell>
-                  <TableCell isHeader className="px-5 py-4 text-center border">عملیات</TableCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {displayedRoles.map(role => (
-                  <TableRow key={role.id}>
-                    <TableCell className="px-5 py-4 border text-center">
+                <button
+                  onClick={() => router.push("/roles/add")}
+                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-xl shadow-sm hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium"
+                >
+                  <FaPlus className="text-sm" />
+                  افزودن نقش جدید
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Search Section */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+            <div className="flex flex-col lg:flex-row gap-4">
+              <div className="flex-1 relative">
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                  <FaSearch />
+                </div>
+                <input
+                  type="text"
+                  placeholder="جستجو بر اساس نام نقش..."
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Table Section */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            {/* Table Header with Stats */}
+            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-gray-700">
+                    {displayedRoles.length} نقش
+                  </span>
+                  {selectedRoles.length > 0 && (
+                    <span className="text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
+                      {selectedRoles.length} مورد انتخاب شده
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto">
+              <Table className="min-w-full">
+                <TableHeader className="bg-gray-50/80">
+                  <TableRow className="border-b border-gray-100">
+                    <TableCell isHeader className="px-6 py-4 text-center w-12">
                       <input
                         type="checkbox"
-                        checked={selectedRoles.includes(role.id)}
-                        onChange={() => toggleRoleSelection(role.id)}
+                        checked={allSelected}
+                        ref={input => { if (input) input.indeterminate = someSelected; }}
+                        onChange={toggleSelectAll}
+                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
                       />
                     </TableCell>
-                    <TableCell className="px-5 py-4 border text-center">
-                      {role.imageUrl ? (
-                        <Image
-                          src={role.imageUrl}
-                          alt={`تصویر نقش ${role.name}`}
-                          width={70}
-                          height={70}
-                          className="rounded object-cover mx-auto block"
-                        />
-                      ) : <span className="text-gray-400">بدون تصویر</span>}
-                    </TableCell>
-                    <TableCell className="px-5 py-4 border text-center">{role.name}</TableCell>
-                    <TableCell className="px-5 py-4 border text-center">
-                      <div className="flex justify-evenly gap-3">
-                        <button onClick={() => router.push(`/roles/edit/${role.id}`)} className="text-blue-600 hover:underline flex items-center gap-1">
-                          <FaEdit /> ویرایش
-                        </button>
-                        <button onClick={() => { setDeleteId(role.id); setIsModalOpen(true); }} className="text-red-600 hover:underline flex items-center gap-1">
-                          <FaTrash /> حذف
-                        </button>
+                    <TableCell isHeader className="px-6 py-4 text-center font-semibold text-gray-700">
+                      <div className="flex items-center justify-center gap-2">
+                        <FaImage className="text-gray-400 text-sm" />
+                        تصویر
                       </div>
                     </TableCell>
+                    <TableCell isHeader className="px-6 py-4 text-center font-semibold text-gray-700">
+                      <SortableHeader field="name">
+                        نام نقش
+                      </SortableHeader>
+                    </TableCell>
+                    <TableCell isHeader className="px-6 py-4 text-center font-semibold text-gray-700">
+                      <SortableHeader field="userCount">
+                        <div className="flex items-center justify-center gap-2">
+                          <FaUsers className="text-gray-400 text-sm" />
+                          تعداد کاربران
+                        </div>
+                      </SortableHeader>
+                    </TableCell>
+
+                    <TableCell isHeader className="px-6 py-4 text-center font-semibold text-gray-700">
+                      عملیات
+                    </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+
+                <TableBody className="divide-y divide-gray-100">
+                  {loading ? (
+                    <TableRow>
+                      <TableCell className="px-6 py-12 text-center">
+                        <div className="flex flex-col items-center justify-center gap-3">
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                          <span className="text-gray-500">در حال بارگذاری نقش‌ها...</span>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : displayedRoles.length === 0 ? (
+                    <TableRow>
+                      <TableCell className="px-6 py-12 text-center">
+                        <div className="flex flex-col items-center justify-center gap-3 text-gray-500">
+                          <FaUsers className="text-3xl opacity-50" />
+                          <span className="text-lg">نقشی یافت نشد</span>
+                          {searchTerm && (
+                            <button
+                              onClick={() => setSearchTerm("")}
+                              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                            >
+                              پاک کردن جستجو
+                            </button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : displayedRoles.map(role => (
+                    <TableRow 
+                      key={role.id} 
+                      className="hover:bg-gray-50/50 transition-colors duration-150 border-b border-gray-100 last:border-b-0"
+                    >
+                      <TableCell className="px-6 py-4 text-center">
+                        <input
+                          type="checkbox"
+                          checked={selectedRoles.includes(role.id)}
+                          onChange={() => toggleRoleSelection(role.id)}
+                          className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                        />
+                      </TableCell>
+                      <TableCell className="px-6 py-4 text-center">
+                        <div className="flex justify-center">
+                          {role.imageUrl ? (
+                            <Image
+                              src={role.imageUrl}
+                              alt={`تصویر نقش ${role.name}`}
+                              width={50}
+                              height={50}
+                              className="rounded-lg object-cover border-2 border-white shadow-sm"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center border-2 border-white shadow-sm">
+                              <FaUsers className="text-gray-400 text-lg" />
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-6 py-4 text-center">
+                        <div className="font-medium text-gray-900">{role.name}</div>
+                      </TableCell>
+                      <TableCell className="px-6 py-4 text-center">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                          {role.userCount || 0}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-6 py-4">
+                        <div className="flex items-center justify-center gap-3">
+                          <button 
+                            onClick={() => router.push(`/roles/edit/${role.id}`)}
+                            className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
+                            title="ویرایش"
+                          >
+                            <FaEdit className="text-sm" />
+                          </button>
+                          <button
+                            onClick={() => { setDeleteId(role.id); setIsModalOpen(true); }}
+                            className="flex items-center gap-1.5 text-red-600 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-all duration-200"
+                            title="حذف"
+                          >
+                            <FaTrash className="text-sm" />
+                          </button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </div>
-
-        {/* Modals */}
-        <ConfirmModal
-          isOpen={isModalOpen}
-          message="آیا مطمئن هستید که می‌خواهید این نقش را حذف کنید؟"
-          onConfirm={deleteRole}
-          onCancel={() => { setIsModalOpen(false); setDeleteId(null); }}
-        />
-
-        <ConfirmModal
-          isOpen={isDeleteMultipleModalOpen}
-          message={`آیا مطمئن هستید که می‌خواهید ${selectedRoles.length} نقش انتخاب شده را حذف کنید؟`}
-          onConfirm={deleteMultipleRoles}
-          onCancel={() => setIsDeleteMultipleModalOpen(false)}
-        />
       </div>
+
+      {/* Modals */}
+      <ConfirmModal
+        isOpen={isModalOpen}
+        message="آیا از حذف این نقش اطمینان دارید؟ این عمل غیرقابل بازگشت است."
+        onConfirm={deleteRole}
+        onCancel={() => { setIsModalOpen(false); setDeleteId(null); }}
+      />
+
+      <ConfirmModal
+        isOpen={isDeleteMultipleModalOpen}
+        message={`آیا از حذف ${selectedRoles.length} نقش انتخاب شده اطمینان دارید؟ این عمل غیرقابل بازگشت است.`}
+        onConfirm={deleteMultipleRoles}
+        onCancel={() => setIsDeleteMultipleModalOpen(false)}
+      />
     </AdminLayout>
   );
 }

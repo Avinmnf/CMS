@@ -275,7 +275,7 @@ export default function PageViewsList() {
             <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
               <button
                 onClick={() =>
-                  window.open(`https://webofen.com${pv.url}`, "_blank")
+                  window.open(`${process.env.NEXT_PUBLIC_WEBOFEN}/${pv.url}`, "_blank")
                 }
                 className="p-2 hover:bg-gray-100 rounded-xl transition-colors duration-300"
               >

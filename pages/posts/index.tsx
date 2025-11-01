@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import AdminLayout from "../../layout/AdminLayout"
-import { FaPlus, FaEdit, FaTrash, FaEye } from 'react-icons/fa'
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import AdminLayout from "../../layout/AdminLayout";
+import { FaPlus, FaEdit, FaTrash, FaEye } from "react-icons/fa";
 import {
   Table,
   TableBody,
@@ -12,120 +12,121 @@ import {
   TableRow,
 } from "../../components/ui/table";
 import Image from "next/image";
-import ConfirmModal from '@/components/ui/ConfirmModal';
+import ConfirmModal from "@/components/ui/ConfirmModal";
 
 type Post = {
-  id: string
-  title: string
-  seoDescription?: string | null
-  createdAt?: string
-  imageUrl?: string | null
-  imageAlt?: string | null
-  status?: 'draft' | 'published' | 'scheduled' | null
-}
+  id: string;
+  slug: string;
+  title: string;
+  seoDescription?: string | null;
+  createdAt?: string;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  status?: "draft" | "published" | "scheduled" | null;
+};
 
 export default function PostsTable() {
-const [posts, setPosts] = useState<Post[]>([])
-  const [deleteId, setDeleteId] = useState<string | null>(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
-const [filteredPosts, setFilteredPosts] = useState<Post[]>([])
-  const [successMessage, setSuccessMessage] = useState('')
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filteredPosts, setFilteredPosts] = useState<Post[]>([]);
+  const [successMessage, setSuccessMessage] = useState("");
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
 
-  const router = useRouter()
+  const router = useRouter();
 
-// گرفتن لیست پست‌ها
-const fetchPosts = async () => {
-  try {
-    const res = await fetch('/api/posts')
-    const data = await res.json()
-    // اگر API برمی‌گردونه { posts: [...] }
-    setPosts(Array.isArray(data) ? data : data.posts || [])
-  } catch (err) {
-    console.error('Error loading posts:', err)
-  }
-}
-
-
-  useEffect(() => {
-    fetchPosts()
-  }, [])
+  // گرفتن لیست پست‌ها
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch("/api/posts");
+      const data = await res.json();
+      // اگر API برمی‌گردونه { posts: [...] }
+      setPosts(Array.isArray(data) ? data : data.posts || []);
+    } catch (err) {
+      console.error("Error loading posts:", err);
+    }
+  };
 
   useEffect(() => {
-    if (searchTerm.trim() === '') {
-      setFilteredPosts([])
-      return
+    fetchPosts();
+  }, []);
+
+  useEffect(() => {
+    if (searchTerm.trim() === "") {
+      setFilteredPosts([]);
+      return;
     }
     const matches = posts.filter((post) =>
       post.title.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    setFilteredPosts(matches)
-  }, [searchTerm, posts])
+    );
+    setFilteredPosts(matches);
+  }, [searchTerm, posts]);
 
   // حذف یک پست
   const deletePost = async () => {
-    if (!deleteId) return
+    if (!deleteId) return;
     try {
-      const res = await fetch(`/api/posts?id=${deleteId}`, { method: "DELETE" })
+      const res = await fetch(`/api/posts?id=${deleteId}`, {
+        method: "DELETE",
+      });
 
-      if (!res.ok) throw new Error('خطا در حذف پست')
-      alert('✅ پست با موفقیت حذف شد')
-      fetchPosts()
+      if (!res.ok) throw new Error("خطا در حذف پست");
+      alert("✅ پست با موفقیت حذف شد");
+      fetchPosts();
     } catch (error) {
-      console.error('Delete error:', error)
-      alert('❌ حذف پست انجام نشد')
+      console.error("Delete error:", error);
+      alert("❌ حذف پست انجام نشد");
     } finally {
-      setIsModalOpen(false)
-      setDeleteId(null)
+      setIsModalOpen(false);
+      setDeleteId(null);
     }
-  }
+  };
 
   // حذف گروهی
-const bulkDeletePosts = async () => {
-  if (selectedIds.length === 0) return;
-  try {
-    const res = await fetch(`/api/posts?ids=${selectedIds.join(",")}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) throw new Error("خطا در حذف گروهی");
+  const bulkDeletePosts = async () => {
+    if (selectedIds.length === 0) return;
+    try {
+      const res = await fetch(`/api/posts?ids=${selectedIds.join(",")}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("خطا در حذف گروهی");
 
-    alert("✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد");
-    setSelectedIds([]);
-    fetchPosts();
-  } catch (error) {
-    console.error("Bulk delete error:", error);
-    alert("❌ حذف گروهی با خطا مواجه شد");
-  } finally {
-    setIsBulkDeleteModalOpen(false);
-  }
-};
+      alert("✅ حذف انتخاب‌ شده‌ها با موفقیت انجام شد");
+      setSelectedIds([]);
+      fetchPosts();
+    } catch (error) {
+      console.error("Bulk delete error:", error);
+      alert("❌ حذف گروهی با خطا مواجه شد");
+    } finally {
+      setIsBulkDeleteModalOpen(false);
+    }
+  };
 
   // تغییر انتخاب تکی
   const toggleSelectId = (id: string) => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    )
-  }
+    );
+  };
 
   // انتخاب همه
   const toggleSelectAll = () => {
-    const currentPosts = searchTerm.trim() ? filteredPosts : posts
+    const currentPosts = searchTerm.trim() ? filteredPosts : posts;
     if (selectedIds.length === currentPosts.length) {
-      setSelectedIds([])
+      setSelectedIds([]);
     } else {
-      setSelectedIds(currentPosts.map((p) => p.id))
+      setSelectedIds(currentPosts.map((p) => p.id));
     }
-  }
+  };
 
-  const currentPosts = searchTerm.trim() ? filteredPosts : posts
+  const currentPosts = searchTerm.trim() ? filteredPosts : posts;
 
   return (
     <AdminLayout>
       <div className="relative min-h-[400px]">
-
         {/* پیام موفقیت */}
         {successMessage && (
           <div className="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-green-600 text-white py-2 px-6 rounded-lg shadow-lg z-50 animate-fade-in-out">
@@ -148,14 +149,25 @@ const bulkDeletePosts = async () => {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full bg-gray-100 p-2 border rounded-md shadow-sm text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
-              <svg className="w-[15px] absolute left-3 bottom-[17px]" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <svg
+                className="w-[15px] absolute left-3 bottom-[17px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M11.5 21C16.7 21 21 16.7 21 11.5C21 6.3 16.7 2 11.5 2C6.3 2 2 6.3 2 11.5C2 16.7 6.3 21 11.5 21Z"
-                  stroke="#292D32" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+                  stroke="#292D32"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
                 <path
                   d="M22 22L20 20"
-                  stroke="#292D32" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+                  stroke="#292D32"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
               </svg>
             </div>
@@ -173,7 +185,7 @@ const bulkDeletePosts = async () => {
             )}
 
             <button
-              onClick={() => router.push('/posts/add')}
+              onClick={() => router.push("/posts/add")}
               className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
             >
               <FaPlus /> افزودن پست جدید
@@ -195,7 +207,10 @@ const bulkDeletePosts = async () => {
                       {/* چک‌باکس انتخاب همه */}
                       <input
                         type="checkbox"
-                        checked={selectedIds.length === currentPosts.length && currentPosts.length > 0}
+                        checked={
+                          selectedIds.length === currentPosts.length &&
+                          currentPosts.length > 0
+                        }
                         onChange={toggleSelectAll}
                         aria-label="انتخاب همه"
                       />
@@ -207,28 +222,43 @@ const bulkDeletePosts = async () => {
                     >
                       عنوان
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
+                    <TableCell
+                      isHeader
+                      className="px-5 py-3 font-semibold text-gray-500 text-center border-r"
+                    >
                       توضیحات
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
+                    <TableCell
+                      isHeader
+                      className="px-5 py-3 font-semibold text-gray-500 text-center border-r"
+                    >
                       تاریخ
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
+                    <TableCell
+                      isHeader
+                      className="px-5 py-3 font-semibold text-gray-500 text-center border-r"
+                    >
                       عملیات
                     </TableCell>
-                    <TableCell isHeader className="px-5 py-3 font-semibold text-gray-500 text-center border-r">
+                    <TableCell
+                      isHeader
+                      className="px-5 py-3 font-semibold text-gray-500 text-center border-r"
+                    >
                       وضعیت
                     </TableCell>
                   </TableRow>
                 </TableHeader>
 
                 <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-                
-                 {currentPosts
+                  {currentPosts
                     .slice()
                     .sort((a, b) => {
-                      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-                      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                      const dateA = a.createdAt
+                        ? new Date(a.createdAt).getTime()
+                        : 0;
+                      const dateB = b.createdAt
+                        ? new Date(b.createdAt).getTime()
+                        : 0;
                       return dateB - dateA; // جدیدترین اول
                     })
                     .map((post) => (
@@ -249,11 +279,11 @@ const bulkDeletePosts = async () => {
                               <Image
                                 width={320}
                                 height={340}
-                                src={post.imageUrl || ''}
-                                alt={post.imageAlt || 'Post image'}
+                                src={post.imageUrl || ""}
+                                alt={post.imageAlt || "Post image"}
                                 className="object-cover w-full h-full"
                                 onError={(e) => {
-                                  (e.target as HTMLImageElement).src = ''
+                                  (e.target as HTMLImageElement).src = "";
                                 }}
                               />
                             </div>
@@ -268,36 +298,46 @@ const bulkDeletePosts = async () => {
                         <TableCell className="px-5 py-4 text-start text-gray-600 border">
                           {post.seoDescription
                             ? post.seoDescription.length > 80
-                              ? post.seoDescription.slice(0, 80) + '...'
+                              ? post.seoDescription.slice(0, 80) + "..."
                               : post.seoDescription
-                            : '-'}
+                            : "-"}
                         </TableCell>
-
 
                         <TableCell className="p-5 text-start text-gray-500 border">
                           {post.createdAt
-                            ? new Date(post.createdAt).toLocaleDateString('fa-IR')
-                            : '-'}
+                            ? new Date(post.createdAt).toLocaleDateString(
+                                "fa-IR"
+                              )
+                            : "-"}
                         </TableCell>
 
                         <TableCell className="px-5 py-4 text-start border">
                           <div className="flex items-center justify-between gap-4">
                             <button
-
-                              className="flex items-center gap-1 text-green-600 hover:underline"
+                              onClick={() =>
+                                window.open(
+                                  `${process.env.NEXT_PUBLIC_WEBOFEN}/articles/${post.slug}`,
+                                  "_blank"
+                                )
+                              }
+                              className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
+                              title="مشاهده"
                             >
-                              <FaEye /> نمایش
+                              <FaEye className="text-sm" />
                             </button>
+
                             <button
-                              onClick={() => router.push(`/posts/edit/${post.id}`)}
+                              onClick={() =>
+                                router.push(`/posts/edit/${post.id}`)
+                              }
                               className="flex items-center justify-between gap-1 text-blue-600 hover:underline"
                             >
                               <FaEdit /> ویرایش
                             </button>
                             <button
                               onClick={() => {
-                                setDeleteId(post.id)
-                                setIsModalOpen(true)
+                                setDeleteId(post.id);
+                                setIsModalOpen(true);
                               }}
                               className="flex items-center gap-1 text-red-600 hover:underline"
                             >
@@ -308,23 +348,23 @@ const bulkDeletePosts = async () => {
 
                         <TableCell
                           className={`text-sm text-center ${
-                            post.status === 'published'
-                              ? 'bg-green-50 text-green-950'
-                              : post.status === 'draft'
-                              ? 'bg-orange-100 text-yellow-800'
-                              : post.status === 'scheduled'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-gray-100 text-gray-600'
+                            post.status === "published"
+                              ? "bg-green-50 text-green-950"
+                              : post.status === "draft"
+                              ? "bg-orange-100 text-yellow-800"
+                              : post.status === "scheduled"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-gray-100 text-gray-600"
                           }`}
                         >
                           <span>
-                            {post.status === 'published'
-                              ? 'منتشر شده'
-                              : post.status === 'draft'
-                              ? 'پیش‌ نویس'
-                              : post.status === 'scheduled'
-                              ? 'زمان‌ بندی شده'
-                              : 'نامشخص'}
+                            {post.status === "published"
+                              ? "منتشر شده"
+                              : post.status === "draft"
+                              ? "پیش‌ نویس"
+                              : post.status === "scheduled"
+                              ? "زمان‌ بندی شده"
+                              : "نامشخص"}
                           </span>
                         </TableCell>
                       </TableRow>
@@ -342,8 +382,8 @@ const bulkDeletePosts = async () => {
         message="آیا مطمئن هستید که می‌خواهید این پست را حذف کنید؟"
         onConfirm={deletePost}
         onCancel={() => {
-          setIsModalOpen(false)
-          setDeleteId(null)
+          setIsModalOpen(false);
+          setDeleteId(null);
         }}
       />
 
@@ -379,5 +419,5 @@ const bulkDeletePosts = async () => {
         }
       `}</style>
     </AdminLayout>
-  )
+  );
 }

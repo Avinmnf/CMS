@@ -881,7 +881,7 @@ body {
 }
 @font-face {
   font-family: shabnam;
-  src: url("/images/fonts/Shabnam-thin.woff2");
+  src: url("/fonts/Shabnam-thin.woff2");
   font-display: swap
 }
 .resizable-image input[type='range'] {
