@@ -175,34 +175,107 @@
   --z-index-999999: 999999;
 }
 .tipeditor {
-  font-size: 2.25rem; /* ~36px */
-  font-weight: 800;
-  color: #2c3e50;
+  font-size: 2.25rem;
+  font-weight: 500;
+  color: #242424;
   margin-top: 2rem;
 }
-
-.tiptap h2 {
-  font-size: 1.875rem; /* ~30px */
-  font-weight: 600;
-  color: #2c3e50;
-  margin-top: 2rem;
-}
-
-.space-y-2 h3 {
-  font-size: 1.25rem; /* ~24px */
+.tiptap h1 {
+    font-size: 1.8rem;
   font-weight: 400;
-  color: #2c3e50;
+  color: #242424;
+  margin-top: 2rem;
+}
+.tiptap h2 {
+  font-size: 1.8rem;
+  font-weight: 400;
+  color: #242424;
+  margin-top: 2rem;
+}
+
+.tiptap h3 {
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: #242424;
   margin-top: 2rem;
 }
 
 .tiptap h4 {
-  font-size: 0.75rem; /* ~20px */
-  font-weight: 200;
+  font-size: 1.3rem;
+  font-weight: 400;
   color: #2c3e50;
   margin-top: 2rem;
 }
+.tiptap-container ul,
+.tiptap-container ol {
+  list-style-position: outside; /* keep bullet outside text block */
+  padding-right: 2rem;
+  padding-top: 1rem; /* creates gap between marker and edge */
+  margin: 0; /* optional, remove browser default margins */
+}
+.tableWrapper{
+    border: 2px solid #d1d5db; /* gray-300 */
+      border-radius: 8px;
 
 
+}
+/* Table container */
+.tiptap table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  overflow: hidden;
+}
+
+/* Table header */
+.tiptap th {
+  background-color: #f9fafb; /* gray-50 */
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid #d1d5db;
+  padding: 8px 12px;
+  color: #374151; /* gray-700 */
+}
+
+/* Table cells */
+.tiptap td {
+  border: 1px solid #d1d5db;
+  padding: 8px 12px;
+  text-align: center;
+  color: #4b5563; /* gray-600 */
+  vertical-align: middle;
+}
+
+/* Optional: Add subtle hover effect on rows */
+.tiptap tr:hover td {
+  background-color: #f3f4f6; /* gray-100 */
+}
+
+/* Optional: make selected table cells stand out */
+.tiptap .selectedCell {
+  position: relative;
+}
+
+.tiptap .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 123, 255, 0.1);
+  pointer-events: none;
+  border: 2px solid #3b82f6; /* blue-500 */
+}
+
+/* Optional: make resizing handles visible if using resizable tables */
+.tiptap .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-color: #3b82f6;
+  cursor: col-resize;
+  user-select: none;
+}
 
 
 

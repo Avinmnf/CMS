@@ -12,13 +12,13 @@ import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import ImageSelector from "@/components/uppy/imageselector";
 import Image from "next/image";
-import { 
-  FaSave, 
-  FaTimes, 
-  FaImage, 
-  FaVideo, 
-  FaLink, 
-  FaSearch, 
+import {
+  FaSave,
+  FaTimes,
+  FaImage,
+  FaVideo,
+  FaLink,
+  FaSearch,
   FaFileAlt,
   FaFolder,
   FaTag,
@@ -30,8 +30,8 @@ import {
   FaExclamationCircle,
   FaTrash,
   FaGlobe,
-  FaCheck
-} from 'react-icons/fa';
+  FaCheck,
+} from "react-icons/fa";
 
 type SelectedMedia = {
   id: string;
@@ -77,12 +77,18 @@ export default function EditPost() {
   const [categoryId, setCategoryId] = useState("");
   const [tags, setTags] = useState<{ id?: string; name: string }[]>([]);
   const [tagInput, setTagInput] = useState("");
-  const [currentTags, setCurrentTags] = useState<{ id: string; name: string }[]>([]);
-  const [suggestions, setSuggestions] = useState<{ id: string; name: string }[]>([]);
+  const [currentTags, setCurrentTags] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [suggestions, setSuggestions] = useState<
+    { id: string; name: string }[]
+  >([]);
   const recommendedTag = "پیشنهاد شده";
 
   // Post status and scheduling
-  const [postStatus, setPostStatus] = useState<"draft" | "published" | "scheduled">("draft");
+  const [postStatus, setPostStatus] = useState<
+    "draft" | "published" | "scheduled"
+  >("draft");
   const [publishDate, setPublishDate] = useState<any>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
@@ -96,15 +102,21 @@ export default function EditPost() {
   const [modalMode, setModalMode] = useState<"image" | "video">("image");
 
   // Product categories
-  const [productCategories, setProductCategories] = useState<ProductCategory[]>([]);
-  const [selectedProductCategoryIds, setSelectedProductCategoryIds] = useState<string[]>([]);
+  const [productCategories, setProductCategories] = useState<ProductCategory[]>(
+    []
+  );
+  const [selectedProductCategoryIds, setSelectedProductCategoryIds] = useState<
+    string[]
+  >([]);
 
   const fetchProductCategories = async () => {
     try {
       const res = await fetch("/api/product-categories");
       const data: ProductCategory[] = await res.json();
       if (Array.isArray(data)) {
-        const filtered = data.filter((category) => category.title !== "بدون دسته بندی");
+        const filtered = data.filter(
+          (category) => category.title !== "بدون دسته بندی"
+        );
         setProductCategories(filtered);
       }
     } catch (err) {
@@ -122,7 +134,9 @@ export default function EditPost() {
       return;
     }
     try {
-      const res = await fetch(`/api/tagsearch/tagsearch?query=${encodeURIComponent(query)}`);
+      const res = await fetch(
+        `/api/tagsearch/tagsearch?query=${encodeURIComponent(query)}`
+      );
       const data = await res.json();
       setSuggestions(data.tags || []);
     } catch (err) {
@@ -206,7 +220,9 @@ export default function EditPost() {
           setPostStatus(post.status);
           setCategoryId(post.category?.id || "");
           setTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })));
-          setCurrentTags(post.tags.map((t: any) => ({ id: t.id, name: t.name })));
+          setCurrentTags(
+            post.tags.map((t: any) => ({ id: t.id, name: t.name }))
+          );
           setPublishDate(post.publishDate ? new Date(post.publishDate) : null);
           setAllowScheduling(post.status !== "published");
 
@@ -256,9 +272,9 @@ export default function EditPost() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!title.trim()) {
-      setStatus('❌ عنوان پست الزامی است');
+      setStatus("❌ عنوان پست الزامی است");
       return;
     }
 
@@ -317,7 +333,6 @@ export default function EditPost() {
 
   const handleSuccessModalClose = () => {
     setShowSuccessModal(false);
-    router.push('/posts');
   };
 
   // Image & folders fetch
@@ -344,36 +359,51 @@ export default function EditPost() {
       onChange: setTitle,
       placeholder: "عنوان پست را وارد کنید...",
       icon: FaFileAlt,
-      required: true
+      required: true,
     },
     {
       label: "آدرس صفحه (Slug)",
       value: slug,
       onChange: setSlug,
       placeholder: "آدرس صفحه را وارد کنید...",
-      icon: FaLink
+      icon: FaLink,
     },
     {
       label: "عنوان سئو",
       value: seoTitle,
       onChange: setSeoTitle,
       placeholder: "عنوان سئو را وارد کنید...",
-      icon: FaSearch
+      icon: FaSearch,
     },
     {
       label: "آدرس کنونیکال",
       value: canonical,
       onChange: setCanonical,
       placeholder: "آدرس کنونیکال را وارد کنید...",
-      icon: FaLink
-    }
+      icon: FaLink,
+    },
   ];
 
   const switchOptions = [
-    { label: "اسلایدر", checked: isSlider, setter: setIsSlider, icon: FaSlidersH },
+    {
+      label: "اسلایدر",
+      checked: isSlider,
+      setter: setIsSlider,
+      icon: FaSlidersH,
+    },
     { label: "ویژه", checked: isFeature, setter: setIsFeature, icon: FaStar },
-    { label: "مهم", checked: isImportant, setter: setIsImportant, icon: FaExclamationCircle },
-    { label: "حذف‌ شده", checked: isDeleted, setter: setIsDeleted, icon: FaTrash }
+    {
+      label: "مهم",
+      checked: isImportant,
+      setter: setIsImportant,
+      icon: FaExclamationCircle,
+    },
+    {
+      label: "حذف‌ شده",
+      checked: isDeleted,
+      setter: setIsDeleted,
+      icon: FaTrash,
+    },
   ];
 
   if (loading) {
@@ -382,7 +412,9 @@ export default function EditPost() {
         <div className="min-h-screen bg-gray-50/30 flex items-center justify-center">
           <div className="flex flex-col items-center justify-center gap-4">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            <span className="text-gray-600">در حال بارگذاری اطلاعات پست...</span>
+            <span className="text-gray-600">
+              در حال بارگذاری اطلاعات پست...
+            </span>
           </div>
         </div>
       </AdminLayout>
@@ -411,38 +443,55 @@ export default function EditPost() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                 <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
                   <FaFileAlt className="text-blue-600" size={24} />
-                  <h2 className="text-xl font-semibold text-gray-800">فرم ویرایش پست</h2>
+                  <h2 className="text-xl font-semibold text-gray-800">
+                    فرم ویرایش پست
+                  </h2>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Input Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {inputFields.map(({ label, value, onChange, placeholder, icon: Icon, required }) => (
-                      <div key={label} className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                          {label} {required && <span className="text-red-500">*</span>}
-                        </label>
-                        <div className="relative">
-                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-                            <Icon size={18} />
+                    {inputFields.map(
+                      ({
+                        label,
+                        value,
+                        onChange,
+                        placeholder,
+                        icon: Icon,
+                        required,
+                      }) => (
+                        <div key={label} className="space-y-2">
+                          <label className="block text-sm font-medium text-gray-700">
+                            {label}{" "}
+                            {required && (
+                              <span className="text-red-500">*</span>
+                            )}
+                          </label>
+                          <div className="relative">
+                            <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                              <Icon size={18} />
+                            </div>
+                            <input
+                              type="text"
+                              value={value}
+                              onChange={(e) => onChange(e.target.value)}
+                              placeholder={placeholder}
+                              className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
+                            />
                           </div>
-                          <input
-                            type="text"
-                            value={value}
-                            onChange={(e) => onChange(e.target.value)}
-                            placeholder={placeholder}
-                            className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
-                          />
                         </div>
-                      </div>
-                    ))}
+                      )
+                    )}
                   </div>
 
                   {/* Description Fields */}
                   <div className="grid grid-cols-1 gap-6">
                     <div className="space-y-2">
                       <label className="block text-sm font-medium text-gray-700">
-                        <FaFileAlt className="inline ml-1 text-gray-400" size={16} />
+                        <FaFileAlt
+                          className="inline ml-1 text-gray-400"
+                          size={16}
+                        />
                         توضیحات پست
                       </label>
                       <textarea
@@ -456,7 +505,10 @@ export default function EditPost() {
 
                     <div className="space-y-2">
                       <label className="block text-sm font-medium text-gray-700">
-                        <FaSearch className="inline ml-1 text-gray-400" size={16} />
+                        <FaSearch
+                          className="inline ml-1 text-gray-400"
+                          size={16}
+                        />
                         توضیحات سئو
                       </label>
                       <textarea
@@ -475,28 +527,30 @@ export default function EditPost() {
                       تنظیمات پست
                     </label>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {switchOptions.map(({ label, checked, setter, icon: Icon }) => (
-                        <label
-                          key={label}
-                          className="flex items-center gap-3 cursor-pointer select-none p-3 rounded-lg hover:bg-white transition-colors duration-200"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => setter(e.target.checked)}
-                            className="peer hidden"
-                          />
-                          <span className="w-5 h-5 flex justify-center items-center rounded-md border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                            <FaCheck className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200" />
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <Icon className="text-gray-600 text-sm" />
-                            <span className="text-gray-700 font-medium text-sm">
-                              {label}
+                      {switchOptions.map(
+                        ({ label, checked, setter, icon: Icon }) => (
+                          <label
+                            key={label}
+                            className="flex items-center gap-3 cursor-pointer select-none p-3 rounded-lg hover:bg-white transition-colors duration-200"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => setter(e.target.checked)}
+                              className="peer hidden"
+                            />
+                            <span className="w-5 h-5 flex justify-center items-center rounded-md border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                              <FaCheck className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200" />
                             </span>
-                          </div>
-                        </label>
-                      ))}
+                            <div className="flex items-center gap-2">
+                              <Icon className="text-gray-600 text-sm" />
+                              <span className="text-gray-700 font-medium text-sm">
+                                {label}
+                              </span>
+                            </div>
+                          </label>
+                        )
+                      )}
                     </div>
                   </div>
 
@@ -522,7 +576,9 @@ export default function EditPost() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (!tags.some((tag) => tag.name === recommendedTag)) {
+                          if (
+                            !tags.some((tag) => tag.name === recommendedTag)
+                          ) {
                             setTags([...tags, { name: recommendedTag }]);
                           }
                         }}
@@ -603,7 +659,7 @@ export default function EditPost() {
                   <div className="flex justify-end gap-4 pt-4 border-t border-gray-100">
                     <button
                       type="button"
-                      onClick={() => router.push('/posts')}
+                      onClick={() => router.push("/posts")}
                       className="flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 transition-all duration-200 font-medium"
                     >
                       <FaArrowLeft />
@@ -636,7 +692,7 @@ export default function EditPost() {
                   <FaImage className="text-blue-600" />
                   رسانه شاخص
                 </h3>
-                
+
                 <div className="space-y-4">
                   {/* Image */}
                   {imageUrl && (
@@ -645,7 +701,9 @@ export default function EditPost() {
                         <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center">
                           <FaImage className="text-blue-600 text-xs" />
                         </div>
-                        <span className="text-sm font-medium text-gray-700">تصویر اصلی</span>
+                        <span className="text-sm font-medium text-gray-700">
+                          تصویر اصلی
+                        </span>
                       </div>
                       <div className="relative aspect-[5/3] bg-gray-100 rounded-lg overflow-hidden">
                         <Image
@@ -678,7 +736,9 @@ export default function EditPost() {
                         <div className="w-6 h-6 rounded-full bg-purple-100 flex items-center justify-center">
                           <FaVideo className="text-purple-600 text-xs" />
                         </div>
-                        <span className="text-sm font-medium text-gray-700">ویدیوی اصلی</span>
+                        <span className="text-sm font-medium text-gray-700">
+                          ویدیوی اصلی
+                        </span>
                       </div>
                       <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
                         <video
@@ -709,7 +769,9 @@ export default function EditPost() {
                   {!imageUrl && !videoUrl && (
                     <div className="text-center py-8 px-4 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
                       <FaImage className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                      <p className="text-gray-500 text-sm">رسانه شاخصی وجود ندارد</p>
+                      <p className="text-gray-500 text-sm">
+                        رسانه شاخصی وجود ندارد
+                      </p>
                     </div>
                   )}
                 </div>
@@ -756,7 +818,7 @@ export default function EditPost() {
                   <FaFolder className="text-blue-600" />
                   دسته‌بندی
                 </h3>
-                
+
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="block text-sm font-medium text-gray-700">
@@ -789,7 +851,9 @@ export default function EditPost() {
                           <input
                             type="checkbox"
                             value={cat.id}
-                            checked={selectedProductCategoryIds.includes(cat.id)}
+                            checked={selectedProductCategoryIds.includes(
+                              cat.id
+                            )}
                             onChange={(e) => {
                               if (e.target.checked) {
                                 setSelectedProductCategoryIds([
@@ -806,7 +870,9 @@ export default function EditPost() {
                             }}
                             className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
                           />
-                          <span className="text-sm text-gray-700">{cat.title}</span>
+                          <span className="text-sm text-gray-700">
+                            {cat.title}
+                          </span>
                         </label>
                       ))}
                     </div>
@@ -820,11 +886,12 @@ export default function EditPost() {
                   <FaCalendarAlt className="text-blue-600" />
                   تنظیمات انتشار
                 </h3>
-                
+
                 <div className="space-y-4">
                   {!allowScheduling ? (
                     <div className="bg-gray-100 p-3 rounded-lg text-gray-700 text-sm">
-                      این پست قبلاً منتشر شده است و نمی‌توان زمان انتشار آن را تغییر داد.
+                      این پست قبلاً منتشر شده است و نمی‌توان زمان انتشار آن را
+                      تغییر داد.
                     </div>
                   ) : (
                     <>
@@ -841,12 +908,14 @@ export default function EditPost() {
                           </span>
                           <FaCalendarAlt className="text-gray-400" />
                         </button>
-                        
+
                         {showCalendar && (
                           <div className="absolute top-full left-0 right-0 z-10 mt-2 bg-white border border-gray-200 rounded-xl shadow-lg p-4">
                             <Calendar
                               value={tempDate}
-                              onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
+                              onChange={(date: any) =>
+                                setTempDate(date ? new Date(date) : null)
+                              }
                               calendar={persian}
                               locale={persian_fa}
                               format="YYYY/MM/DD HH:mm"
@@ -878,7 +947,8 @@ export default function EditPost() {
 
                       {publishDate && (
                         <p className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
-                          زمان انتشار: {new Date(publishDate).toLocaleString("fa-IR")}
+                          زمان انتشار:{" "}
+                          {new Date(publishDate).toLocaleString("fa-IR")}
                         </p>
                       )}
                     </>
@@ -923,7 +993,9 @@ export default function EditPost() {
                       className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
                     />
                     <FaGlobe className="text-gray-400 text-sm" />
-                    <span className="text-sm text-gray-700">اجازه ایندکس توسط موتورهای جستجو</span>
+                    <span className="text-sm text-gray-700">
+                      اجازه ایندکس توسط موتورهای جستجو
+                    </span>
                   </label>
                 </div>
               </div>
@@ -937,7 +1009,9 @@ export default function EditPost() {
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden flex flex-col">
               <div className="flex-shrink-0 flex justify-between items-center p-6 border-b border-gray-200">
                 <h3 className="text-lg font-semibold text-gray-900">
-                  {modalMode === "image" ? "انتخاب تصویر شاخص" : "انتخاب ویدیوی شاخص"}
+                  {modalMode === "image"
+                    ? "انتخاب تصویر شاخص"
+                    : "انتخاب ویدیوی شاخص"}
                 </h3>
                 <button
                   onClick={() => setIsMediaModalOpen(false)}
@@ -972,20 +1046,17 @@ export default function EditPost() {
                   <FaCheckCircle className="text-green-600 text-2xl" />
                 </div>
               </div>
-              
+
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
                 موفقیت آمیز!
               </h3>
-              
-              <p className="text-gray-600 mb-6">
-                پست با موفقیت بروزرسانی شد.
-              </p>
-              
+
+              <p className="text-gray-600 mb-6">پست با موفقیت بروزرسانی شد</p>
               <button
                 onClick={handleSuccessModalClose}
                 className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium"
               >
-                بازگشت به لیست پست‌ها
+                بستن
               </button>
             </div>
           </div>
