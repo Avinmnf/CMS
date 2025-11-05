@@ -1,8 +1,22 @@
+"use client";
+
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminLayout from "@/layout/AdminLayout";
 import AverageRating from "@/components/rating/AverageRating";
-import { FaPlus, FaEdit, FaTrash, FaEye } from "react-icons/fa";
+import {
+  FaPlus,
+  FaEdit,
+  FaTrash,
+  FaEye,
+  FaSearch,
+  FaFilter,
+  FaSort,
+  FaBox,
+  FaCalendar,
+  FaTag,
+  FaLayerGroup,
+} from "react-icons/fa";
 import {
   Table,
   TableBody,
@@ -63,7 +77,7 @@ type Product = {
   createdAt?: string;
   category: Category;
   variants: Variant[];
-  status?: "published" | "draft" | "scheduled"; // اضافه شد
+  status?: "published" | "draft" | "scheduled";
 };
 
 export default function ProductsTable() {
@@ -84,6 +98,8 @@ export default function ProductsTable() {
   >({});
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortField, setSortField] = useState<"title" | "createdAt">("createdAt");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
   const router = useRouter();
 
@@ -127,11 +143,11 @@ export default function ProductsTable() {
         });
       });
 
-     const sortedProducts = [...fetchedProducts].sort(
-  (a, b) =>
-    new Date(b.createdAt || 0).getTime() -
-    new Date(a.createdAt || 0).getTime()
-);
+      const sortedProducts = [...fetchedProducts].sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime()
+      );
       setProducts(sortedProducts);
       setEditedVariants(initialVariants);
     } catch (err) {
@@ -159,6 +175,7 @@ export default function ProductsTable() {
       ? `/${cleaned}`
       : `/uploads/${cleaned}`;
   }
+
   function getPriceRange(variants: Variant[]) {
     if (!variants.length) return "-";
 
@@ -180,7 +197,6 @@ export default function ProductsTable() {
 
     if (!prices.length) return "-";
 
-    // مرتب‌سازی صعودی (از کم به زیاد)
     prices.sort((a, b) => a - b);
 
     const min = prices[0];
@@ -208,10 +224,10 @@ export default function ProductsTable() {
   }
 
   function toggleSelectAll() {
-    if (selectedIds.size === products.length) {
+    if (selectedIds.size === filteredProducts.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(products.map((p) => p.id)));
+      setSelectedIds(new Set(filteredProducts.map((p) => p.id)));
     }
   }
 
@@ -257,52 +273,129 @@ export default function ProductsTable() {
     }
   }
 
-async function saveVariant(variantId: string) {
-  const edited = editedVariants[variantId];
-  if (!edited) return;
+  async function saveVariant(variantId: string) {
+    const edited = editedVariants[variantId];
+    if (!edited) return;
 
-  const { price, deltaStock = 0, newPrice } = edited;
-  const updatedPrice = typeof newPrice === "number" && newPrice > 0 ? newPrice : price;
+    const { price, deltaStock = 0, newPrice } = edited;
+    const updatedPrice = typeof newPrice === "number" && newPrice > 0 ? newPrice : price;
 
-  if (deltaStock === 0 && updatedPrice === price) {
-    alert("تغییری اعمال نشده است.");
-    return;
+    if (deltaStock === 0 && updatedPrice === price) {
+      alert("تغییری اعمال نشده است.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/product-test/update-variant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ variantId, price: updatedPrice, deltaStock }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "خطا در ذخیره‌ سازی");
+
+      alert("✔️ اطلاعات با موفقیت ذخیره شد");
+
+      setEditedVariants((prev) => ({
+        ...prev,
+        [variantId]: { ...prev[variantId], deltaStock: 0, newPrice: undefined },
+      }));
+
+      await fetchProducts();
+    } catch (e) {
+      alert("❌ خطا در ذخیره‌ سازی");
+      console.error(e);
+    } finally {
+      setSaving(false);
+    }
   }
 
-  setSaving(true);
-  try {
-    const res = await fetch("/api/product-test/update-variant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ variantId, price: updatedPrice, deltaStock }),
+  // Filter and sort products
+  const filteredProducts = products
+    .filter((p) => !selectedCategoryId || p.category?.id === selectedCategoryId)
+    .filter((p) => {
+      const term = normalize(searchTerm);
+      if (!term) return true;
+
+      if (
+        normalize(p.title).includes(term) ||
+        normalize(p.slug).includes(term) ||
+        p.id.includes(term)
+      )
+        return true;
+
+      for (const variant of p.variants) {
+        for (const attrVal of variant.attributeValues) {
+          if (
+            normalize(attrVal.value).includes(term) ||
+            normalize(attrVal.attribute.name).includes(term)
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    })
+    .sort((a, b) => {
+      let aValue: any = a[sortField];
+      let bValue: any = b[sortField];
+
+      if (sortField === "createdAt") {
+        aValue = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        bValue = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      }
+
+      if (aValue === undefined || aValue === null)
+        return sortDirection === "asc" ? -1 : 1;
+      if (bValue === undefined || bValue === null)
+        return sortDirection === "asc" ? 1 : -1;
+
+      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
+      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
+      return 0;
     });
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? "خطا در ذخیره‌ سازی");
+  const handleSort = (field: "title" | "createdAt") => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  };
 
-    alert("✔️ اطلاعات با موفقیت ذخیره شد");
-
-    // فقط input ها ریست شوند، موجودی محلی را دستکاری نکنید
-    setEditedVariants((prev) => ({
-      ...prev,
-      [variantId]: { ...prev[variantId], deltaStock: 0, newPrice: undefined },
-    }));
-
-    // fetchProducts موجودی واقعی را می‌آورد
-    await fetchProducts();
-  } catch (e) {
-    alert("❌ خطا در ذخیره‌ سازی");
-    console.error(e);
-  } finally {
-    setSaving(false);
-  }
-}
+  const SortableHeader = ({
+    field,
+    children,
+  }: {
+    field: "title" | "createdAt";
+    children: React.ReactNode;
+  }) => (
+    <div
+      className="flex items-center justify-center gap-2 cursor-pointer hover:text-gray-900 transition-colors"
+      onClick={() => handleSort(field)}
+    >
+      {children}
+      <FaSort
+        className={`text-gray-400 text-xs ${
+          sortField === field ? "text-blue-500" : ""
+        }`}
+      />
+    </div>
+  );
 
   if (loading) {
     return (
       <AdminLayout>
-        <div className="py-20 text-center text-xl text-gray-700 font-semibold">
-          در حال بارگذاری محصولات...
+        <div className="min-h-screen bg-gray-50/30 flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center gap-3">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <span className="text-gray-500">
+              در حال بارگذاری محصولات...
+            </span>
+          </div>
         </div>
       </AdminLayout>
     );
@@ -310,362 +403,365 @@ async function saveVariant(variantId: string) {
 
   return (
     <AdminLayout>
-      <div className="mb-6 flex flex-wrap gap-3">
-        {selectedCategoryId && (
-          <div className="w-full">
-            <button
-              className="block px-4 py-2 rounded  text-sm text-blue-700  hover:bg-gray-200"
-              onClick={() => setSelectedCategoryId("")}
-            >
-              ⬅️ نمایش همه محصولات
-            </button>
+      <div className="min-h-screen bg-gray-50/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Header Section */}
+          <div className="mb-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  مدیریت محصولات
+                </h1>
+                <p className="mt-2 text-sm text-gray-600">
+                  سازماندهی و مدیریت محصولات فروشگاه
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                {selectedIds.size > 0 && (
+                  <button
+                    onClick={() => setIsBulkDeleteModalOpen(true)}
+                    className="flex items-center justify-center gap-2 bg-red-500 text-white px-6 py-3 rounded-xl shadow-sm hover:bg-red-600 transition-all duration-200 font-medium"
+                  >
+                    <FaTrash className="text-sm" />
+                    حذف {selectedIds.size} محصول
+                  </button>
+                )}
+
+                <button
+                  onClick={() => router.push("/products/add")}
+                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-xl shadow-sm hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium"
+                >
+                  <FaPlus className="text-sm" />
+                  افزودن محصول جدید
+                </button>
+              </div>
+            </div>
           </div>
-        )}
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            className={`px-4 py-2 rounded border text-sm transition ${
-              selectedCategoryId === cat.id
-                ? "bg-blue-600 text-white"
-                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-            }`}
-            onClick={() =>
-              setSelectedCategoryId(selectedCategoryId === cat.id ? "" : cat.id)
-            }
-          >
-            {cat.title}
-          </button>
-        ))}
-      </div>
 
-      <div className="mb-8 flex justify-between items-center flex-wrap gap-3">
-        <h1 className="text-3xl font-bold text-gray-900">لیست محصولات</h1>
-        <div className="flex items-center gap-3">
-          {/* دکمه حذف گروهی */}
-          {selectedIds.size > 0 && (
-            <button
-              onClick={() => setIsBulkDeleteModalOpen(true)}
-              className="flex items-center gap-2 bg-red-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300"
-              title="حذف دسته‌بندی‌های انتخاب شده"
-            >
-              <FaTrash /> حذف انتخابی ({selectedIds.size})
-            </button>
-          )}
-          <input
-            type="text"
-            placeholder="جستجوی محصول..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm max-w-xs"
-          />
-          <button
-            onClick={() => router.push("/products/add")}
-            className="bg-blue-600 text-white px-5 py-2 rounded shadow hover:bg-blue-700 flex gap-2 items-center"
-          >
-            <FaPlus /> افزودن محصول
-          </button>
-        </div>
-      </div>
+          {/* Category Filter Section */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <FaFilter className="text-gray-400 text-sm" />
+                <span className="text-sm font-medium text-gray-700">فیلتر بر اساس دسته‌بندی:</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                    selectedCategoryId === ""
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                  onClick={() => setSelectedCategoryId("")}
+                >
+                  همه محصولات
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                      selectedCategoryId === cat.id
+                        ? "bg-blue-600 text-white shadow-sm"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    }`}
+                    onClick={() => setSelectedCategoryId(cat.id)}
+                  >
+                    {cat.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
-      <div className="overflow-x-auto rounded border bg-white shadow min-w-[1102px]">
-        <Table>
-          <TableHeader className="bg-gray-100 text-sm text-gray-600 uppercase tracking-wider border-b border-gray-300">
-            <TableRow>
-              <TableCell className="text-center py-3 border-r border-gray-300">
+          {/* Search Section */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+            <div className="flex flex-col lg:flex-row gap-4">
+              <div className="flex-1 relative">
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                  <FaSearch />
+                </div>
                 <input
-                  type="checkbox"
-                  checked={
-                    selectedIds.size === products.length && products.length > 0
-                  }
-                  onChange={toggleSelectAll}
-                  className="w-4 h-4 accent-blue-600"
+                  type="text"
+                  placeholder="جستجو بر اساس عنوان، شناسه یا ویژگی‌ها..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
                 />
-              </TableCell>
-              <TableCell className="text-center py-3 border-x border-gray-300 ">
-                تصویر
-              </TableCell>
-              <TableCell className="text-center py-3 border-r border-gray-300">
-                عنوان / ترکیب
-              </TableCell>
-              <TableCell className="text-center py-3 border-r border-gray-300">
-                امتیاز
-              </TableCell>
-              <TableCell className="text-center py-3 border-r border-gray-300">
-                قیمت
-              </TableCell>
+              </div>
+            </div>
+          </div>
 
-              <TableCell className="text-center py-3 border-r border-gray-300">
-                موجودی
-              </TableCell>
-              <TableCell className="text-center py-3 border-r border-gray-300">
-                تاریخ
-              </TableCell>
-              <TableCell className="text-center py-3 border-r border-gray-300 ">
-                عملیات
-              </TableCell>
-              <TableCell className="text-center py-3 border-r border-gray-300 ">
-                وضعیت
-              </TableCell>
-            </TableRow>
-          </TableHeader>
+          {/* Table Section */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            {/* Table Header with Stats */}
+            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-gray-700">
+                    {filteredProducts.length} محصول
+                  </span>
+                  {selectedIds.size > 0 && (
+                    <span className="text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
+                      {selectedIds.size} مورد انتخاب شده
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
 
-          <TableBody>
-            {products
-              .filter(
-                (p) =>
-                  !selectedCategoryId || p.category?.id === selectedCategoryId
-              )
-              .filter((p) => {
-                const term = normalize(searchTerm);
-                if (!term) return true;
+            {/* Table */}
+            <div className="overflow-x-auto">
+              <Table className="min-w-full">
+                <TableHeader className="bg-gray-50/80">
+                  <TableRow className="border-b border-gray-100">
+                    <TableCell isHeader className="px-6 py-4 text-center w-12">
+                      <input
+                        type="checkbox"
+                        checked={
+                          selectedIds.size > 0 &&
+                          selectedIds.size === filteredProducts.length
+                        }
+                        onChange={toggleSelectAll}
+                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-center font-semibold text-gray-700"
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <FaBox className="text-gray-400 text-sm" />
+                        تصویر
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-right font-semibold text-gray-700"
+                    >
+                      <SortableHeader field="title">
+                        عنوان محصول
+                      </SortableHeader>
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-center font-semibold text-gray-700"
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <FaTag className="text-gray-400 text-sm" />
+                        امتیاز
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-center font-semibold text-gray-700"
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <FaLayerGroup className="text-gray-400 text-sm" />
+                        قیمت
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-center font-semibold text-gray-700"
+                    >
+                      موجودی
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-right font-semibold text-gray-700"
+                    >
+                      <SortableHeader field="createdAt">
+                        <div className="flex items-center justify-end gap-2">
+                          <FaCalendar className="text-gray-400 text-sm" />
+                          تاریخ ایجاد
+                        </div>
+                      </SortableHeader>
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-center font-semibold text-gray-700"
+                    >
+                      وضعیت
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-6 py-4 text-center font-semibold text-gray-700"
+                    >
+                      عملیات
+                    </TableCell>
+                  </TableRow>
+                </TableHeader>
 
-                if (
-                  normalize(p.title).includes(term) ||
-                  normalize(p.slug).includes(term) ||
-                  p.id.includes(term)
-                )
-                  return true;
-
-                for (const variant of p.variants) {
-                  for (const attrVal of variant.attributeValues) {
-                    if (
-                      normalize(attrVal.value).includes(term) ||
-                      normalize(attrVal.attribute.name).includes(term)
-                    ) {
-                      return true;
-                    }
-                  }
-                }
-                return false;
-              })
-              .flatMap((product) =>
-                selectedCategoryId
-                  ? product.variants.map((variant) => {
-                      const edited = editedVariants[variant.id] || {
-                        price: 0,
-                        stock: 0,
-                      };
-                      return (
-                        <TableRow
-                          key={variant.id}
-                          className="hover:bg-gray-50 transition border-b border-gray-300"
-                        >
-                          <TableCell className="text-center py-4 border-r border-gray-300">
-                            -
-                          </TableCell>
-                          <TableCell className="text-center text-sm font-semibold text-gray-800 border-r border-gray-300">
-                            <div>{product.title}</div>
-                            <div className="text-xs text-gray-500 mt-1">
-                              {variant.attributeValues
-                                .map((v) => `${v.attribute.name}: ${v.value}`)
-                                .join(" / ")}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center border-r border-gray-300">
-                            <p className="text-sm mb-1">
-                              قیمت فعلی: {edited.price.toLocaleString("fa-IR")}{" "}
-                              تومان
-                            </p>
-                            <input
-                              type="number"
-                              min="0"
-                              className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
-                              placeholder="قیمت جدید"
-                              value={edited.newPrice ?? ""}
-                              onChange={(e) => {
-                                const value = Number(e.target.value);
-                                if (value >= 0) {
-                                  setEditedVariants((prev) => ({
-                                    ...prev,
-                                    [variant.id]: {
-                                      ...prev[variant.id],
-                                      newPrice: value,
-                                    },
-                                  }));
-                                }
-                              }}
-                              disabled={saving}
-                            />
-                          </TableCell>
-                          <TableCell className="text-center p-2 border-r border-gray-300">
-                            <p className="text-sm mb-1">
-                              موجودی فعلی:{" "}
-                              {edited.stock.toLocaleString("fa-IR")}
-                            </p>
-                            <input
-                              type="number"
-                              min="1"
-                              className="w-28 border border-gray-300 rounded px-2 py-1 text-center text-sm"
-                              placeholder="مثلاً 5"
-                              value={edited.deltaStock ?? ""}
-                              onChange={(e) => {
-                                const value = Number(e.target.value);
-                                if (value >= 0) {
-                                  setEditedVariants((prev) => ({
-                                    ...prev,
-                                    [variant.id]: {
-                                      ...prev[variant.id],
-                                      deltaStock: value,
-                                    },
-                                  }));
-                                }
-                              }}
-                              disabled={saving}
-                            />
-                          </TableCell>
-                          <TableCell className="text-center text-sm text-gray-600 border-r border-gray-300">
-                            {product.createdAt
-                              ? new Date(product.createdAt).toLocaleDateString(
-                                  "fa-IR"
-                                )
-                              : "-"}
-                          </TableCell>
-                          <TableCell className="text-center border-r border-gray-300">
+                <TableBody className="divide-y divide-gray-100">
+                  {filteredProducts.length === 0 ? (
+                    <TableRow>
+                      <TableCell className="px-6 py-12 text-center">
+                        <div className="flex flex-col items-center justify-center gap-3 text-gray-500">
+                          <FaBox className="text-3xl opacity-50" />
+                          <span className="text-lg">محصولی یافت نشد</span>
+                          {(searchTerm || selectedCategoryId) && (
                             <button
-                              onClick={() => saveVariant(variant.id)}
-                              disabled={saving}
-                              className="bg-green-500 text-white text-sm px-3 py-1 rounded hover:bg-green-600 transition disabled:opacity-50"
+                              onClick={() => {
+                                setSearchTerm("");
+                                setSelectedCategoryId("");
+                              }}
+                              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
                             >
-                              ذخیره
+                              پاک کردن فیلترها
                             </button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  : [
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredProducts.map((product) => (
                       <TableRow
                         key={product.id}
-                        className="hover:bg-gray-50 transition border-b border-gray-300"
+                        className="hover:bg-gray-50/50 transition-colors duration-150 border-b border-gray-100 last:border-b-0"
                       >
-                        <TableCell className="text-center py-3 border-r border-gray-300">
+                        <TableCell className="px-6 py-4 text-center">
                           <input
                             type="checkbox"
                             checked={selectedIds.has(product.id)}
                             onChange={() => toggleSelectProduct(product.id)}
-                            className="w-4 h-4 accent-blue-600"
+                            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
                           />
                         </TableCell>
-                        <TableCell className="text-center px-6 py-4 align-middle border-x border-gray-300">
-                          {/* تصویر */}
-                          {product.imageUrl ? (
-                            <Image
-                              src={normalizeImageUrl(
-                                product.imageUrl ?? undefined
-                              )}
-                              alt={product.title}
-                              width={260}
-                              height={280}
-                              className="w-10 h-10 object-cover rounded-md shadow-sm mx-auto"
-                              onError={(e) => {
-                                e.currentTarget.src = "/noimage.jpg";
-                              }}
-                            />
-                          ) : (
-                            <div className="w-10 h-10 bg-gray-200 rounded-md inline-block shadow-inner" />
-                          )}
-                        </TableCell>
-                        <TableCell className="text-center py-3 font-medium text-gray-800 border-r border-gray-300">
-                          {product.title}
-                        </TableCell>
-                        <TableCell className=" py-3 font-medium text-gray-800 border-r border-gray-300">
-                          <div className="flex justify-center text-center">
-                            <AverageRating productId={product?.id} />
+                        <TableCell className="px-6 py-4 text-center">
+                          <div className="flex justify-center">
+                            {product.imageUrl ? (
+                              <Image
+                                width={50}
+                                height={50}
+                                src={normalizeImageUrl(product.imageUrl ?? undefined)}
+                                alt={product.title}
+                                className="rounded-lg object-cover border-2 border-white shadow-sm w-12 h-12"
+                                onError={(e) => {
+                                  e.currentTarget.src = "/noimage.jpg";
+                                }}
+                              />
+                            ) : (
+                              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center border-2 border-white shadow-sm">
+                                <FaBox className="text-gray-400 text-lg" />
+                              </div>
+                            )}
                           </div>
                         </TableCell>
-
-                        <TableCell className="text-center py-3 text-blue-700 font-semibold border-r border-gray-300">
-                          {getPriceRange(product.variants).toLocaleString()}
+                        <TableCell className="px-6 py-4 text-right">
+                          <div className="font-medium text-gray-900">
+                            {product.title}
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            {product.category?.title || "بدون دسته‌بندی"}
+                          </div>
                         </TableCell>
-
-                        <TableCell className="text-center py-3 text-gray-700 border-r border-gray-300">
-                          {getTotalStock(product.variants).toLocaleString(
-                            "fa-IR"
-                          )}
+                        <TableCell className="px-6 py-4 text-center">
+                          <div className="flex justify-center">
+                            <AverageRating productId={product.id} />
+                          </div>
                         </TableCell>
-
-                        <TableCell className="text-center py-3 text-sm text-gray-500 border-r border-gray-300">
-                          {product.createdAt
-                            ? new Date(product.createdAt).toLocaleDateString(
-                                "fa-IR"
-                              )
-                            : "-"}
+                        <TableCell className="px-6 py-4 text-center">
+                          <div className="font-semibold text-blue-700 text-sm">
+                            {getPriceRange(product.variants)}
+                          </div>
                         </TableCell>
-
-                        <TableCell className="text-center py-3 border-r border-gray-300">
-                          <div className="flex justify-center gap-2 text-sm font-medium">
+                        <TableCell className="px-6 py-4 text-center">
+                          <div className="text-gray-700 text-sm font-medium">
+                            {getTotalStock(product.variants).toLocaleString("fa-IR")}
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            {product.variants.length} نوع
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-center">
+                          <div className="text-gray-600 text-sm">
+                            {product.createdAt
+                              ? new Date(product.createdAt).toLocaleDateString("fa-IR")
+                              : "-"}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-center">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              product.status === "published"
+                                ? "bg-green-100 text-green-800"
+                                : product.status === "draft"
+                                ? "bg-yellow-100 text-yellow-800"
+                                : product.status === "scheduled"
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-gray-100 text-gray-600"
+                            }`}
+                          >
+                            {product.status === "published"
+                              ? "منتشر شده"
+                              : product.status === "draft"
+                              ? "پیش‌نویس"
+                              : product.status === "scheduled"
+                              ? "زمان‌بندی شده"
+                              : "نامشخص"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
+                          <div className="flex items-center justify-center gap-3">
                             <button
-                              className="flex items-center gap-1 text-green-600 hover:text-green-700 transition"
                               onClick={() => {
                                 router.push(
-                                  `/page-view?id=${
-                                    product.id
-                                  }&title=${encodeURIComponent(
+                                  `/page-view?id=${product.id}&title=${encodeURIComponent(
                                     product.title
                                   )}&type=product`
                                 );
                               }}
+                              className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
+                              title="مشاهده"
                             >
-                              <FaEye size={14} /> نمایش
+                              <FaEye className="text-sm" />
+                            </button>
+
+                            <button
+                              onClick={() => router.push(`/products/edit/${product.id}`)}
+                              className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
+                              title="ویرایش"
+                            >
+                              <FaEdit className="text-sm" />
                             </button>
                             <button
-                              className="flex items-center gap-1 text-blue-600 hover:text-blue-700 transition"
-                              onClick={() =>
-                                router.push(`/products/edit/${product.id}`)
-                              }
-                            >
-                              <FaEdit size={14} /> ویرایش
-                            </button>
-                            <button
-                              className="flex items-center gap-1 text-red-600 hover:text-red-700 transition"
                               onClick={() => {
                                 setDeleteId(product.id);
                                 setIsModalOpen(true);
                               }}
+                              className="flex items-center gap-1.5 text-red-600 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-all duration-200"
+                              title="حذف"
                             >
-                              <FaTrash size={14} /> حذف
+                              <FaTrash className="text-sm" />
                             </button>
                           </div>
                         </TableCell>
-
-                        {/* ✅ وضعیت */}
-                        <TableCell
-                          className={`text-sm text-center ${
-                            product.status === "published"
-                              ? "bg-green-50 text-green-950"
-                              : product.status === "draft"
-                              ? "bg-orange-100 text-yellow-800"
-                              : product.status === "scheduled"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-gray-100 text-gray-600"
-                          }`}
-                        >
-                          <span>
-                            {product.status === "published"
-                              ? "منتشر شده"
-                              : product.status === "draft"
-                              ? "پیش ‌نویس"
-                              : product.status === "scheduled"
-                              ? "زمان ‌بندی شده"
-                              : "نامشخص"}
-                          </span>
-                        </TableCell>
-                      </TableRow>,
-                    ]
-              )}
-          </TableBody>
-        </Table>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </div>
       </div>
 
+      {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={isModalOpen}
-        message="آیا مطمئن هستید که می‌خواهید این محصول را حذف کنید؟"
+        message="آیا از حذف این محصول اطمینان دارید؟ این عمل غیرقابل بازگشت است."
         onConfirm={deleteProduct}
-        onCancel={() => setIsModalOpen(false)}
+        onCancel={() => {
+          setIsModalOpen(false);
+          setDeleteId(null);
+        }}
       />
 
+      {/* Bulk Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={isBulkDeleteModalOpen}
-        message={`آیا مطمئن هستید که می‌خواهید ${selectedIds.size} محصول را حذف کنید؟`}
+        message={`آیا از حذف ${selectedIds.size} محصول انتخاب شده اطمینان دارید؟ این عمل غیرقابل بازگشت است.`}
         onConfirm={deleteSelectedProducts}
         onCancel={() => setIsBulkDeleteModalOpen(false)}
       />
