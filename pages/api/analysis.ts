@@ -19,6 +19,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             analysis(where: $where) {
               id
               url
+              name
+              phoneNumber
               status
               performance
               accessibility
@@ -49,6 +51,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           analyses(orderBy: { createdAt: desc }) {
             id
             url
+            name
+            phoneNumber
             status
             performance
             accessibility
@@ -76,8 +80,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // POST → ایجاد آنالیز جدید
     // ==========================
     if (req.method === "POST") {
-      const { url, status, resultData, performance, accessibility, bestPractices, seo } = req.body;
-      if (!url) return res.status(400).json({ success: false, error: "url الزامی است" });
+      const { url, name, phoneNumber, status, resultData, performance, accessibility, bestPractices, seo } = req.body;
+      if (!url || !name || !phoneNumber) return res.status(400).json({ success: false, error: "url، name و phoneNumber الزامی هستند" });
 
       const mutation = `
         mutation CreateAnalysis($data: AnalysisCreateInput!) {
@@ -96,6 +100,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           variables: {
             data: {
               url,
+              name,
+              phoneNumber,
               status: status || "pending",
               result: resultData || {},
               performance,
@@ -115,13 +121,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // PUT → بروزرسانی آنالیز
     // ==========================
     if (req.method === "PUT") {
-      const { analysisId, status, resultData, performance, accessibility, bestPractices, seo } = req.body;
+      const { analysisId, name, phoneNumber, status, resultData, performance, accessibility, bestPractices, seo } = req.body;
       if (!analysisId) return res.status(400).json({ success: false, error: "analysisId الزامی است" });
 
       const mutation = `
         mutation UpdateAnalysis($id: ID!, $data: AnalysisUpdateInput!) {
           updateAnalysis(where: { id: $id }, data: $data) {
-            id url status performance accessibility bestPractices seo result updatedAt
+            id
+            url
+            name
+            phoneNumber
+            status
+            performance
+            accessibility
+            bestPractices
+            seo
+            result
+            updatedAt
           }
         }
       `;
@@ -137,6 +153,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           variables: {
             id: analysisId,
             data: {
+              name,
+              phoneNumber,
               status,
               result: resultData,
               performance,
@@ -156,32 +174,45 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // ==========================
     // DELETE → حذف آنالیز
     // ==========================
-    if (req.method === "DELETE") {
-      const { analysisId } = req.query;
-      if (!analysisId) return res.status(400).json({ success: false, error: "analysisId الزامی است" });
+// ==========================
+// DELETE → حذف آنالیز
+// ==========================
+if (req.method === "DELETE") {
+  // بررسی body برای حذف چندتایی یا query برای تک‌تایی
+  const ids: string[] = req.body?.ids || (req.query.analysisId ? [req.query.analysisId as string] : []);
+  if (!ids || ids.length === 0) return res.status(400).json({ success: false, error: "هیچ analysisId مشخص نشده" });
 
-      const mutation = `
-        mutation DeleteAnalysis($where: AnalysisWhereUniqueInput!) {
-          deleteAnalysis(where: $where) { id }
-        }
-      `;
+  try {
+    const mutation = `
+      mutation DeleteAnalysis($where: AnalysisWhereUniqueInput!) {
+        deleteAnalysis(where: $where) { id }
+      }
+    `;
+
+    // حذف تک به تک از GraphQL (Keystone فقط deleteAnalysis تک‌تایی داره)
+    for (const id of ids) {
       const gqlRes = await fetch(GRAPHQL_URL!, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ query: mutation, variables: { where: { id: analysisId } } }),
+        body: JSON.stringify({ query: mutation, variables: { where: { id } } }),
       });
-
       const result = await gqlRes.json();
       if (result.errors) return res.status(500).json({ success: false, error: result.errors });
-      return res.status(200).json({ success: true });
     }
 
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(200).json({ success: true, deletedCount: ids.length });
   } catch (err: any) {
     console.error(err);
-    return res.status(500).json({ error: "Server error", details: err?.message || err });
+    return res.status(500).json({ success: false, error: "خطا در حذف تحلیل‌ها", details: err?.message || err });
   }
+}
+
+// پایان try اصلی
+} catch (err: any) {
+  console.error(err);
+  return res.status(500).json({ error: "Server error", details: err?.message || err });
+}
 }
