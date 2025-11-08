@@ -303,7 +303,7 @@ export default function OrderItemsModal({
         </div>
 
         {/* VIP Deadline Banner */}
-        <div className="mb-6 relative overflow-hidden rounded-xl bg-gradient-to-r from-red-500 to-orange-500 text-white p-4 shadow-lg">
+        <div className="mb-6 relative overflow-hidden rounded-xl bg-red-400 text-white p-4 shadow-lg">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3 space-x-reverse">
               <RiTimeLine className="text-2xl" />
@@ -333,36 +333,93 @@ export default function OrderItemsModal({
 
         {/* Order Info Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4">
-            <div className="flex items-center space-x-2 space-x-reverse mb-2">
-              <FiUser className="text-blue-500" />
-              <span className="text-sm font-semibold text-blue-700">مشتری</span>
+          <div className="border border-blue-200 rounded-xl p-4">
+            <div className="flex items-center gap-x-1  mb-2">
+              <svg
+                className="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                <g
+                  id="SVGRepo_tracerCarrier"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></g>
+                <g id="SVGRepo_iconCarrier">
+                  {" "}
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4ZM14 8C14 6.9 13.1 6 12 6C10.9 6 10 6.9 10 8C10 9.1 10.9 10 12 10C13.1 10 14 9.1 14 8ZM18 18C17.8 17.29 14.7 16 12 16C9.31 16 6.23 17.28 6 18H18ZM4 18C4 15.34 9.33 14 12 14C14.67 14 20 15.34 20 18V20H4V18Z"
+                    fill="#000000"
+                  ></path>{" "}
+                </g>
+              </svg>{" "}
+              <span className="text-sm font-semibold text-gray-700">مشتری</span>
             </div>
-            <p className="text-gray-800 font-medium">
+            <p className="text-gray-500 font-medium">
               {item.order.customerName}
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-xl p-4">
-            <div className="flex items-center space-x-2 space-x-reverse mb-2">
-              <FiPackage className="text-green-500" />
-              <span className="text-sm font-semibold text-green-700">
-                محصول
-              </span>
+          <div className=" border border-green-200 rounded-xl p-4">
+            <div className="flex items-center gap-x-1  mb-2">
+              <svg
+                className="w-5 h-5"
+                viewBox="0 0 32 32"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="#000000"
+              >
+                <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                <g
+                  id="SVGRepo_tracerCarrier"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></g>
+                <g id="SVGRepo_iconCarrier">
+                  {" "}
+                  <g fill="none" fill-rule="evenodd">
+                    {" "}
+                    <path d="m0 0h32v32h-32z"></path>{" "}
+                    <path
+                      d="m19 1.73205081 7.8564065 4.53589838c1.8564064 1.07179677 3 3.05255889 3 5.19615241v9.0717968c0 2.1435935-1.1435936 4.1243556-3 5.1961524l-7.8564065 4.5358984c-1.8564065 1.0717968-4.1435935 1.0717968-6 0l-7.85640646-4.5358984c-1.85640646-1.0717968-3-3.0525589-3-5.1961524v-9.0717968c0-2.14359352 1.14359354-4.12435564 3-5.19615241l7.85640646-4.53589838c1.8564065-1.07179677 4.1435935-1.07179677 6 0zm-4.791172 1.6195783-.208828.11247251-7.85640646 4.53589838c-1.17246724.67692428-1.91843145 1.89771701-1.99370617 3.2394348l-.00629383.2246668v9.0717968c0 1.3538485.68425541 2.6102689 1.80857977 3.3463176l.19142023.117784 7.85640646 4.5358984c1.1688485.674835 2.5938608.7123258 3.791172.1124725l.208828-.1124725 7.8564065-4.5358984c1.1724672-.6769243 1.9184314-1.897717 1.9937061-3.2394348l.0062939-.2246668v-9.0717968c0-1.3538485-.6842555-2.61026887-1.8085798-3.34631759l-.1914202-.11778401-7.8564065-4.53589838c-1.1688485-.67483501-2.5938608-.71232584-3.791172-.11247251zm8.8114886 8.20574889c.259282.4876385.0741624 1.0931371-.4134761 1.3524191l-5.6183556 2.9868539.0000413 6.7689186c0 .5522848-.4477152 1-1 1-.5522847 0-1-.4477152-1-1l-.0000413-6.7689186-5.61827304-2.9868539c-.48763849-.259282-.67275801-.8647806-.41347603-1.3524191.25928199-.4876385.86478067-.672758 1.35241917-.4134761l5.6793299 3.0187491 5.6794125-3.0187491c.4876385-.2592819 1.0931372-.0741624 1.3524192.4134761z"
+                      fill="#000000"
+                      fill-rule="nonzero"
+                    ></path>{" "}
+                  </g>{" "}
+                </g>
+              </svg>
+              <span className="text-sm font-semibold text-gray-700">محصول</span>
             </div>
-            <p className="text-gray-800 font-medium">
+            <p className="text-gray-500 font-medium">
               {item.variant.product?.title}
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-xl p-4">
-            <div className="flex items-center space-x-2 space-x-reverse mb-2">
-              <FiDollarSign className="text-purple-500" />
-              <span className="text-sm font-semibold text-purple-700">
-                قیمت
-              </span>
+          <div className="border border-purple-200 rounded-xl p-4">
+            <div className="flex items-center gap-x-1  mb-2">
+              <svg
+                className="w-5 h-5"
+                fill="#000000"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                <g
+                  id="SVGRepo_tracerCarrier"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></g>
+                <g id="SVGRepo_iconCarrier">
+                  {" "}
+                  <path d="M3,5.5 C3,4.11928813 4.11928813,3 5.5,3 L11.5,3 C11.6326082,3 11.7597852,3.05267842 11.8535534,3.14644661 L20.1564971,11.4493903 C21.2890176,12.5819108 21.2890176,14.4180892 20.1564971,15.5506097 L15.5506097,20.1564971 C14.4180892,21.2890176 12.5819108,21.2890176 11.4493903,20.1564971 L3.14644661,11.8535534 C3.05267842,11.7597852 3,11.6326082 3,11.5 L3,5.5 Z M11.2928932,4 L5.5,4 C4.67157288,4 4,4.67157288 4,5.5 L4,11.2928932 L12.1564971,19.4493903 C12.8984933,20.1913865 14.1015067,20.1913865 14.8435029,19.4493903 L19.4493903,14.8435029 C20.1913865,14.1015067 20.1913865,12.8984933 19.4493903,12.1564971 L11.2928932,4 Z M8,7 C7.44771525,7 7,7.44771525 7,8 C7,8.55228475 7.44771525,9 8,9 C8.55228475,9 9,8.55228475 9,8 C9,7.44771525 8.55228475,7 8,7 Z M8,6 C9.1045695,6 10,6.8954305 10,8 C10,9.1045695 9.1045695,10 8,10 C6.8954305,10 6,9.1045695 6,8 C6,6.8954305 6.8954305,6 8,6 Z"></path>{" "}
+                </g>
+              </svg>{" "}
+              <span className="text-sm font-semibold text-gray-700">قیمت</span>
             </div>
-            <p className="text-gray-800 font-medium">
+            <p className="text-gray-500 font-medium">
               {(item.finalPrice / 10).toLocaleString()} تومان
             </p>
           </div>
@@ -502,7 +559,7 @@ export default function OrderItemsModal({
                   {openCalendar && (
                     <div
                       ref={calendarRef}
-                      className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl p-4 z-50"
+                      className="w-fit mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl p-4 z-50"
                       onMouseDown={(e) => e.stopPropagation()}
                     >
                       <Calendar
@@ -518,9 +575,9 @@ export default function OrderItemsModal({
                         }}
                         plugins={[<TimePicker position="bottom" />]}
                       />
-                      <div className="flex justify-between mt-4 space-x-2 space-x-reverse">
+                      <div className="flex items-center justify-between mt-4 space-x-2">
                         <button
-                          className="flex-1 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 flex items-center justify-center space-x-2 space-x-reverse disabled:opacity-50"
+                          className="py-1 px-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-md hover:from-green-600 hover:to-green-700 transition-all duration-200 flex items-center justify-center space-x-2 space-x-reverse disabled:opacity-50"
                           onClick={() => {
                             if (!selectedDate) return;
                             handleUpdate({
@@ -530,11 +587,10 @@ export default function OrderItemsModal({
                           }}
                           disabled={!selectedDate}
                         >
-                          <FiSave />
                           <span>تایید</span>
                         </button>
                         <button
-                          className="flex-1 px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200"
+                          className="py-1 px-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-md hover:from-red-600 hover:to-red-700 transition-all duration-200"
                           onClick={() => {
                             handleUpdate({ deadlineDate: "" });
                             setSelectedDate(null);

@@ -85,6 +85,14 @@ export default function EditProductPage() {
   const [variants, setVariants] = useState<Variant[]>([]);
   const [productDiscounts, setProductDiscounts] = useState<DiscountInput[]>([]);
 
+  // Add global price and stock states
+  const [defaultVariantPrice, setDefaultVariantPrice] = useState<number | "">(
+    ""
+  );
+  const [defaultVariantStock, setDefaultVariantStock] = useState<number | "">(
+    ""
+  );
+
   // Media states
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"image" | "video" | "gallery">(
@@ -100,7 +108,7 @@ export default function EditProductPage() {
     { id: string; url: string; type: "image" | "video" }[]
   >([]);
 
-const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -117,12 +125,14 @@ const [message, setMessage] = useState<string | null>(null);
   const selectedCategory = categories.find(
     (cat) => cat.id === selectedCategoryId
   );
-useEffect(() => {
-  if (message) {
-    const timer = setTimeout(() => setMessage(null), 5000);
-    return () => clearTimeout(timer);
-  }
-}, [message]);
+
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(() => setMessage(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
+
   useEffect(() => {
     fetch("/api/product-test/categories")
       .then((res) => res.json())
@@ -180,6 +190,14 @@ useEffect(() => {
         }))
       );
 
+      // Set default price and stock if available
+      if (product.defaultPrice !== undefined) {
+        setDefaultVariantPrice(product.defaultPrice);
+      }
+      if (product.defaultStock !== undefined) {
+        setDefaultVariantStock(product.defaultStock);
+      }
+
       const attrMap: Record<string, Set<string>> = {};
       product.variants?.forEach((variant: any) => {
         variant.attributeValues.forEach((av: any) => {
@@ -229,15 +247,43 @@ useEffect(() => {
       const existing = variantMap.get(key);
       return {
         attributeValueIds: combo,
-        price: existing?.price ?? 0,
-        stock: existing?.stock ?? 0,
+        price:
+          existing?.price ??
+          (defaultVariantPrice === "" ? 0 : Number(defaultVariantPrice)),
+        stock:
+          existing?.stock ??
+          (defaultVariantStock === "" ? 0 : Number(defaultVariantStock)),
         discounts: existing?.discounts ? [...existing.discounts] : [],
         id: existing?.id,
       };
     });
 
     setVariants(newVariants);
-  }, [selectedAttrValues, selectedCategoryId, initialVariants]);
+  }, [
+    selectedAttrValues,
+    selectedCategoryId,
+    initialVariants,
+    defaultVariantPrice,
+    defaultVariantStock,
+  ]);
+
+  // Add useEffect to update variants when default price/stock changes
+  useEffect(() => {
+    if (
+      variants.length > 0 &&
+      (defaultVariantPrice !== "" || defaultVariantStock !== "")
+    ) {
+      setVariants((prev) =>
+        prev.map((v) => ({
+          ...v,
+          price:
+            defaultVariantPrice === "" ? v.price : Number(defaultVariantPrice),
+          stock:
+            defaultVariantStock === "" ? v.stock : Number(defaultVariantStock),
+        }))
+      );
+    }
+  }, [defaultVariantPrice, defaultVariantStock]);
 
   function cartesian(arrays: string[][]): string[][] {
     return arrays.reduce((a, b) => a.flatMap((d) => b.map((e) => [...d, e])), [
@@ -346,6 +392,8 @@ useEffect(() => {
             imageUrl,
             videoUrl,
             galleryUrls,
+            defaultPrice: defaultVariantPrice,
+            defaultStock: defaultVariantStock,
             variants: variants.map((v) => ({
               id: v.id,
               attributeValueIds: v.attributeValueIds,
@@ -601,6 +649,53 @@ useEffect(() => {
                         </div>
                       </div>
                     ))}
+                  </div>
+                </ComponentCard>
+              )}
+
+              {/* Default Price and Stock - ADDED THIS SECTION */}
+              {(selectedCategory?.title === "بدون دسته بندی" ||
+                variants.length > 0) && (
+                <ComponentCard title="قیمت و موجودی پایه">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        قیمت پایه (تومان)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={defaultVariantPrice}
+                        onChange={(e) =>
+                          setDefaultVariantPrice(
+                            e.target.value === "" ? "" : Number(e.target.value)
+                          )
+                        }
+                        placeholder="قیمت پایه"
+                        className="w-full"
+                      />
+                      {defaultVariantPrice !== "" && (
+                        <p className="mt-2 text-sm text-green-600">
+                          قیمت: {(defaultVariantPrice / 10).toLocaleString()}{" "}
+                          تومان
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        موجودی پایه
+                      </Label>
+                      <Input
+                        type="number"
+                        value={defaultVariantStock}
+                        onChange={(e) =>
+                          setDefaultVariantStock(
+                            e.target.value === "" ? "" : Number(e.target.value)
+                          )
+                        }
+                        placeholder="موجودی پایه"
+                        className="w-full"
+                      />
+                    </div>
                   </div>
                 </ComponentCard>
               )}
@@ -1258,18 +1353,18 @@ useEffect(() => {
           </form>
 
           {/* Notifications */}
-      <div className="fixed top-24 right-[40%] w-80 z-50 space-y-3">
-        {error && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
-            <p className="font-semibold text-sm">{error}</p>
+          <div className="fixed top-24 right-[40%] w-80 z-50 space-y-3">
+            {error && (
+              <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
+                <p className="font-semibold text-sm">{error}</p>
+              </div>
+            )}
+            {message && (
+              <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-gray-600 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
+                <p className="font-semibold text-sm">{message}</p>
+              </div>
+            )}
           </div>
-        )}
-        {message && (
-          <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-gray-600 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
-            <p className="font-semibold text-sm">{message}</p>
-          </div>
-        )}
-      </div>
         </div>
       </div>
 

@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
+import { useRouter } from "next/router";
 import AdminLayout from "@/layout/AdminLayout";
 import AverageRating from "@/components/rating/AverageRating";
+import ProductManagementModal from "@/components/products/ProductManagementModal";
 import {
   FaPlus,
   FaEdit,
@@ -16,6 +18,7 @@ import {
   FaCalendar,
   FaTag,
   FaLayerGroup,
+  FaCog,
 } from "react-icons/fa";
 import {
   Table,
@@ -55,9 +58,16 @@ type Price = {
 };
 
 type StockTransaction = {
+  id: string;
   quantity: number;
-  type: string;
+  type: "purchase" | "sale" | "adjustment";
   date: string;
+  createdAt: string;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+  };
 };
 
 type Variant = {
@@ -73,6 +83,7 @@ type Product = {
   title: string;
   slug: string;
   imageUrl?: string | null;
+  videoUrl?: string | null;
   galleryUrls?: string[];
   createdAt?: string;
   category: Category;
@@ -91,16 +102,20 @@ export default function ProductsTable() {
   const [error, setError] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [editedVariants, setEditedVariants] = useState<
-    Record<
-      string,
-      { price: number; stock: number; deltaStock?: number; newPrice?: number }
-    >
+    Record<string, { price: number; stock: number }>
   >({});
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortField, setSortField] = useState<"title" | "createdAt">("createdAt");
+  const [sortField, setSortField] = useState<"title" | "createdAt">(
+    "createdAt"
+  );
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
+  // Management modal state
+  const [managementModalOpen, setManagementModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  const { token, user: currentUser } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -211,6 +226,59 @@ export default function ProductsTable() {
     return variants.reduce((acc, v) => acc + (v.stock ?? 0), 0);
   }
 
+  function openManagementModal(product: Product) {
+    setSelectedProduct(product);
+    setManagementModalOpen(true);
+  }
+
+  function closeManagementModal() {
+    setManagementModalOpen(false);
+    setSelectedProduct(null);
+  }
+
+  async function handleDecreaseStock(variantId: string, decreaseStock: number) {
+    if (!token || !currentUser) {
+      alert("لطفاً ابتدا وارد سیستم شوید!");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Convert decrease to negative for API
+      const deltaStock = -decreaseStock;
+
+      // Get current price for this variant
+      const currentPrice = editedVariants[variantId]?.price || 0;
+
+      const response = await fetch("/api/product-test/update-variant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          variantId,
+          price: currentPrice,
+          deltaStock,
+          userId: currentUser.id,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed");
+
+      // Refresh products to get updated data with user information
+      await fetchProducts();
+
+      alert("✅ موجودی با موفقیت به روز شد");
+    } catch (err: any) {
+      console.error("❌ Error updating variant:", err.message);
+      alert(`خطا در به روز رسانی موجودی: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function toggleSelectProduct(id: string) {
     setSelectedIds((prev) => {
       const copy = new Set(prev);
@@ -270,45 +338,6 @@ export default function ProductsTable() {
       console.error(err);
     } finally {
       setIsBulkDeleteModalOpen(false);
-    }
-  }
-
-  async function saveVariant(variantId: string) {
-    const edited = editedVariants[variantId];
-    if (!edited) return;
-
-    const { price, deltaStock = 0, newPrice } = edited;
-    const updatedPrice = typeof newPrice === "number" && newPrice > 0 ? newPrice : price;
-
-    if (deltaStock === 0 && updatedPrice === price) {
-      alert("تغییری اعمال نشده است.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const res = await fetch("/api/product-test/update-variant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ variantId, price: updatedPrice, deltaStock }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "خطا در ذخیره‌ سازی");
-
-      alert("✔️ اطلاعات با موفقیت ذخیره شد");
-
-      setEditedVariants((prev) => ({
-        ...prev,
-        [variantId]: { ...prev[variantId], deltaStock: 0, newPrice: undefined },
-      }));
-
-      await fetchProducts();
-    } catch (e) {
-      alert("❌ خطا در ذخیره‌ سازی");
-      console.error(e);
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -392,9 +421,7 @@ export default function ProductsTable() {
         <div className="min-h-screen bg-gray-50/30 flex items-center justify-center">
           <div className="flex flex-col items-center justify-center gap-3">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <span className="text-gray-500">
-              در حال بارگذاری محصولات...
-            </span>
+            <span className="text-gray-500">در حال بارگذاری محصولات...</span>
           </div>
         </div>
       </AdminLayout>
@@ -444,7 +471,9 @@ export default function ProductsTable() {
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
                 <FaFilter className="text-gray-400 text-sm" />
-                <span className="text-sm font-medium text-gray-700">فیلتر بر اساس دسته‌بندی:</span>
+                <span className="text-sm font-medium text-gray-700">
+                  فیلتر بر اساس دسته‌بندی:
+                </span>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -539,9 +568,7 @@ export default function ProductsTable() {
                       isHeader
                       className="px-6 py-4 text-right font-semibold text-gray-700"
                     >
-                      <SortableHeader field="title">
-                        عنوان محصول
-                      </SortableHeader>
+                      <SortableHeader field="title">عنوان محصول</SortableHeader>
                     </TableCell>
                     <TableCell
                       isHeader
@@ -618,7 +645,7 @@ export default function ProductsTable() {
                     filteredProducts.map((product) => (
                       <TableRow
                         key={product.id}
-                        className="hover:bg-gray-50/50 transition-colors duration-150 border-b border-gray-100 last:border-b-0"
+                        className="hover:bg-gray-50/50 transition-colors duration-150 border-b border-gray-100"
                       >
                         <TableCell className="px-6 py-4 text-center">
                           <input
@@ -634,17 +661,22 @@ export default function ProductsTable() {
                               <Image
                                 width={50}
                                 height={50}
-                                src={normalizeImageUrl(product.imageUrl ?? undefined)}
-                                alt={product.title}
+                                src={product.imageUrl}
+                                alt={product.title || "محصول"}
                                 className="rounded-lg object-cover border-2 border-white shadow-sm w-12 h-12"
-                                onError={(e) => {
-                                  e.currentTarget.src = "/noimage.jpg";
-                                }}
+                              />
+                            ) : product.videoUrl ? (
+                              <video
+                                width={50}
+                                height={50}
+                                src={product.videoUrl}
+                                className="rounded-lg object-cover border-2 border-white shadow-sm w-12 h-12"
+                                muted
+                                loop
+                                autoPlay
                               />
                             ) : (
-                              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center border-2 border-white shadow-sm">
-                                <FaBox className="text-gray-400 text-lg" />
-                              </div>
+                              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center border-2 border-white shadow-sm"></div>
                             )}
                           </div>
                         </TableCell>
@@ -654,6 +686,9 @@ export default function ProductsTable() {
                           </div>
                           <div className="text-xs text-gray-500 mt-1">
                             {product.category?.title || "بدون دسته‌بندی"}
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            {product.variants.length} نوع
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 text-center">
@@ -668,16 +703,17 @@ export default function ProductsTable() {
                         </TableCell>
                         <TableCell className="px-6 py-4 text-center">
                           <div className="text-gray-700 text-sm font-medium">
-                            {getTotalStock(product.variants).toLocaleString("fa-IR")}
-                          </div>
-                          <div className="text-xs text-gray-500 mt-1">
-                            {product.variants.length} نوع
+                            {getTotalStock(product.variants).toLocaleString(
+                              "fa-IR"
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 text-center">
                           <div className="text-gray-600 text-sm">
                             {product.createdAt
-                              ? new Date(product.createdAt).toLocaleDateString("fa-IR")
+                              ? new Date(product.createdAt).toLocaleDateString(
+                                  "fa-IR"
+                                )
                               : "-"}
                           </div>
                         </TableCell>
@@ -703,23 +739,30 @@ export default function ProductsTable() {
                           </span>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <div className="flex items-center justify-center gap-3">
+                          <div className="flex items-center justify-center gap-2">
                             <button
-                              onClick={() => {
-                                router.push(
-                                  `/page-view?id=${product.id}&title=${encodeURIComponent(
-                                    product.title
-                                  )}&type=product`
-                                );
-                              }}
+                              onClick={() => openManagementModal(product)}
+                              className="flex items-center gap-1.5 text-gray-600 hover:text-gray-700 p-2 rounded-lg hover:bg-purple-50 transition-all duration-200"
+                              title="مدیریت موجودی"
+                            >
+                              <FaCog className="text-sm" />
+                            </button>
+                            <button
+                              onClick={() =>
+                                window.open(
+                                  `${process.env.NEXT_PUBLIC_WEBOFEN}/products/${product.slug}`,
+                                  "_blank"
+                                )
+                              }
                               className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
                               title="مشاهده"
                             >
                               <FaEye className="text-sm" />
                             </button>
-
                             <button
-                              onClick={() => router.push(`/products/edit/${product.id}`)}
+                              onClick={() =>
+                                window.open(`/products/edit/${product.id}`)
+                              }
                               className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
                               title="ویرایش"
                             >
@@ -764,6 +807,16 @@ export default function ProductsTable() {
         message={`آیا از حذف ${selectedIds.size} محصول انتخاب شده اطمینان دارید؟ این عمل غیرقابل بازگشت است.`}
         onConfirm={deleteSelectedProducts}
         onCancel={() => setIsBulkDeleteModalOpen(false)}
+      />
+
+      {/* Product Management Modal */}
+      <ProductManagementModal
+        isOpen={managementModalOpen}
+        onClose={closeManagementModal}
+        product={selectedProduct}
+        editedVariants={editedVariants}
+        onDecreaseStock={handleDecreaseStock}
+        saving={saving}
       />
     </AdminLayout>
   );

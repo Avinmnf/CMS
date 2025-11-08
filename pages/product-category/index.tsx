@@ -1,27 +1,27 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import AdminLayout from '@/layout/AdminLayout';
-import { 
-  FaPlus, 
-  FaTrash, 
-  FaEye, 
-  FaEdit, 
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import AdminLayout from "@/layout/AdminLayout";
+import {
+  FaPlus,
+  FaTrash,
+  FaEye,
+  FaEdit,
   FaSearch,
   FaBox,
   FaCalendar,
-  FaFolder
-} from 'react-icons/fa';
+  FaFolder,
+} from "react-icons/fa";
 import {
   Table,
   TableBody,
   TableCell,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import ConfirmModal from '@/components/ui/ConfirmModal';
-import Image from 'next/image';
+} from "@/components/ui/table";
+import ConfirmModal from "@/components/ui/ConfirmModal";
+import Image from "next/image";
 
 type Variant = {
   price: number;
@@ -38,24 +38,26 @@ type ProductCategory = {
 };
 
 export default function ProductsTable() {
-  const endpoint = '/api/product-categories';
+  const endpoint = "/api/product-categories";
   const [products, setProducts] = useState<ProductCategory[]>([]);
-  const [filteredProducts, setFilteredProducts] = useState<ProductCategory[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<ProductCategory[]>(
+    []
+  );
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const router = useRouter();
 
   const fetchProducts = async () => {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       const res = await fetch(endpoint);
-      if (!res.ok) throw new Error('خطا در دریافت دسته‌بندی‌ها');
+      if (!res.ok) throw new Error("خطا در دریافت دسته‌بندی‌ها");
       const data: ProductCategory[] = await res.json();
       const sortedProducts = data.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -66,7 +68,7 @@ export default function ProductsTable() {
       setProducts(sortedProducts);
       setFilteredProducts(sortedProducts);
     } catch (err: any) {
-      setError(err.message || 'خطا در ارتباط با سرور');
+      setError(err.message || "خطا در ارتباط با سرور");
       setProducts([]);
       setFilteredProducts([]);
     } finally {
@@ -79,7 +81,7 @@ export default function ProductsTable() {
   }, []);
 
   useEffect(() => {
-    if (searchTerm.trim() === '') {
+    if (searchTerm.trim() === "") {
       setFilteredProducts(products);
       return;
     }
@@ -90,10 +92,10 @@ export default function ProductsTable() {
   }, [searchTerm, products]);
 
   function normalizeImageUrl(url?: string) {
-    if (!url) return '/noimage.jpg';
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    const cleanedUrl = url.replace(/^\/+/, '');
-    return cleanedUrl.startsWith('uploads/')
+    if (!url) return "/noimage.jpg";
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
+    const cleanedUrl = url.replace(/^\/+/, "");
+    return cleanedUrl.startsWith("uploads/")
       ? `/${cleanedUrl}`
       : `/uploads/${cleanedUrl}`;
   }
@@ -102,14 +104,14 @@ export default function ProductsTable() {
     if (!deleteId) return;
     try {
       const res = await fetch(endpoint, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: deleteId }),
       });
-      if (!res.ok) throw new Error('حذف انجام نشد');
+      if (!res.ok) throw new Error("حذف انجام نشد");
       fetchProducts();
     } catch (err) {
-      alert('❌ حذف دسته‌بندی انجام نشد');
+      alert("❌ حذف دسته‌بندی انجام نشد");
       console.error(err);
     } finally {
       setIsModalOpen(false);
@@ -121,8 +123,8 @@ export default function ProductsTable() {
     try {
       for (const id of selectedIds) {
         await fetch(endpoint, {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id }),
         });
       }
@@ -130,7 +132,7 @@ export default function ProductsTable() {
       setSelectedIds(new Set());
       setIsBulkDeleteModalOpen(false);
     } catch (err) {
-      alert('❌ حذف دسته‌بندی‌ها انجام نشد');
+      alert("❌ حذف دسته‌بندی‌ها انجام نشد");
       console.error(err);
     }
   };
@@ -208,7 +210,7 @@ export default function ProductsTable() {
                 )}
 
                 <button
-                  onClick={() => router.push('product-category/add')}
+                  onClick={() => router.push("product-category/add")}
                   className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-xl shadow-sm hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium"
                 >
                   <FaPlus className="text-sm" />
@@ -315,7 +317,7 @@ export default function ProductsTable() {
                           <span className="text-lg">دسته‌بندی‌ای یافت نشد</span>
                           {searchTerm && (
                             <button
-                              onClick={() => setSearchTerm('')}
+                              onClick={() => setSearchTerm("")}
                               className="text-blue-600 hover:text-blue-700 text-sm font-medium"
                             >
                               پاک کردن جستجو
@@ -344,11 +346,13 @@ export default function ProductsTable() {
                               <Image
                                 width={50}
                                 height={50}
-                                src={normalizeImageUrl(product.imageUrl ?? undefined)}
+                                src={normalizeImageUrl(
+                                  product.imageUrl ?? undefined
+                                )}
                                 alt={product.title}
                                 className="rounded-lg object-cover border-2 border-white shadow-sm w-12 h-12"
                                 onError={(e) => {
-                                  e.currentTarget.src = '/noimage.jpg';
+                                  e.currentTarget.src = "/noimage.jpg";
                                 }}
                               />
                             ) : (
@@ -369,27 +373,40 @@ export default function ProductsTable() {
                         <TableCell className="px-6 py-4 text-center">
                           <div className="text-gray-600 text-sm">
                             {product.createdAt
-                              ? new Date(product.createdAt).toLocaleDateString('fa-IR')
-                              : '-'}
+                              ? new Date(product.createdAt).toLocaleDateString(
+                                  "fa-IR"
+                                )
+                              : "-"}
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center justify-center gap-3">
+
+
                             <button
-                              onClick={() => router.push(`/product-category/view/${product.slug}`)}
+                              onClick={() =>
+                                window.open(
+                                  `${process.env.NEXT_PUBLIC_WEBOFEN}/product-category/view/${product.slug}`,
+                                  "_blank"
+                                )
+                              }
                               className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
                               title="مشاهده"
                             >
                               <FaEye className="text-sm" />
                             </button>
 
+
                             <button
-                              onClick={() => router.push(`/product-category/edit/${product.id}`)}
+                              onClick={() =>
+                                window.open(`/product-category/edit/${product.id}`)
+                              }
                               className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
                               title="ویرایش"
                             >
                               <FaEdit className="text-sm" />
                             </button>
+
                             <button
                               onClick={() => {
                                 setDeleteId(product.id);

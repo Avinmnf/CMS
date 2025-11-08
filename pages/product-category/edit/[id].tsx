@@ -226,26 +226,26 @@ export default function EditProductCategory() {
                       <Label className="block text-sm font-medium text-gray-700 mb-2">
                         عنوان دسته‌بندی
                       </Label>
-                      <Input
+                      <input
                         name="title"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         type="text"
                         placeholder="عنوان دسته‌بندی"
-                        className="w-full"
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                       />
                     </div>
                     <div>
                       <Label className="block text-sm font-medium text-gray-700 mb-2">
                         آدرس صفحه
                       </Label>
-                      <Input
+                      <input
                         name="slug"
                         value={slug}
                         onChange={(e) => setSlug(e.target.value)}
                         type="text"
                         placeholder="آدرس صفحه"
-                        className="w-full"
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                       />
                     </div>
                   </div>
@@ -255,12 +255,12 @@ export default function EditProductCategory() {
                       <Label className="block text-sm font-medium text-gray-700 mb-2">
                         عنوان سئو
                       </Label>
-                      <Input
+                      <input
                         type="text"
                         value={seoTitle}
                         onChange={(e) => setSeoTitle(e.target.value)}
                         placeholder="عنوان سئو"
-                        className="w-full"
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                       />
                     </div>
                   </div>
