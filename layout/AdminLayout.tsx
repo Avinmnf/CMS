@@ -19,7 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 {/* Header */}
                 <AppHeader />
                 {/* Page Content */}
-                <div className="w-full p-16">{children}</div>
+                <div className="w-full p-10">{children}</div>
                         {user && token && <ChatToggle currentUserId={user.id} />}
 
             </div>

@@ -1,50 +1,76 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
+import { toPersianDate } from "@/lib/persianDate";
 
-const ReactApexChart = dynamic(() => import("react-apexcharts"), {
-  ssr: false,
-});
+const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 export type Order = {
   id: string;
-  userId: string;
+  customerPhone?: string;
   totalPrice: number;
   createdAt: string;
 };
 
 type LineChartOneProps = {
-  orders: Order[];
   filter: "month" | "quarter" | "year";
 };
 
-export default function LineChartOne({ orders, filter }: LineChartOneProps) {
+export default function LineChartOne({ filter }: LineChartOneProps) {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchOrders() {
+      try {
+        const res = await fetch("/api/orders/useorders");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "خطا در دریافت سفارشات");
+
+        const allOrders: Order[] = data.map((o: any) => ({
+          id: o.id,
+          customerPhone: o.customerPhone || "",
+          createdAt: o.createdAt,
+          totalPrice: o.totalPrice || 0,
+        }));
+
+        setOrders(allOrders);
+      } catch (err) {
+        console.error(err);
+        setOrders([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchOrders();
+  }, []);
+
+  // Use Persian date conversion
   const chartData = useMemo(() => {
-    const now = new Date();
     const months = Array(12).fill(0);
     const revenue = Array(12).fill(0);
 
-    orders.forEach((order) => {
-      const date = new Date(order.createdAt);
-      const monthIndex = date.getMonth();
-      const year = date.getFullYear();
-      const currentYear = now.getFullYear();
+    const now = toPersianDate(new Date());
 
-if (filter === "month" && year === currentYear) {
-  months[monthIndex] += 1;
-  revenue[monthIndex] += order.totalPrice || 0;
-}
- else if (filter === "quarter" && year === currentYear) {
-        const currentQuarter = Math.floor(now.getMonth() / 3);
-        if (Math.floor(monthIndex / 3) === currentQuarter) {
-          months[monthIndex] += 1;
-          revenue[monthIndex] += order.totalPrice || 0;
+    orders.forEach((order) => {
+      const pDate = toPersianDate(new Date(order.createdAt));
+
+      if (filter === "year" && pDate.year === now.year) {
+        months[pDate.month - 1] += 1;
+        revenue[pDate.month - 1] += order.totalPrice || 0;
+      } else if (filter === "month" && pDate.year === now.year && pDate.month === now.month) {
+        months[pDate.month - 1] += 1;
+        revenue[pDate.month - 1] += order.totalPrice || 0;
+      } else if (filter === "quarter" && pDate.year === now.year) {
+        const currentQuarter = Math.floor((now.month - 1) / 3);
+        const orderQuarter = Math.floor((pDate.month - 1) / 3);
+        if (currentQuarter === orderQuarter) {
+          months[pDate.month - 1] += 1;
+          revenue[pDate.month - 1] += order.totalPrice || 0;
         }
-      } else if (filter === "year" && year === currentYear) {
-        months[monthIndex] += 1;
-        revenue[monthIndex] += order.totalPrice || 0;
       }
     });
 
@@ -101,15 +127,12 @@ if (filter === "month" && year === currentYear) {
     { name: "درآمد", data: chartData.revenue },
   ];
 
+  if (loading) return <p>در حال بارگذاری داده‌های نمودار...</p>;
+
   return (
-    <div className="max-w-full overflow-x-hideen custom-scrollbar">
-      <div id="chartEight" className="min-w-[1000px]">
-        <ReactApexChart
-          options={options}
-          series={series}
-          type="area"
-          height={310}
-        />
+    <div className="max-w-full overflow-x-hidden custom-scrollbar">
+      <div id="chartEight" className="w-full overflow-x-auto">
+        <ReactApexChart options={options} series={series} type="area" height={310} />
       </div>
     </div>
   );

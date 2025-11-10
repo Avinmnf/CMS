@@ -10,6 +10,24 @@ import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import Image from "next/image";
 import Input from "@/components/form/input/InputField";
+import ComponentCard from "@/components/common/ComponentCard";
+import {
+  FaPlus,
+  FaTrash,
+  FaCalendar,
+  FaImage,
+  FaVideo,
+  FaImages,
+  FaSave,
+  FaBox,
+  FaTag,
+  FaList,
+  FaFileAlt,
+  FaClock,
+  FaEdit,
+  FaPercent,
+  FaCalendarAlt,
+} from "react-icons/fa";
 
 type DiscountInput = {
   id?: string;
@@ -37,6 +55,7 @@ type Category = {
     values: { id: string; value: string }[];
   }[];
 };
+
 export type ProductInputFieldInput = {
   id?: string;
   label: string;
@@ -44,9 +63,11 @@ export type ProductInputFieldInput = {
   fieldType: "text" | "textarea" | "number" | "url" | "select";
   required: "required" | "optional";
 };
+
 export default function EditProductPage() {
   const router = useRouter();
   const { id: productId } = router.query;
+
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
@@ -56,7 +77,6 @@ export default function EditProductPage() {
   const [status, setStatus] = useState<"draft" | "published" | "scheduled">(
     "draft"
   );
-
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [selectedAttrValues, setSelectedAttrValues] = useState<
@@ -65,10 +85,15 @@ export default function EditProductPage() {
   const [variants, setVariants] = useState<Variant[]>([]);
   const [productDiscounts, setProductDiscounts] = useState<DiscountInput[]>([]);
 
-  // states for image modal
-  const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
-  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  // Add global price and stock states
+  const [defaultVariantPrice, setDefaultVariantPrice] = useState<number | "">(
+    ""
+  );
+  const [defaultVariantStock, setDefaultVariantStock] = useState<number | "">(
+    ""
+  );
+
+  // Media states
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"image" | "video" | "gallery">(
     "image"
@@ -82,24 +107,31 @@ export default function EditProductPage() {
   const [selectedImages, setSelectedImages] = useState<
     { id: string; url: string; type: "image" | "video" }[]
   >([]);
-  const [selectingGallery, setSelectingGallery] = useState(false);
-  type SelectedImage = { id: string; url: string };
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [message, setMessage] = useState("");
+
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [initialVariants, setInitialVariants] = useState<Variant[]>([]);
 
-  // calender
+  // Calendar
   const [publishDate, setPublishDate] = useState<Date | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
+
+  // Input fields
+  const [inputFields, setInputFields] = useState<ProductInputFieldInput[]>([]);
 
   const selectedCategory = categories.find(
     (cat) => cat.id === selectedCategoryId
   );
 
-  // input fields
-  const [inputFields, setInputFields] = useState<ProductInputFieldInput[]>([]);
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(() => setMessage(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
 
   useEffect(() => {
     fetch("/api/product-test/categories")
@@ -115,6 +147,7 @@ export default function EditProductPage() {
         setSelectedFolder(data.folders?.[0] ?? "");
       });
   }, []);
+
   const normalizedFields = inputFields.map((f) => ({
     ...f,
     required: f.required === "optional" ? "optional" : "required",
@@ -150,14 +183,21 @@ export default function EditProductPage() {
       setInputFields(
         (product.inputFields ?? []).map((f: any) => ({
           id: f.id,
-          label: f.label || "", // ← make sure label is defined
+          label: f.label || "",
           placeholder: f.placeholder || "",
           fieldType: f.fieldType || "text",
           required: f.required === "optional" ? "optional" : "required",
         }))
       );
 
-      console.log(product.inputFields);
+      // Set default price and stock if available
+      if (product.defaultPrice !== undefined) {
+        setDefaultVariantPrice(product.defaultPrice);
+      }
+      if (product.defaultStock !== undefined) {
+        setDefaultVariantStock(product.defaultStock);
+      }
+
       const attrMap: Record<string, Set<string>> = {};
       product.variants?.forEach((variant: any) => {
         variant.attributeValues.forEach((av: any) => {
@@ -175,7 +215,7 @@ export default function EditProductPage() {
         discounts: variant.discounts || [],
       }));
       setVariants(restoredVariants);
-      setInitialVariants(restoredVariants); // ← مهم برای جلوگیری از دو برابر شدن
+      setInitialVariants(restoredVariants);
     }
 
     fetchProduct();
@@ -196,7 +236,6 @@ export default function EditProductPage() {
 
     const combos = cartesian(activeValues);
 
-    // استفاده از initialVariants برای جلوگیری از دو برابر شدن
     const variantMap = new Map<string, Variant>();
     initialVariants.forEach((v) => {
       const key = [...v.attributeValueIds].sort().join(",");
@@ -208,15 +247,43 @@ export default function EditProductPage() {
       const existing = variantMap.get(key);
       return {
         attributeValueIds: combo,
-        price: existing?.price ?? 0,
-        stock: existing?.stock ?? 0,
+        price:
+          existing?.price ??
+          (defaultVariantPrice === "" ? 0 : Number(defaultVariantPrice)),
+        stock:
+          existing?.stock ??
+          (defaultVariantStock === "" ? 0 : Number(defaultVariantStock)),
         discounts: existing?.discounts ? [...existing.discounts] : [],
         id: existing?.id,
       };
     });
 
     setVariants(newVariants);
-  }, [selectedAttrValues, selectedCategoryId, initialVariants]);
+  }, [
+    selectedAttrValues,
+    selectedCategoryId,
+    initialVariants,
+    defaultVariantPrice,
+    defaultVariantStock,
+  ]);
+
+  // Add useEffect to update variants when default price/stock changes
+  useEffect(() => {
+    if (
+      variants.length > 0 &&
+      (defaultVariantPrice !== "" || defaultVariantStock !== "")
+    ) {
+      setVariants((prev) =>
+        prev.map((v) => ({
+          ...v,
+          price:
+            defaultVariantPrice === "" ? v.price : Number(defaultVariantPrice),
+          stock:
+            defaultVariantStock === "" ? v.stock : Number(defaultVariantStock),
+        }))
+      );
+    }
+  }, [defaultVariantPrice, defaultVariantStock]);
 
   function cartesian(arrays: string[][]): string[][] {
     return arrays.reduce((a, b) => a.flatMap((d) => b.map((e) => [...d, e])), [
@@ -262,20 +329,9 @@ export default function EditProductPage() {
     });
   }
 
-  function handleConfirm(selected: SelectedImage[]) {
-    if (selectingGallery) {
-      const uniqueUrls = Array.from(new Set(selected.map((img) => img.url)));
-      setGalleryUrls(uniqueUrls);
-    } else {
-      if (selected.length > 0) setImageUrl(selected[0].url);
-    }
-    setIsModalOpen(false);
-  }
-
-  // new functions for gallery
   const openMediaModal = (mode: "image" | "video" | "gallery") => {
     setModalMode(mode);
-    setSelectedImages([]); // Reset selection when opening modal
+    setSelectedImages([]);
     setIsMediaModalOpen(true);
   };
 
@@ -289,21 +345,18 @@ export default function EditProductPage() {
 
     switch (modalMode) {
       case "image":
-        // Only use images for main image
         const image = selected.find((item) => item.type === "image");
         if (image) {
           setImageUrl(image.url);
         }
         break;
       case "video":
-        // Only use videos for main video
         const video = selected.find((item) => item.type === "video");
         if (video) {
           setVideoUrl(video.url);
         }
         break;
       case "gallery":
-        // Use all selected items for gallery
         const urls = selected.map((item) => item.url);
         setGalleryUrls(urls);
         break;
@@ -312,10 +365,8 @@ export default function EditProductPage() {
     setIsMediaModalOpen(false);
   };
 
-  // FIXED: Remove from gallery function
   const removeFromGallery = (url: string) => {
     setGalleryUrls((prev) => prev.filter((gUrl) => gUrl !== url));
-    // Don't remove from imageUrl/videoUrl automatically - let user decide
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -341,6 +392,8 @@ export default function EditProductPage() {
             imageUrl,
             videoUrl,
             galleryUrls,
+            defaultPrice: defaultVariantPrice,
+            defaultStock: defaultVariantStock,
             variants: variants.map((v) => ({
               id: v.id,
               attributeValueIds: v.attributeValueIds,
@@ -359,8 +412,7 @@ export default function EditProductPage() {
       if (!response.ok) {
         setMessage("خطا: " + (result.error || "نا مشخص"));
       } else {
-        setMessage("✅ محصول با موفقیت به‌ روز رسانی شد!");
-        setTimeout(() => router.push("/products"), 1500);
+        setMessage(" محصول با موفقیت به‌ روز رسانی شد");
       }
     } catch (error) {
       setMessage("❌ خطا در ارتباط با سرور");
@@ -456,983 +508,879 @@ export default function EditProductPage() {
 
   return (
     <AdminLayout>
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-col lg:flex-row gap-6 p-6"
-      >
-        <div className="w-full lg:w-2/3 bg-white p-6 rounded-xl border space-y-6">
-          <h2 className="text-2xl font-bold">ویرایش محصول</h2>
-
-          <Label>عنوان</Label>
-          <input
-            className="w-full border p-2 rounded"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-
-          <Label>آدرس صفحه</Label>
-          <input
-            className="w-full border p-2 rounded"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-          />
-
-          <Label>عنوان سئو</Label>
-          <input
-            className="w-full border p-2 rounded"
-            value={seoTitle}
-            onChange={(e) => setSeoTitle(e.target.value)}
-          />
-
-          <Label>توضیحات کوتاه</Label>
-          <textarea
-            className="w-full border p-2 rounded"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-
-          <Label>توضیحات سئو</Label>
-          <textarea
-            className="w-full border p-2 rounded"
-            value={seoDescription}
-            onChange={(e) => setSeoDescription(e.target.value)}
-          />
-
-          <Label>دسته‌بندی</Label>
-
-          <select
-            className="border border-gray-300 rounded-md px-3 py-2 w-full max-w-xs focus:outline-none focus:ring-1 ring-blue-300"
-            value={selectedCategoryId}
-            onChange={(e) => setSelectedCategoryId(e.target.value)}
-          >
-            <option value="">-- انتخاب --</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.title}
-              </option>
-            ))}
-          </select>
-
-          {selectedCategory && selectedCategory.attributes.length > 0 && (
-            <div className="mt-8">
-              <h2 className="text-xl font-semibold mb-4">ویژگی‌ ها</h2>
-              {selectedCategory.attributes.map((attr) => (
-                <div key={attr.id} className="mb-4">
-                  <p className="font-medium mb-2">{attr.name}</p>
-                  {attr.values.map((val) => (
-                    <label
-                      key={val.id}
-                      className="mr-4 inline-flex items-center"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={
-                          selectedAttrValues[attr.id]?.has(val.id) || false
-                        }
-                        onChange={() => toggleAttrValue(attr.id, val.id)}
-                        className="form-checkbox h-5 w-5 text-indigo-600"
-                      />
-                      <span className="mr-2">{val.value}</span>
-                    </label>
-                  ))}
-                </div>
-              ))}
+      <div className="min-h-screen bg-gray-50/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Header Section */}
+          <div className="mb-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  ویرایش محصول
+                </h1>
+                <p className="mt-2 text-sm text-gray-600">
+                  ویرایش و مدیریت اطلاعات محصول
+                </p>
+              </div>
             </div>
-          )}
+          </div>
 
-          {variants.length > 0 && (
-            <div className="mt-8 overflow-x-auto">
-              <table className="w-full border-collapse border border-gray-300">
-                <thead>
-                  <tr className="bg-gray-100">
-                    <th className="border border-gray-300 px-4 py-2 text-center">
-                      شناسه
-                    </th>
-                    <th className="border border-gray-300 px-4 py-2 text-center">
-                      قیمت
-                    </th>
-                    <th className="border border-gray-300 px-4 py-2 text-center">
-                      موجودی
-                    </th>
-                    <th className="border border-gray-300 px-4 py-2 text-center">
-                      تخفیف‌ ها
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {variants.map((v, i) => {
-                    const labels = v.attributeValueIds.map((valId) => {
-                      for (const attr of selectedCategory?.attributes || []) {
-                        const val = attr.values.find((v) => v.id === valId);
-                        if (val) return `${attr.name}: ${val.value}`;
-                      }
-                      return "";
-                    });
-                    return (
-                      <tr key={i} className="even:bg-gray-50">
-                        <td className="border border-gray-300 px-4 py-2">
-                          {labels.join(", ")}
-                        </td>
-                        <td className="border border-gray-300 px-4 py-2">
-                          <input
-                            type="number"
-                            value={v.price}
-                            onChange={(e) =>
-                              updateVariantField(i, "price", e.target.value)
-                            }
-                            className="w-full border border-gray-300 rounded-md px-2 py-1 focus:outline-none"
-                          />
-                        </td>
-                        <td className="border border-gray-300 px-4 py-2">
-                          <input
-                            type="number"
-                            value={v.stock}
-                            onChange={(e) =>
-                              updateVariantField(i, "stock", e.target.value)
-                            }
-                            className="w-full border border-gray-300 rounded-md px-2 py-1 focus:outline-none"
-                          />
-                        </td>
-                        <td className="border border-gray-300 px-4 py-2">
-                          <button
-                            type="button"
-                            onClick={() => addVariantDiscount(i)}
-                            className="text-blue-600 text-sm"
-                          >
-                            + افزودن تخفیف
-                          </button>
-                          {v.discounts?.map((discount, dIndex) => (
-                            <div
-                              key={dIndex}
-                              className="mt-2 p-2 border rounded bg-gray-50"
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col lg:flex-row gap-6"
+          >
+            {/* Main Content */}
+            <div className="w-full lg:w-2/3 space-y-6">
+              {/* Basic Information */}
+              <ComponentCard title="اطلاعات اصلی محصول">
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        عنوان محصول
+                      </Label>
+                      <input
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        آدرس صفحه
+                      </Label>
+                      <input
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        value={slug}
+                        onChange={(e) => setSlug(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        عنوان سئو
+                      </Label>
+                      <input
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        value={seoTitle}
+                        onChange={(e) => setSeoTitle(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        دسته‌بندی
+                      </Label>
+                      <select
+                        value={selectedCategoryId}
+                        onChange={(e) => setSelectedCategoryId(e.target.value)}
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                      >
+                        <option value="">انتخاب دسته بندی</option>
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="block text-sm font-medium text-gray-700 mb-2">
+                      توضیحات کوتاه
+                    </Label>
+                    <textarea
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="توضیحات کوتاه محصول"
+                      rows={3}
+                      className="w-full rounded-xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="block text-sm font-medium text-gray-700 mb-2">
+                      توضیحات سئو
+                    </Label>
+                    <textarea
+                      value={seoDescription}
+                      onChange={(e) => setSeoDescription(e.target.value)}
+                      placeholder="توضیحات سئو محصول"
+                      rows={3}
+                      className="w-full rounded-xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    />
+                  </div>
+                </div>
+              </ComponentCard>
+
+              {/* Attributes Section */}
+              {selectedCategory && selectedCategory.attributes.length > 0 && (
+                <ComponentCard title="ویژگی‌ها و متغیرها">
+                  <div className="space-y-6">
+                    {selectedCategory.attributes.map((attr) => (
+                      <div
+                        key={attr.id}
+                        className="border-b border-gray-100 pb-6 last:border-b-0"
+                      >
+                        <p className="font-semibold text-gray-700 mb-4 text-lg">
+                          {attr.name}
+                        </p>
+                        <div className="flex flex-wrap gap-3">
+                          {attr.values.map((val) => (
+                            <label
+                              key={val.id}
+                              className="inline-flex items-center space-x-2 cursor-pointer select-none bg-gray-50 px-4 py-2 rounded-xl hover:bg-gray-100 transition-colors"
                             >
-                              <div className="flex justify-between">
+                              <input
+                                type="checkbox"
+                                checked={
+                                  selectedAttrValues[attr.id]?.has(val.id) ||
+                                  false
+                                }
+                                onChange={() =>
+                                  toggleAttrValue(attr.id, val.id)
+                                }
+                                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                              />
+                              <span className="text-gray-700">{val.value}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ComponentCard>
+              )}
+
+              {/* Default Price and Stock - ADDED THIS SECTION */}
+              {(selectedCategory?.title === "بدون دسته بندی" ||
+                variants.length > 0) && (
+                <ComponentCard title="قیمت و موجودی پایه">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        قیمت پایه (تومان)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={defaultVariantPrice}
+                        onChange={(e) =>
+                          setDefaultVariantPrice(
+                            e.target.value === "" ? "" : Number(e.target.value)
+                          )
+                        }
+                        placeholder="قیمت پایه"
+                        className="w-full"
+                      />
+                      {defaultVariantPrice !== "" && (
+                        <p className="mt-2 text-sm text-green-600">
+                          قیمت: {(defaultVariantPrice / 10).toLocaleString()}{" "}
+                          تومان
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-gray-700 mb-2">
+                        موجودی پایه
+                      </Label>
+                      <Input
+                        type="number"
+                        value={defaultVariantStock}
+                        onChange={(e) =>
+                          setDefaultVariantStock(
+                            e.target.value === "" ? "" : Number(e.target.value)
+                          )
+                        }
+                        placeholder="موجودی پایه"
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
+                </ComponentCard>
+              )}
+
+              {/* Variants Table */}
+              {variants.length > 0 && (
+                <ComponentCard title="مدیریت واریانت‌ها">
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          <th className="border border-gray-200 px-4 py-3 text-right font-semibold text-gray-700">
+                            ترکیب
+                          </th>
+                          <th className="border border-gray-200 px-4 py-3 text-center font-semibold text-gray-700">
+                            قیمت (تومان)
+                          </th>
+                          <th className="border border-gray-200 px-4 py-3 text-center font-semibold text-gray-700">
+                            موجودی
+                          </th>
+                          <th className="border border-gray-200 px-4 py-3 text-center font-semibold text-gray-700">
+                            تخفیف‌ها
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {variants.map((v, i) => {
+                          const labels = v.attributeValueIds.map((valId) => {
+                            for (const attr of selectedCategory?.attributes ||
+                              []) {
+                              const val = attr.values.find(
+                                (v) => v.id === valId
+                              );
+                              if (val) return `${attr.name}: ${val.value}`;
+                            }
+                            return "";
+                          });
+                          return (
+                            <tr
+                              key={i}
+                              className="hover:bg-gray-50 transition-colors"
+                            >
+                              <td className="border border-gray-200 px-4 py-3 text-right text-sm text-gray-600">
+                                {labels.join(" - ")}
+                              </td>
+                              <td className="border border-gray-200 px-4 py-2">
                                 <input
-                                  type="text"
-                                  placeholder="عنوان تخفیف"
-                                  value={discount.title}
+                                  type="number"
+                                  value={v.price}
                                   onChange={(e) =>
-                                    updateVariantDiscount(
+                                    updateVariantField(
                                       i,
-                                      dIndex,
-                                      "title",
+                                      "price",
                                       e.target.value
                                     )
                                   }
-                                  className="border p-1 rounded text-sm w-1/3"
+                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  placeholder="قیمت"
                                 />
+                              </td>
+                              <td className="border border-gray-200 px-4 py-2">
                                 <input
                                   type="number"
-                                  value={discount.percentage}
+                                  value={v.stock}
                                   onChange={(e) =>
-                                    updateVariantDiscount(
+                                    updateVariantField(
                                       i,
-                                      dIndex,
-                                      "percentage",
-                                      Number(e.target.value)
+                                      "stock",
+                                      e.target.value
                                     )
                                   }
-                                  className="border p-1 rounded text-sm w-1/4"
+                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  placeholder="موجودی"
                                 />
+                              </td>
+                              <td className="border border-gray-200 px-4 py-2">
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    removeVariantDiscount(i, dIndex)
-                                  }
-                                  className="text-red-500 text-sm"
+                                  onClick={() => addVariantDiscount(i)}
+                                  className="w-full flex items-center justify-center gap-2 bg-blue-50 text-blue-700 px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors text-sm"
                                 >
-                                  حذف
+                                  <FaPercent className="text-xs" />
+                                  افزودن تخفیف
                                 </button>
-                              </div>
-                              <div className="flex mt-2 gap-2 text-sm">
-                                <input
-                                  type="date"
-                                  value={discount.startDate.split("T")[0]}
-                                  onChange={(e) =>
-                                    updateVariantDiscount(
-                                      i,
-                                      dIndex,
-                                      "startDate",
-                                      new Date(e.target.value).toISOString()
-                                    )
-                                  }
-                                  className="border p-1 rounded"
-                                />
-                                <input
-                                  type="date"
-                                  value={discount.endDate.split("T")[0]}
-                                  onChange={(e) =>
-                                    updateVariantDiscount(
-                                      i,
-                                      dIndex,
-                                      "endDate",
-                                      new Date(e.target.value).toISOString()
-                                    )
-                                  }
-                                  className="border p-1 rounded"
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="mt-8 border-t pt-4">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">تخفیف‌ های محصول</h3>
-              <button
-                type="button"
-                onClick={addProductDiscount}
-                className="bg-blue-100 text-blue-800 px-3 py-1 rounded text-sm"
-              >
-                + افزودن تخفیف محصول
-              </button>
-            </div>
-            {productDiscounts.map((discount, index) => (
-              <div key={index} className="mb-4 p-3 border rounded bg-gray-50">
-                <div className="flex justify-between items-start">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-                    <div>
-                      <label className="block text-sm font-medium mb-1">
-                        عنوان
-                      </label>
-                      <input
-                        type="text"
-                        value={discount.title}
-                        onChange={(e) =>
-                          updateProductDiscount(index, "title", e.target.value)
-                        }
-                        className="w-full border p-2 rounded"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">
-                        درصد تخفیف
-                      </label>
-                      <input
-                        type="number"
-                        value={discount.percentage}
-                        onChange={(e) =>
-                          updateProductDiscount(
-                            index,
-                            "percentage",
-                            Number(e.target.value)
-                          )
-                        }
-                        className="w-full border p-2 rounded"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={discount.active ?? true}
-                        onChange={(e) =>
-                          updateProductDiscount(
-                            index,
-                            "active",
-                            e.target.checked
-                          )
-                        }
-                        id={`discount-active-${index}`}
-                      />
-                      <label
-                        htmlFor={`discount-active-${index}`}
-                        className="text-sm"
-                      >
-                        فعال
-                      </label>
-                    </div>
+                                {v.discounts?.map((discount, dIndex) => (
+                                  <div
+                                    key={dIndex}
+                                    className="mt-2 p-3 border rounded-lg bg-gray-50 space-y-2"
+                                  >
+                                    <div className="flex items-center justify-between">
+                                      <input
+                                        type="text"
+                                        placeholder="عنوان تخفیف"
+                                        value={discount.title}
+                                        onChange={(e) =>
+                                          updateVariantDiscount(
+                                            i,
+                                            dIndex,
+                                            "title",
+                                            e.target.value
+                                          )
+                                        }
+                                        className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                      <input
+                                        type="number"
+                                        value={discount.percentage}
+                                        onChange={(e) =>
+                                          updateVariantDiscount(
+                                            i,
+                                            dIndex,
+                                            "percentage",
+                                            Number(e.target.value)
+                                          )
+                                        }
+                                        className="w-20 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          removeVariantDiscount(i, dIndex)
+                                        }
+                                        className="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors"
+                                      >
+                                        <FaTrash className="text-sm" />
+                                      </button>
+                                    </div>
+                                    <div className="flex gap-2 text-sm">
+                                      <input
+                                        type="date"
+                                        value={discount.startDate.split("T")[0]}
+                                        onChange={(e) =>
+                                          updateVariantDiscount(
+                                            i,
+                                            dIndex,
+                                            "startDate",
+                                            new Date(
+                                              e.target.value
+                                            ).toISOString()
+                                          )
+                                        }
+                                        className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                      <input
+                                        type="date"
+                                        value={discount.endDate.split("T")[0]}
+                                        onChange={(e) =>
+                                          updateVariantDiscount(
+                                            i,
+                                            dIndex,
+                                            "endDate",
+                                            new Date(
+                                              e.target.value
+                                            ).toISOString()
+                                          )
+                                        }
+                                        className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                    </div>
+                                  </div>
+                                ))}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => removeProductDiscount(index)}
-                    className="text-red-500 p-2"
-                  >
-                    حذف
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">
-                      تاریخ شروع
-                    </label>
-                    <input
-                      type="date"
-                      value={discount.startDate.split("T")[0]}
-                      onChange={(e) =>
-                        updateProductDiscount(
-                          index,
-                          "startDate",
-                          new Date(e.target.value).toISOString()
-                        )
-                      }
-                      className="w-full border p-2 rounded"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">
-                      تاریخ پایان
-                    </label>
-                    <input
-                      type="date"
-                      value={discount.endDate.split("T")[0]}
-                      onChange={(e) =>
-                        updateProductDiscount(
-                          index,
-                          "endDate",
-                          new Date(e.target.value).toISOString()
-                        )
-                      }
-                      className="w-full border p-2 rounded"
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                </ComponentCard>
+              )}
 
-          <div className="mt-6">
-            <label className="block font-bold text-md mb-1">محتوا</label>
-            <TiptapEditor value={content} onChange={setContent} />
-          </div>
-
-          <div className="text-center">
-            <button
-              type="submit"
-              className="bg-blue-800 hover:bg-green-800 text-white px-6 py-3 rounded"
-              disabled={loading}
-            >
-              {loading ? "در حال ذخیره…" : "ذخیره محصول"}
-            </button>
-          </div>
-
-          {message && <p className="text-center text-red-600">{message}</p>}
-        </div>
-
-        <div className="w-full lg:w-1/3 space-y-6">
-          {/* FIXED: Improved media gallery section */}
-          <div className="bg-white p-4 rounded-xl border">
-            <h3 className="text-lg font-semibold mb-2">
-              گالری تصاویر و ویدیوها
-            </h3>
-            {/* Display current selections */}
-            <div className="space-y-4">
-              {/* Main Image - Simple Card */}
-              {imageUrl && (
-                <div className="relative group bg-white rounded-xl border-2 border-gray-100 p-3  transition-all duration-200">
-                  {/* Header with Icon */}
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-6 h-6  rounded-full flex items-center justify-center">
-                      <svg
-                        className="w-5 h-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-                        <g
-                          id="SVGRepo_tracerCarrier"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></g>
-                        <g id="SVGRepo_iconCarrier">
-                          <circle
-                            cx="16"
-                            cy="8"
-                            r="2"
-                            stroke="#1C274C"
-                            stroke-width="1.5"
-                          ></circle>
-                          <path
-                            d="M5 13.307L5.81051 12.5542C6.73658 11.6941 8.18321 11.7424 9.04988 12.6623L11.6974 15.4727C12.2356 16.0439 13.1166 16.1209 13.7457 15.6516C14.6522 14.9753 15.9144 15.0522 16.7322 15.8334L19 18"
-                            stroke="#1C274C"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                          ></path>
-                          <path
-                            d="M22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C21.5093 4.43821 21.8356 5.80655 21.9449 8"
-                            stroke="#1C274C"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                          ></path>
-                        </g>
-                      </svg>
-                    </div>
-                    <span className="text-sm font-medium text-gray-700">
-                      تصویر اصلی
-                    </span>
-                  </div>
-
-                  {/* Image Preview */}
-                  <div className="relative aspect-[5/3] bg-gray-100 rounded-lg overflow-hidden">
-                    <Image
-                      src={imageUrl}
-                      alt="تصویر شاخص محصول"
-                      fill
-                      className="object-cover"
-                      priority
-                    />
-                  </div>
-
-                  {/* Footer with Actions */}
-                  <div className="flex items-center justify-between mt-2">
-                    <p className="text-xs text-gray-500 truncate flex-1 mr-2">
-                      {imageUrl.split("/").pop()}
-                    </p>
+              {/* Product Discounts */}
+              <ComponentCard title="تخفیف‌های محصول">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-semibold text-gray-700">
+                      تخفیف‌های سراسری
+                    </h3>
                     <button
                       type="button"
-                      onClick={() => setImageUrl("")}
-                      className="text-red-500 hover:text-red-700 text-xs bg-red-50 px-2 py-1 rounded-md transition-colors"
+                      onClick={addProductDiscount}
+                      className="flex items-center gap-2 bg-green-50 text-green-700 px-4 py-2 rounded-xl hover:bg-green-100 transition-colors font-medium"
                     >
-                      <svg
-                      className="w-4 h-5"
-                        viewBox="0 0 24 24"
-                        version="1.1"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="#000000"
-                      >
-                        <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-                        <g
-                          id="SVGRepo_tracerCarrier"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></g>
-                        <g id="SVGRepo_iconCarrier">
-                          {" "}
-                          <title>delete_2_line</title>{" "}
-                          <g
-                            id="页面-1"
-                            stroke="none"
-                            stroke-width="1"
-                            fill="none"
-                            fill-rule="evenodd"
-                          >
-                            {" "}
-                            <g
-                              id="System"
-                              transform="translate(-576.000000, -192.000000)"
-                              fill-rule="nonzero"
-                            >
-                              {" "}
-                              <g
-                                id="delete_2_line"
-                                transform="translate(576.000000, 192.000000)"
-                              >
-                                {" "}
-                                <path
-                                  d="M24,0 L24,24 L0,24 L0,0 L24,0 Z M12.5934901,23.257841 L12.5819402,23.2595131 L12.5108777,23.2950439 L12.4918791,23.2987469 L12.4918791,23.2987469 L12.4767152,23.2950439 L12.4056548,23.2595131 C12.3958229,23.2563662 12.3870493,23.2590235 12.3821421,23.2649074 L12.3780323,23.275831 L12.360941,23.7031097 L12.3658947,23.7234994 L12.3769048,23.7357139 L12.4804777,23.8096931 L12.4953491,23.8136134 L12.4953491,23.8136134 L12.5071152,23.8096931 L12.6106902,23.7357139 L12.6232938,23.7196733 L12.6232938,23.7196733 L12.6266527,23.7031097 L12.609561,23.275831 C12.6075724,23.2657013 12.6010112,23.2592993 12.5934901,23.257841 L12.5934901,23.257841 Z M12.8583906,23.1452862 L12.8445485,23.1473072 L12.6598443,23.2396597 L12.6498822,23.2499052 L12.6498822,23.2499052 L12.6471943,23.2611114 L12.6650943,23.6906389 L12.6699349,23.7034178 L12.6699349,23.7034178 L12.678386,23.7104931 L12.8793402,23.8032389 C12.8914285,23.8068999 12.9022333,23.8029875 12.9078286,23.7952264 L12.9118235,23.7811639 L12.8776777,23.1665331 C12.8752882,23.1545897 12.8674102,23.1470016 12.8583906,23.1452862 L12.8583906,23.1452862 Z M12.1430473,23.1473072 C12.1332178,23.1423925 12.1221763,23.1452606 12.1156365,23.1525954 L12.1099173,23.1665331 L12.0757714,23.7811639 C12.0751323,23.7926639 12.0828099,23.8018602 12.0926481,23.8045676 L12.108256,23.8032389 L12.3092106,23.7104931 L12.3186497,23.7024347 L12.3186497,23.7024347 L12.3225043,23.6906389 L12.340401,23.2611114 L12.337245,23.2485176 L12.337245,23.2485176 L12.3277531,23.2396597 L12.1430473,23.1473072 Z"
-                                  id="MingCute"
-                                  fill-rule="nonzero"
-                                >
-                                  {" "}
-                                </path>{" "}
-                                <path
-                                  d="M14.2792,2 C15.1401,2 15.9044,2.55086 16.1766,3.36754 L16.7208,5 L20,5 C20.5523,5 21,5.44772 21,6 C21,6.55227 20.5523,6.99998 20,7 L19.9975,7.07125 L19.9975,7.07125 L19.1301,19.2137 C19.018,20.7837 17.7117,22 16.1378,22 L7.86224,22 C6.28832,22 4.982,20.7837 4.86986,19.2137 L4.00254,7.07125 C4.00083,7.04735 3.99998,7.02359 3.99996,7 C3.44769,6.99998 3,6.55227 3,6 C3,5.44772 3.44772,5 4,5 L7.27924,5 L7.82339,3.36754 C8.09562,2.55086 8.8599,2 9.72076,2 L14.2792,2 Z M17.9975,7 L6.00255,7 L6.86478,19.0712 C6.90216,19.5946 7.3376,20 7.86224,20 L16.1378,20 C16.6624,20 17.0978,19.5946 17.1352,19.0712 L17.9975,7 Z M10,10 C10.51285,10 10.9355092,10.386027 10.9932725,10.8833761 L11,11 L11,16 C11,16.5523 10.5523,17 10,17 C9.48715929,17 9.06449214,16.613973 9.00672766,16.1166239 L9,16 L9,11 C9,10.4477 9.44771,10 10,10 Z M14,10 C14.5523,10 15,10.4477 15,11 L15,16 C15,16.5523 14.5523,17 14,17 C13.4477,17 13,16.5523 13,16 L13,11 C13,10.4477 13.4477,10 14,10 Z M14.2792,4 L9.72076,4 L9.38743,5 L14.6126,5 L14.2792,4 Z"
-                                  id="形状"
-                                  fill="#5e5e5e"
-                                >
-                                  {" "}
-                                </path>{" "}
-                              </g>{" "}
-                            </g>{" "}
-                          </g>{" "}
-                        </g>
-                      </svg>
+                      <FaPercent className="text-sm" />
+                      افزودن تخفیف محصول
                     </button>
                   </div>
-                </div>
-              )}
 
-              {/* Video - Simple Card */}
-              {videoUrl && (
-                <div className="relative group bg-white rounded-xl border-2 border-gray-100 p-3 ">
-                  {/* Header with Icon */}
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-6 h-6 rounded-full flex items-center justify-center">
-                      <svg
-                        className="w-5 h-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-                        <g
-                          id="SVGRepo_tracerCarrier"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></g>
-                        <g id="SVGRepo_iconCarrier">
-                          <path
-                            d="M2.94414 8.28418C3.31747 6.62497 4.60448 5.31882 6.26653 4.91238C8.53218 4.35834 10.9252 4.36467 13.1909 4.91871C14.832 5.32005 16.1361 6.59343 16.549 8.22135L16.574 8.31991C17.1868 10.7356 17.1868 13.2644 16.574 15.6801L16.549 15.7787C16.1361 17.4066 14.832 18.68 13.1909 19.0813C10.9252 19.6353 8.53218 19.6417 6.26653 19.0876C4.60449 18.6812 3.31747 17.375 2.94414 15.7158L2.8825 15.4419C2.3725 13.1752 2.3725 10.8248 2.8825 8.55815L2.94414 8.28418Z"
-                            stroke="#363853"
-                            stroke-width="1.5"
-                          ></path>
-                          <path
-                            d="M16.6633 15.3084L16.8603 15.3736C16.9115 15.3905 16.9614 15.4111 17.0097 15.4351L18.6936 16.2713C19.9829 16.9117 21.5 15.9804 21.5 14.5485L21.5 9.81013C21.5 8.29729 19.8246 7.37498 18.533 8.17679L17.0474 9.09908C16.9742 9.14452 16.9064 9.19808 16.8453 9.25871L16.7904 9.31325C17.1526 11.2977 17.1102 13.3366 16.6633 15.3084Z"
-                            stroke="#363853"
-                            stroke-width="1.5"
-                          ></path>
-                        </g>
-                      </svg>
-                    </div>
-                    <span className="text-sm font-medium text-gray-700">
-                      ویدیوی اصلی
-                    </span>
-                  </div>
-
-                  {/* Video Preview */}
-                  <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
-                    <video
-                      src={videoUrl}
-                      className="w-full h-full object-cover"
-                      controls
-                      controlsList="nodownload"
-                    >
-                      مرورگر شما از نمایش ویدیو پشتیبانی نمی‌کند.
-                    </video>
-                  </div>
-
-                  {/* Footer with Actions */}
-                  <div className="flex items-center justify-between mt-2">
-                    <p className="text-xs text-gray-500 truncate flex-1 mr-2">
-                      {videoUrl.split("/").pop()}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setVideoUrl("")}
-                      className="text-red-500 hover:text-red-700 text-xs bg-red-50 px-2 py-1 rounded-md transition-colors"
-                    >
-                      <svg
-                      className="w-4 h-5"
-                        viewBox="0 0 24 24"
-                        version="1.1"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="#000000"
-                      >
-                        <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-                        <g
-                          id="SVGRepo_tracerCarrier"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></g>
-                        <g id="SVGRepo_iconCarrier">
-                          {" "}
-                          <title>delete_2_line</title>{" "}
-                          <g
-                            id="页面-1"
-                            stroke="none"
-                            stroke-width="1"
-                            fill="none"
-                            fill-rule="evenodd"
-                          >
-                            {" "}
-                            <g
-                              id="System"
-                              transform="translate(-576.000000, -192.000000)"
-                              fill-rule="nonzero"
-                            >
-                              {" "}
-                              <g
-                                id="delete_2_line"
-                                transform="translate(576.000000, 192.000000)"
-                              >
-                                {" "}
-                                <path
-                                  d="M24,0 L24,24 L0,24 L0,0 L24,0 Z M12.5934901,23.257841 L12.5819402,23.2595131 L12.5108777,23.2950439 L12.4918791,23.2987469 L12.4918791,23.2987469 L12.4767152,23.2950439 L12.4056548,23.2595131 C12.3958229,23.2563662 12.3870493,23.2590235 12.3821421,23.2649074 L12.3780323,23.275831 L12.360941,23.7031097 L12.3658947,23.7234994 L12.3769048,23.7357139 L12.4804777,23.8096931 L12.4953491,23.8136134 L12.4953491,23.8136134 L12.5071152,23.8096931 L12.6106902,23.7357139 L12.6232938,23.7196733 L12.6232938,23.7196733 L12.6266527,23.7031097 L12.609561,23.275831 C12.6075724,23.2657013 12.6010112,23.2592993 12.5934901,23.257841 L12.5934901,23.257841 Z M12.8583906,23.1452862 L12.8445485,23.1473072 L12.6598443,23.2396597 L12.6498822,23.2499052 L12.6498822,23.2499052 L12.6471943,23.2611114 L12.6650943,23.6906389 L12.6699349,23.7034178 L12.6699349,23.7034178 L12.678386,23.7104931 L12.8793402,23.8032389 C12.8914285,23.8068999 12.9022333,23.8029875 12.9078286,23.7952264 L12.9118235,23.7811639 L12.8776777,23.1665331 C12.8752882,23.1545897 12.8674102,23.1470016 12.8583906,23.1452862 L12.8583906,23.1452862 Z M12.1430473,23.1473072 C12.1332178,23.1423925 12.1221763,23.1452606 12.1156365,23.1525954 L12.1099173,23.1665331 L12.0757714,23.7811639 C12.0751323,23.7926639 12.0828099,23.8018602 12.0926481,23.8045676 L12.108256,23.8032389 L12.3092106,23.7104931 L12.3186497,23.7024347 L12.3186497,23.7024347 L12.3225043,23.6906389 L12.340401,23.2611114 L12.337245,23.2485176 L12.337245,23.2485176 L12.3277531,23.2396597 L12.1430473,23.1473072 Z"
-                                  id="MingCute"
-                                  fill-rule="nonzero"
-                                >
-                                  {" "}
-                                </path>{" "}
-                                <path
-                                  d="M14.2792,2 C15.1401,2 15.9044,2.55086 16.1766,3.36754 L16.7208,5 L20,5 C20.5523,5 21,5.44772 21,6 C21,6.55227 20.5523,6.99998 20,7 L19.9975,7.07125 L19.9975,7.07125 L19.1301,19.2137 C19.018,20.7837 17.7117,22 16.1378,22 L7.86224,22 C6.28832,22 4.982,20.7837 4.86986,19.2137 L4.00254,7.07125 C4.00083,7.04735 3.99998,7.02359 3.99996,7 C3.44769,6.99998 3,6.55227 3,6 C3,5.44772 3.44772,5 4,5 L7.27924,5 L7.82339,3.36754 C8.09562,2.55086 8.8599,2 9.72076,2 L14.2792,2 Z M17.9975,7 L6.00255,7 L6.86478,19.0712 C6.90216,19.5946 7.3376,20 7.86224,20 L16.1378,20 C16.6624,20 17.0978,19.5946 17.1352,19.0712 L17.9975,7 Z M10,10 C10.51285,10 10.9355092,10.386027 10.9932725,10.8833761 L11,11 L11,16 C11,16.5523 10.5523,17 10,17 C9.48715929,17 9.06449214,16.613973 9.00672766,16.1166239 L9,16 L9,11 C9,10.4477 9.44771,10 10,10 Z M14,10 C14.5523,10 15,10.4477 15,11 L15,16 C15,16.5523 14.5523,17 14,17 C13.4477,17 13,16.5523 13,16 L13,11 C13,10.4477 13.4477,10 14,10 Z M14.2792,4 L9.72076,4 L9.38743,5 L14.6126,5 L14.2792,4 Z"
-                                  id="形状"
-                                  fill="#5e5e5e"
-                                >
-                                  {" "}
-                                </path>{" "}
-                              </g>{" "}
-                            </g>{" "}
-                          </g>{" "}
-                        </g>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Empty State */}
-              {!imageUrl && !videoUrl && (
-                <div className="text-center py-6 px-4 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 mb-4">
-                  <svg
-                    className="w-8 h-8 text-gray-400 mx-auto mb-2"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  <p className="text-gray-500 text-sm">
-                    رسانه شاخصی وجود ندارد
-                  </p>
-                </div>
-              )}
-            </div>
-            {/* Gallery preview */}
-            <div className="overflow-y-auto max-h-[320px] grid grid-cols-3 gap-3 mt-4">
-              {galleryUrls.length === 0 ? (
-                <p className="text-gray-400 italic text-sm col-span-3 text-center">
-                  تصویری یا ویدیویی در گالری موجود نیست.
-                </p>
-              ) : (
-                galleryUrls.map((url) => {
-                  const isSelectedImage = url === imageUrl;
-                  const isSelectedVideo = url === videoUrl;
-                  const isVideo =
-                    url.endsWith(".mp4") ||
-                    url.endsWith(".webm") ||
-                    url.endsWith(".avi") ||
-                    url.endsWith(".mov");
-
-                  return (
+                  {productDiscounts.map((discount, index) => (
                     <div
-                      key={url}
-                      className={`group relative w-full aspect-square rounded-md overflow-hidden border transition-all duration-200
-                        ${
-                          isSelectedImage || isSelectedVideo
-                            ? "border-blue-500 scale-[1.02] shadow-md"
-                            : "border-gray-200 hover:border-gray-400"
-                        }
-                      `}
+                      key={index}
+                      className="bg-gray-50 rounded-xl p-4 space-y-4"
                     >
-                      {isVideo ? (
-                        <video
-                          src={url}
-                          className="w-full h-full object-cover"
-                          controls={false}
-                          muted
-                        />
-                      ) : (
-                        <Image
-                          src={url}
-                          width={300}
-                          height={320}
-                          alt="gallery"
-                          className="w-full h-full object-cover"
-                          draggable={false}
-                        />
-                      )}
-
-                      {isSelectedImage && (
-                        <span className="absolute top-1 right-1 bg-blue-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
-                          تصویر شاخص
-                        </span>
-                      )}
-                      {isSelectedVideo && (
-                        <span className="absolute top-1 right-1 bg-purple-500 text-white text-[10px] px-1 rounded select-none pointer-events-none">
-                          ویدیوی شاخص
-                        </span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => removeFromGallery(url)}
-                        className="absolute top-1 left-1 z-10 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        title="حذف از گالری"
-                      >
-                        &times;
-                      </button>
+                      <div className="flex items-center justify-between">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
+                          <div>
+                            <Label className="block text-sm font-medium text-gray-700 mb-2">
+                              عنوان تخفیف
+                            </Label>
+                            <input
+                              type="text"
+                              value={discount.title}
+                              onChange={(e) =>
+                                updateProductDiscount(
+                                  index,
+                                  "title",
+                                  e.target.value
+                                )
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="عنوان تخفیف"
+                            />
+                          </div>
+                          <div>
+                            <Label className="block text-sm font-medium text-gray-700 mb-2">
+                              درصد تخفیف
+                            </Label>
+                            <input
+                              type="number"
+                              value={discount.percentage}
+                              onChange={(e) =>
+                                updateProductDiscount(
+                                  index,
+                                  "percentage",
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={discount.active ?? true}
+                              onChange={(e) =>
+                                updateProductDiscount(
+                                  index,
+                                  "active",
+                                  e.target.checked
+                                )
+                              }
+                              id={`discount-active-${index}`}
+                              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                            />
+                            <Label
+                              htmlFor={`discount-active-${index}`}
+                              className="text-sm text-gray-700"
+                            >
+                              فعال
+                            </Label>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeProductDiscount(index)}
+                          className="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors self-start"
+                        >
+                          <FaTrash className="text-sm" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="block text-sm font-medium text-gray-700 mb-2">
+                            تاریخ شروع
+                          </Label>
+                          <input
+                            type="date"
+                            value={discount.startDate.split("T")[0]}
+                            onChange={(e) =>
+                              updateProductDiscount(
+                                index,
+                                "startDate",
+                                new Date(e.target.value).toISOString()
+                              )
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <Label className="block text-sm font-medium text-gray-700 mb-2">
+                            تاریخ پایان
+                          </Label>
+                          <input
+                            type="date"
+                            value={discount.endDate.split("T")[0]}
+                            onChange={(e) =>
+                              updateProductDiscount(
+                                index,
+                                "endDate",
+                                new Date(e.target.value).toISOString()
+                              )
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                      </div>
                     </div>
-                  );
-                })
-              )}
+                  ))}
+                </div>
+              </ComponentCard>
+
+              {/* Content Editor */}
+              <ComponentCard title="محتوا محصول">
+                <TiptapEditor value={content} onChange={setContent} />
+              </ComponentCard>
             </div>
 
-            {/* FIXED: Media selection buttons */}
-            <div className="space-y-2 mt-3">
-              <button
-                type="button"
-                onClick={() => openMediaModal("gallery")}
-                className="w-full bg-gray-200 px-3 py-2 rounded hover:bg-gray-300 text-sm"
-              >
-                انتخاب تصاویر و ویدیوهای گالری
-              </button>
+            {/* Sidebar */}
+            <div className="w-full lg:w-1/3 space-y-6">
+              {/* Media Gallery Section */}
+              <ComponentCard title="مدیریت رسانه">
+                <div className="space-y-4">
+                  {/* Current Selections */}
+                  <div className="space-y-4">
+                    {/* Main Image */}
+                    {imageUrl && (
+                      <div className="bg-white rounded-xl border border-gray-200 p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <FaImage className="text-blue-500 text-sm" />
+                          <span className="text-sm font-medium text-gray-700">
+                            تصویر شاخص
+                          </span>
+                        </div>
+                        <div className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden">
+                          <Image
+                            src={imageUrl}
+                            alt="تصویر شاخص محصول"
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between mt-2">
+                          <p className="text-xs text-gray-500 truncate flex-1 mr-2">
+                            {imageUrl.split("/").pop()}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setImageUrl("")}
+                            className="text-red-500 hover:text-red-700 text-xs bg-red-50 px-2 py-1 rounded-lg transition-colors"
+                          >
+                            حذف
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
-              <button
-                type="button"
-                onClick={() => openMediaModal("image")}
-                className="w-full bg-blue-50 text-gray-700 px-3 py-2 rounded text-sm"
-              >
-                انتخاب تصویر شاخص
-              </button>
+                    {/* Main Video */}
+                    {videoUrl && (
+                      <div className="bg-white rounded-xl border border-gray-200 p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <FaVideo className="text-purple-500 text-sm" />
+                          <span className="text-sm font-medium text-gray-700">
+                            ویدیوی شاخص
+                          </span>
+                        </div>
+                        <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
+                          <video
+                            src={videoUrl}
+                            className="w-full h-full object-cover"
+                            controls
+                            controlsList="nodownload"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between mt-2">
+                          <p className="text-xs text-gray-500 truncate flex-1 mr-2">
+                            {videoUrl.split("/").pop()}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setVideoUrl("")}
+                            className="text-red-500 hover:text-red-700 text-xs bg-red-50 px-2 py-1 rounded-lg transition-colors"
+                          >
+                            حذف
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-              <button
-                type="button"
-                onClick={() => openMediaModal("video")}
-                className="w-full bg-purple-50 text-gray-700 px-3 py-2 rounded  text-sm"
-              >
-                انتخاب ویدیوی شاخص
-              </button>
-            </div>
-          </div>
+                  {/* Gallery Preview */}
+                  {galleryUrls.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <FaImages className="text-green-500 text-sm" />
+                        <span className="text-sm font-medium text-gray-700">
+                          گالری ({galleryUrls.length})
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                        {galleryUrls.map((url, index) => (
+                          <div
+                            key={index}
+                            className="relative aspect-square rounded-lg overflow-hidden border border-gray-200"
+                          >
+                            {url.endsWith(".mp4") ||
+                            url.endsWith(".webm") ||
+                            url.endsWith(".avi") ||
+                            url.endsWith(".mov") ? (
+                              <video
+                                src={url}
+                                className="w-full h-full object-cover"
+                                muted
+                              />
+                            ) : (
+                              <Image
+                                src={url}
+                                alt=""
+                                fill
+                                className="object-cover"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeFromGallery(url)}
+                              className="absolute top-1 left-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-          {/*editing fields*/}
-          <div className="border p-5 rounded-xl mt-6">
-            <Label className="mb-2 text-lg font-semibold text-gray-700">
-              فرم محصول
-            </Label>
-            {inputFields.map((field, index) => (
-              <div key={field.id || index} className="mb-2 rounded-2xl">
-                <div className="">
-                  {/* Delete button */}
+                  {/* Media Selection Buttons */}
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => openMediaModal("image")}
+                      className="w-full flex items-center justify-center gap-2 bg-blue-50 text-blue-700 px-4 py-3 rounded-xl hover:bg-blue-100 transition-colors font-medium"
+                    >
+                      <FaImage className="text-sm" />
+                      انتخاب تصویر شاخص
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openMediaModal("video")}
+                      className="w-full flex items-center justify-center gap-2 bg-purple-50 text-purple-700 px-4 py-3 rounded-xl hover:bg-purple-100 transition-colors font-medium"
+                    >
+                      <FaVideo className="text-sm" />
+                      انتخاب ویدیوی شاخص
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openMediaModal("gallery")}
+                      className="w-full flex items-center justify-center gap-2 bg-green-50 text-green-700 px-4 py-3 rounded-xl hover:bg-green-100 transition-colors font-medium"
+                    >
+                      <FaImages className="text-sm" />
+                      مدیریت گالری
+                    </button>
+                  </div>
+                </div>
+              </ComponentCard>
+
+              {/* Custom Fields */}
+              <ComponentCard title="فیلدهای سفارشی">
+                <div className="space-y-4">
+                  {inputFields.map((field, index) => (
+                    <div
+                      key={field.id || index}
+                      className="bg-gray-50 rounded-xl p-4 space-y-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Input
+                          placeholder="عنوان فیلد"
+                          value={field.label}
+                          onChange={(e) =>
+                            setInputFields((prev) => {
+                              const updated = [...prev];
+                              updated[index].label = e.target.value;
+                              return updated;
+                            })
+                          }
+                          className="flex-1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setInputFields((prev) =>
+                              prev.filter((_, i) => i !== index)
+                            )
+                          }
+                          className="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors"
+                        >
+                          <FaTrash className="text-sm" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={field.fieldType}
+                          onChange={(e) =>
+                            setInputFields((prev) => {
+                              const updated = [...prev];
+                              updated[index].fieldType = e.target
+                                .value as ProductInputFieldInput["fieldType"];
+                              return updated;
+                            })
+                          }
+                          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="text">متنی</option>
+                          <option value="textarea">متن بلند</option>
+                          <option value="number">عددی</option>
+                          <option value="url">لینک</option>
+                          <option value="select">انتخابی</option>
+                        </select>
+                        <select
+                          value={field.required}
+                          onChange={(e) =>
+                            setInputFields((prev) => {
+                              const updated = [...prev];
+                              updated[index].required = e.target.value as
+                                | "required"
+                                | "optional";
+                              return updated;
+                            })
+                          }
+                          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="required">الزامی</option>
+                          <option value="optional">اختیاری</option>
+                        </select>
+                      </div>
+                    </div>
+                  ))}
                   <button
-                    className="w-1/4"
                     type="button"
                     onClick={() =>
-                      setInputFields((prev) =>
-                        prev.filter((_, i) => i !== index)
-                      )
+                      setInputFields((prev) => [
+                        ...prev,
+                        { label: "", fieldType: "text", required: "optional" },
+                      ])
                     }
+                    className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-700 px-4 py-3 rounded-xl hover:bg-gray-200 transition-colors font-medium"
                   >
-                    <svg
-                      className="w-5 h-5 ml-2 "
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <g id="SVGRepo_bgCarrier" strokeWidth={0}></g>
-                      <g
-                        id="SVGRepo_tracerCarrier"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      ></g>
-                      <g id="SVGRepo_iconCarrier">
-                        <path
-                          d="M15 12H9"
-                          stroke="#1C274C"
-                          strokeWidth={1.5}
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M7 3.33782C8.47087 2.48697 10.1786 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 10.1786 2.48697 8.47087 3.33782 7"
-                          stroke="#1C274C"
-                          strokeWidth={1.5}
-                          strokeLinecap="round"
-                        />
-                      </g>
-                    </svg>
+                    <FaPlus className="text-sm" />
+                    افزودن فیلد جدید
                   </button>
-                  {/* Label */}
-                  <Input
-                    className="w-3/4"
-                    placeholder="عنوان فیلد (label)"
-                    value={field.label}
-                    onChange={(e) =>
-                      setInputFields((prev) => {
-                        const updated = [...prev];
-                        updated[index] = {
-                          ...updated[index],
-                          label: e.target.value,
-                        };
-                        return updated;
-                      })
-                    }
-                  />
                 </div>
-                <div className="mt-2">
-                  {/* Field type */}
-                  <select
-                    className="w-1/2 text-lg border p-1 border-gray-200 rounded-md"
-                    value={field.fieldType}
-                    onChange={(e) =>
-                      setInputFields((prev) => {
-                        const updated = [...prev];
-                        updated[index].fieldType = e.target
-                          .value as ProductInputFieldInput["fieldType"];
-                        return updated;
-                      })
-                    }
-                  >
-                    <option value="text">تکست</option>
-                    <option value="textarea">متن</option>
-                    <option value="number">شماره</option>
-                    <option value="url">آدرس صفحه</option>
-                    <option value="select">موردی</option>
-                  </select>
+              </ComponentCard>
 
-                  {/* Required / Optional */}
-                  <select
-                    className="w-1/2 text-lg border p-1 border-gray-200 rounded-md"
-                    value={field.required}
-                    onChange={(e) =>
-                      setInputFields((prev) => {
-                        const updated = [...prev];
-                        updated[index].required = e.target.value as
-                          | "required"
-                          | "optional";
-                        return updated;
-                      })
-                    }
-                  >
-                    <option value="required">الزامی</option>
-                    <option value="optional">انتخابی</option>
-                  </select>
-                </div>
-              </div>
-            ))}
-
-            {/* edit field */}
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() =>
-                  setInputFields((prev) => [
-                    ...prev,
-                    {
-                      label: "",
-                      fieldType: "text",
-                      required: "optional",
-                    },
-                  ])
-                }
-                className="mt-3 w-full mx-auto flex items-center justify-center max-w-xs bg-[#3566AB] text-white px-3 py-2 rounded"
-              >
-                <svg
-                  className="w-5 h-5 ml-2"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <g id="SVGRepo_bgCarrier" strokeWidth={0}></g>
-                  <g
-                    id="SVGRepo_tracerCarrier"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  ></g>
-                  <g id="SVGRepo_iconCarrier">
-                    <path
-                      d="M15 12L12 12M12 12L9 12M12 12L12 9M12 12L12 15"
-                      stroke="#ffffff"
-                      strokeWidth={1.5}
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M7 3.33782C8.47087 2.48697 10.1786 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 10.1786 2.48697 8.47087 3.33782 7"
-                      stroke="#ffffff"
-                      strokeWidth={1.5}
-                      strokeLinecap="round"
-                    />
-                  </g>
-                </svg>
-                <span>افزودن فیلد جدید</span>
-              </button>
-            </div>
-          </div>
-
-          {/* زمان انتشار */}
-          <div className="bg-white p-4 rounded-xl border space-y-3">
-            <label className="block font-semibold">زمان انتشار</label>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowCalendar(!showCalendar)}
-                className="w-full p-2 border rounded text-right"
-              >
-                {publishDate
-                  ? new Date(publishDate).toLocaleString("fa-IR")
-                  : "انتخاب تاریخ انتشار"}
-              </button>
-
-              {showCalendar && (
-                <div className="absolute z-20 bg-white border mt-1 rounded shadow">
-                  <Calendar
-                    value={tempDate}
-                    onChange={(date: any) =>
-                      setTempDate(date ? date.toDate() : null)
-                    }
-                    calendar={persian}
-                    locale={persian_fa}
-                    plugins={[<TimePicker position="bottom" />]}
-                    minDate={new Date()}
-                  />
-                  <div className="flex divide-x border-t">
+              {/* Publish Settings */}
+              <ComponentCard title="تنظیمات انتشار">
+                <div className="space-y-4">
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      زمان انتشار
+                    </label>
                     <button
                       type="button"
-                      onClick={() => {
-                        setPublishDate(null);
-                        setStatus("draft");
-                        setShowCalendar(false);
-                      }}
-                      className="w-1/2 text-red-600 py-1 text-sm"
+                      onClick={() => setShowCalendar(!showCalendar)}
+                      className="w-full flex items-center justify-between p-3 border border-gray-300 rounded-xl text-right bg-white hover:bg-gray-50 transition-colors"
                     >
-                      حذف زمان‌ بندی
+                      <span>
+                        {publishDate
+                          ? new Date(publishDate).toLocaleString("fa-IR")
+                          : "انتخاب تاریخ انتشار"}
+                      </span>
+                      <FaCalendar className="text-gray-400" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleConfirmDate}
-                      className="w-1/2 text-green-600 py-1 text-sm"
-                    >
-                      تایید
-                    </button>
+                    {showCalendar && (
+                      <div className="absolute top-full left-0 right-0 z-10 mt-2 bg-white rounded-xl shadow-lg border border-gray-200">
+                        <Calendar
+                          value={tempDate}
+                          onChange={(date: any) =>
+                            setTempDate(date ? new Date(date) : null)
+                          }
+                          calendar={persian}
+                          locale={persian_fa}
+                          format="YYYY/MM/DD HH:mm"
+                          plugins={[<TimePicker position="bottom" />]}
+                          minDate={new Date()}
+                        />
+                        <div className="flex border-t divide-x">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPublishDate(null);
+                              setStatus("draft");
+                              setShowCalendar(false);
+                            }}
+                            className="flex-1 p-3 text-red-600 text-sm font-medium hover:bg-gray-50 rounded-bl-xl"
+                          >
+                            حذف
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleConfirmDate}
+                            className="flex-1 p-3 text-green-600 text-sm font-medium hover:bg-gray-50 rounded-br-xl"
+                          >
+                            تأیید
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
-            </div>
 
-            <div className="flex gap-4 mt-2">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="status"
-                  checked={status === "draft"}
-                  onChange={() => {
-                    setStatus("draft");
-                    setPublishDate(null);
-                  }}
-                />
-                پیش‌نویس
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="status"
-                  checked={status === "published"}
-                  onChange={() => {
-                    setStatus("published");
-                    setPublishDate(null);
-                  }}
-                />
-                منتشرشده
-              </label>
+                  <div className="space-y-3">
+                    <label className="flex items-center gap-3 cursor-pointer select-none p-3 rounded-xl hover:bg-gray-50 transition-colors">
+                      <input
+                        type="radio"
+                        name="status"
+                        checked={status === "draft"}
+                        onChange={() => {
+                          setStatus("draft");
+                          setPublishDate(null);
+                        }}
+                        className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                      />
+                      <div className="flex items-center gap-2">
+                        <FaFileAlt className="text-gray-400 text-sm" />
+                        <span className="text-gray-700">پیش نویس</span>
+                      </div>
+                    </label>
+
+                    <label className="flex items-center gap-3 cursor-pointer select-none p-3 rounded-xl hover:bg-gray-50 transition-colors">
+                      <input
+                        type="radio"
+                        name="status"
+                        checked={status === "published"}
+                        onChange={() => {
+                          setStatus("published");
+                          setPublishDate(null);
+                        }}
+                        className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                      />
+                      <div className="flex items-center gap-2">
+                        <FaBox className="text-green-400 text-sm" />
+                        <span className="text-gray-700">منتشر شده</span>
+                      </div>
+                    </label>
+
+                    {publishDate && (
+                      <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
+                        <FaClock className="text-sm" />
+                        <span>
+                          زمان‌بندی شده:{" "}
+                          {new Date(publishDate).toLocaleString("fa-IR")}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-xl shadow-sm hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <FaSave className="text-sm" />
+                    {loading ? "در حال ذخیره..." : "ذخیره تغییرات"}
+                  </button>
+                </div>
+              </ComponentCard>
             </div>
+          </form>
+
+          {/* Notifications */}
+          <div className="fixed top-24 right-[40%] w-80 z-50 space-y-3">
+            {error && (
+              <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
+                <p className="font-semibold text-sm">{error}</p>
+              </div>
+            )}
+            {message && (
+              <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-gray-600 shadow-lg animate-in fade-in-0 slide-in-from-right-10 duration-300">
+                <p className="font-semibold text-sm">{message}</p>
+              </div>
+            )}
           </div>
         </div>
-      </form>
+      </div>
 
-      {/* ✅ Modal */}
+      {/* Media Selector Modal */}
       {isMediaModalOpen && (
         <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4">
-          <div className="bg-white p-4 rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden relative flex flex-col">
-            <div className="flex-shrink-0 flex justify-between items-center p-2 border-b">
-              <h3 className="text-lg font-semibold">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden flex flex-col">
+            <div className="flex-shrink-0 flex justify-between items-center p-6 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">
                 {modalMode === "gallery" && "انتخاب تصاویر و ویدیوهای گالری"}
                 {modalMode === "image" && "انتخاب تصویر شاخص"}
                 {modalMode === "video" && "انتخاب ویدیوی شاخص"}
               </h3>
               <button
                 onClick={() => setIsMediaModalOpen(false)}
-                className="text-red-600 hover:bg-red-100 p-2 rounded-full"
+                className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100 transition-colors"
               >
                 <svg
                   className="w-5 h-5"
@@ -1449,8 +1397,7 @@ export default function EditProductPage() {
                 </svg>
               </button>
             </div>
-
-            <div className="flex-grow overflow-y-auto">
+            <div className="flex-grow overflow-hidden">
               <ImageSelector
                 folders={folders}
                 selectedFolder={selectedFolder}

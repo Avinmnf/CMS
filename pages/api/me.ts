@@ -19,6 +19,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       name: string;
       email: string;
       role:string;
+      imageUrl:string;
     };
 
     return res.status(200).json({ user: decoded , token });

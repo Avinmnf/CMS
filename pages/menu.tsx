@@ -66,14 +66,12 @@ export default function MenuManager() {
       let updatedMenus: MenuItem[] = [];
 
       if (newParentId) {
-        // 📌 فقط روی زیرمنوهای همان والد تغییر اعمال شود
         updatedMenus = menus.map((m) =>
           m.parent?.id === newParentId && m.priority >= newPriority
             ? { ...m, priority: m.priority + 1 }
             : m
         );
       } else {
-        // 📌 فقط روی منوهای اصلی تغییر اعمال شود
         updatedMenus = menus.map((m) =>
           !m.parent && m.priority >= newPriority
             ? { ...m, priority: m.priority + 1 }
@@ -113,7 +111,6 @@ export default function MenuManager() {
       setSaving(false);
     }
   };
-
 
   const handleDeleteClick = (id: string) => {
     setDeleteId(id);
@@ -166,7 +163,6 @@ export default function MenuManager() {
       let updatedMenus: MenuItem[] = [];
 
       if (editParentId) {
-        // 📌 بروزرسانی فقط در محدوده زیرمنوهای همان والد
         updatedMenus = menus.map((m) => {
           if (m.id === editMenu.id) return m;
           if (m.parent?.id === editParentId && m.priority >= editPriority) {
@@ -175,7 +171,6 @@ export default function MenuManager() {
           return m;
         });
       } else {
-        // 📌 بروزرسانی فقط در منوهای اصلی
         updatedMenus = menus.map((m) => {
           if (m.id === editMenu.id) return m;
           if (!m.parent && m.priority >= editPriority) {
@@ -252,125 +247,352 @@ export default function MenuManager() {
 
   return (
     <AdminLayout>
-      <div className="p-8 flex flex-col md:flex-row gap-8 max-w-7xl mx-auto">
-        {/* فرم افزودن منو */}
-        <div className="md:w-1/2">
-          <ComponentCard title="افزودن منو" className="font-shabnam text-xl">
-            <div className="space-y-6">
-              <div>
-                <Label className="font-shabnam text-xl">عنوان منو</Label>
-                <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} disabled={saving} />
-              </div>
-              <div>
-                <Label className="font-shabnam text-xl">لینک</Label>
-                <Input value={newLink} onChange={(e) => setNewLink(e.target.value)} disabled={saving} />
-              </div>
-              <div>
-                <Label className="font-shabnam text-xl">اولویت</Label>
-                <Input type="number" value={newPriority} onChange={(e) => setNewPriority(parseInt(e.target.value) || 1)} disabled={saving} />
-              </div>
-              <div>
-                <Label className="font-shabnam text-xl">انتخاب فهرست</Label>
-                <select className="w-full border rounded px-3 py-2" value={newParentId || ""} onChange={(e) => setNewParentId(e.target.value || null)} disabled={saving}>
-                  <option value="">فهرست اصلی</option>
-                  {mainMenus.map((menu) => (<option key={menu.id} value={menu.id}>{menu.title}</option>))}
-                </select>
-              </div>
-              <div>
-                <button onClick={handleAddMenu} disabled={saving} className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50">
-                  {saving ? "در حال ذخیره..." : "ذخیره منو"}
-                </button>
-              </div>
-              {status && <p className="mt-4 text-center text-sm">{status}</p>}
-            </div>
-          </ComponentCard>
-        </div>
+      <div className="min-h-screen bg-gray-50/30 p-6">
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-2xl font-bold text-gray-900">مدیریت منوها</h1>
+            <p className="text-gray-600 mt-2">سازماندهی و ساخت منو وبسایت</p>
+          </div>
 
-        {/* لیست منوها */}
-        <div className="md:w-1/2">
-          <ComponentCard title="لیست منوها">
-            <DragDropContext onDragEnd={handleDragEnd}>
-              <Droppable droppableId="menu-list">
-                {(provided) => (
-                  <ul {...provided.droppableProps} ref={provided.innerRef} className="space-y-2">
-                    {mainMenus.map((menu, index) => (
-                      <Draggable key={menu.id} draggableId={menu.id} index={index}>
-                        {(provided) => (
-                          <li ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="border p-2 rounded bg-white shadow flex flex-col">
-                            <div className="flex justify-between items-center">
-                              <div className="flex items-center gap-2">
-                                <span className="cursor-grab">☰</span>
-                                <strong>{menu.title}</strong>
-                                <span className="ml-2 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-600">اولویت: {menu.priority}</span>
-                              </div>
-                              <div className="flex gap-2">
-                                <button onClick={() => handleEditClick(menu)} className="text-blue-600 hover:text-blue-800 text-sm">ویرایش</button>
-                                <button onClick={() => handleDeleteClick(menu.id)} className="text-red-600 hover:text-red-800 text-sm">حذف</button>
-                              </div>
-                            </div>
-                            {subMenus(menu.id).length > 0 && (
-                              <ul className="ml-6 mt-2 space-y-1 border-l-2 border-gray-300 pl-3">
-                                {subMenus(menu.id).map((sub) => (
-                                  <li key={sub.id} className="flex justify-between items-center text-sm bg-gray-100 p-1 rounded">
-                                    <div>
-                                      <strong>{sub.title}</strong>
-                                      <span className="ml-2 px-1 py-0.5 text-xs rounded bg-gray-200 text-gray-700">اولویت: {sub.priority}</span>
-                                    </div>
-                                    <div className="flex gap-2">
-                                      <button onClick={() => handleEditClick(sub)} className="text-blue-600 hover:text-blue-800 text-xs">ویرایش</button>
-                                      <button onClick={() => handleDeleteClick(sub.id)} className="text-red-600 hover:text-red-800 text-xs">حذف</button>
-                                    </div>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </li>
-                        )}
-                      </Draggable>
-                    ))}
-                    {provided.placeholder}
-                  </ul>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Add Menu Card */}
+            <ComponentCard 
+              title="افزودن منو جدید" 
+              className="bg-white border-0 shadow-sm rounded-xl"
+            >
+              <div className="space-y-4">
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                    عنوان منو
+                  </Label>
+                  <Input 
+                    value={newTitle} 
+                    onChange={(e) => setNewTitle(e.target.value)} 
+                    disabled={saving}
+                    placeholder="عنوان منو را وارد کنید"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                    لینک
+                  </Label>
+                  <Input 
+                    value={newLink} 
+                    onChange={(e) => setNewLink(e.target.value)} 
+                    disabled={saving}
+                    placeholder="لینک منو (اختیاری)"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                      اولویت
+                    </Label>
+                    <Input 
+                      type="number" 
+                      value={newPriority} 
+                      onChange={(e) => setNewPriority(parseInt(e.target.value) || 1)} 
+                      disabled={saving}
+                      min="1"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                      والد
+                    </Label>
+                    <select 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white"
+                      value={newParentId || ""} 
+                      onChange={(e) => setNewParentId(e.target.value || null)} 
+                      disabled={saving}
+                    >
+                      <option value="">فهرست اصلی</option>
+                      {mainMenus.map((menu) => (
+                        <option key={menu.id} value={menu.id}>{menu.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={handleAddMenu} 
+                  disabled={saving || !newTitle.trim()}
+                  className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-lg hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium shadow-sm"
+                >
+                  {saving ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      در حال ذخیره...
+                    </span>
+                  ) : (
+                    "ذخیره منو"
+                  )}
+                </button>
+
+                {status && (
+                  <div className={`p-3 rounded-lg text-sm font-medium ${
+                    status.includes('✅') 
+                      ? 'bg-green-50 text-green-700 border border-green-200' 
+                      : 'bg-red-50 text-red-700 border border-red-200'
+                  }`}>
+                    {status}
+                  </div>
                 )}
-              </Droppable>
-            </DragDropContext>
-          </ComponentCard>
+              </div>
+            </ComponentCard>
+
+            {/* Menu List Card */}
+            <ComponentCard 
+              title="لیست منوها" 
+              className="bg-white border-0 shadow-sm rounded-xl"
+            >
+              <div className="space-y-3">
+                <DragDropContext onDragEnd={handleDragEnd}>
+                  <Droppable droppableId="menu-list">
+                    {(provided) => (
+                      <ul 
+                        {...provided.droppableProps} 
+                        ref={provided.innerRef} 
+                        className="space-y-2"
+                      >
+                        {mainMenus.length === 0 ? (
+                          <div className="text-center py-8 text-gray-500">
+                            <div className="text-4xl mb-2">📋</div>
+                            <p>هنوز منویی ایجاد نشده است</p>
+                          </div>
+                        ) : (
+                          mainMenus.map((menu, index) => (
+                            <Draggable key={menu.id} draggableId={menu.id} index={index}>
+                              {(provided, snapshot) => (
+                                <li 
+                                  ref={provided.innerRef} 
+                                  {...provided.draggableProps}
+                                  className={`
+                                    border border-gray-200 rounded-lg transition-all duration-200
+                                    ${snapshot.isDragging 
+                                      ? 'bg-blue-50 border-blue-300 shadow-lg transform rotate-2' 
+                                      : 'bg-white hover:bg-gray-50 hover:shadow-sm'
+                                    }
+                                  `}
+                                >
+                                  <div className="p-4">
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center gap-3">
+                                        <div 
+                                          {...provided.dragHandleProps}
+                                          className="cursor-grab text-gray-400 hover:text-gray-600 transition-colors p-1 rounded"
+                                        >
+                                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
+                                          </svg>
+                                        </div>
+                                        <div>
+                                          <h3 className="font-medium text-gray-900">{menu.title}</h3>
+                                          {menu.link && (
+                                            <p className="text-sm text-gray-500 mt-1">{menu.link}</p>
+                                          )}
+                                        </div>
+                                      </div>
+                                      
+                                      <div className="flex items-center gap-2">
+                                        <span className="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">
+                                          اولویت: {menu.priority}
+                                        </span>
+                                        <div className="flex gap-1">
+                                          <button 
+                                            onClick={() => handleEditClick(menu)}
+                                            className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                            title="ویرایش"
+                                          >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            </svg>
+                                          </button>
+                                          <button 
+                                            onClick={() => handleDeleteClick(menu.id)}
+                                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                            title="حذف"
+                                          >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* Submenus */}
+                                    {subMenus(menu.id).length > 0 && (
+                                      <div className="mt-3 ml-8 border-l-2 border-gray-200 pl-4 space-y-2">
+                                        {subMenus(menu.id).map((sub) => (
+                                          <div 
+                                            key={sub.id} 
+                                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                                              <span className="font-medium text-gray-700">{sub.title}</span>
+                                              {sub.link && (
+                                                <span className="text-sm text-gray-500">({sub.link})</span>
+                                              )}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                              <span className="px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded-full">
+                                                اولویت: {sub.priority}
+                                              </span>
+                                              <div className="flex gap-1">
+                                                <button 
+                                                  onClick={() => handleEditClick(sub)}
+                                                  className="p-1 text-gray-500 hover:text-blue-600 transition-colors"
+                                                >
+                                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                  </svg>
+                                                </button>
+                                                <button 
+                                                  onClick={() => handleDeleteClick(sub.id)}
+                                                  className="p-1 text-gray-500 hover:text-red-600 transition-colors"
+                                                >
+                                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                  </svg>
+                                                </button>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                </li>
+                              )}
+                            </Draggable>
+                          ))
+                        )}
+                        {provided.placeholder}
+                      </ul>
+                    )}
+                  </Droppable>
+                </DragDropContext>
+
+                {mainMenus.length > 0 && (
+                  <div className="pt-4 border-t border-gray-200">
+                    <p className="text-xs text-gray-500 text-center">
+                      برای تغییر ترتیب، منوها را با آیکون ☰ بکشید و رها کنید
+                    </p>
+                  </div>
+                )}
+              </div>
+            </ComponentCard>
+          </div>
         </div>
       </div>
 
-      {/* فرم ویرایش */}
+      {/* Edit Modal */}
       {editMenu && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" onClick={() => setEditMenu(null)}>
-          <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 relative" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setEditMenu(null)} className="absolute top-2 left-2 text-gray-600 hover:text-red-600 text-xl">×</button>
-            <h3 className="text-lg font-bold mb-4">ویرایش منو: {editMenu.title}</h3>
-            <div className="space-y-4">
-              <div>
-                <Label className="font-shabnam">عنوان منو</Label>
-                <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm transition-opacity">
+          <div 
+            className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 transform transition-all"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-bold text-gray-900">ویرایش منو</h3>
+                <button 
+                  onClick={() => setEditMenu(null)}
+                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-500 hover:text-gray-700"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
               </div>
-              <div>
-                <Label className="font-shabnam">لینک</Label>
-                <Input value={editLink} onChange={(e) => setEditLink(e.target.value)} />
+
+              <div className="space-y-4">
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                    عنوان منو
+                  </Label>
+                  <Input 
+                    value={editTitle} 
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                    لینک
+                  </Label>
+                  <Input 
+                    value={editLink} 
+                    onChange={(e) => setEditLink(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                      اولویت
+                    </Label>
+                    <Input 
+                      type="number" 
+                      value={editPriority} 
+                      onChange={(e) => setEditPriority(parseInt(e.target.value) || 1)}
+                      min="1"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                      والد
+                    </Label>
+                    <select 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white"
+                      value={editParentId || ""} 
+                      onChange={(e) => setEditParentId(e.target.value || null)}
+                    >
+                      <option value="">فهرست اصلی</option>
+                      {mainMenus.map((m) => 
+                        m.id !== editMenu.id && (
+                          <option key={m.id} value={m.id}>{m.title}</option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-4">
+                  <button 
+                    onClick={() => setEditMenu(null)}
+                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                  >
+                    انصراف
+                  </button>
+                  <button 
+                    onClick={handleSaveEdit}
+                    className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                  >
+                    ذخیره تغییرات
+                  </button>
+                </div>
               </div>
-              <div>
-                <Label className="font-shabnam">اولویت</Label>
-                <Input type="number" value={editPriority} onChange={(e) => setEditPriority(parseInt(e.target.value) || 1)} />
-              </div>
-              <div>
-                <Label className="font-shabnam">والد</Label>
-                <select className="w-full border rounded px-3 py-2" value={editParentId || ""} onChange={(e) => setEditParentId(e.target.value || null)}>
-                  <option value="">فهرست اصلی</option>
-                  {mainMenus.map((m) => m.id !== editMenu.id && <option key={m.id} value={m.id}>{m.title}</option>)}
-                </select>
-              </div>
-              <button onClick={handleSaveEdit} className="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700">ذخیره تغییرات</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ConfirmModal */}
-   <ConfirmModal
+      {/* Confirm Modal */}
+      <ConfirmModal
         isOpen={isModalOpen}
         message="آیا از حذف این منو مطمئن هستید؟"
         onConfirm={deleteMenu}
@@ -379,9 +601,6 @@ export default function MenuManager() {
           setDeleteId(null);
         }}
       />
-
-
-
     </AdminLayout>
   );
 }

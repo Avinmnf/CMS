@@ -22,6 +22,7 @@ type User = {
   name: string;
   email: string;
   role: Role;
+  imageUrl?: string;
 };
 
 type AuthContextType = {

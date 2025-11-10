@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import AdminLayout from "../../layout/AdminLayout";
 import TiptapEditor from '../../components/form/editor';
 import ComponentCard from '../../components/common/ComponentCard';
@@ -6,12 +7,26 @@ import Label from '../../components/form/Label';
 import Input from '../../components/form/input/InputField';
 import ImageSelector from '@/components/uppy/imageselector';
 import Image from 'next/image';
+import { 
+  FaSave, 
+  FaTimes, 
+  FaImage, 
+  FaLink, 
+  FaSearch, 
+  FaFileAlt,
+  FaFolder,
+  FaCheckCircle,
+  FaArrowLeft
+} from 'react-icons/fa';
+
 type SelectedMedia = {
   id: string;
   url: string;
   type: "image" | "video";
 };
+
 export default function AddPost() {
+  const router = useRouter();
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
@@ -28,14 +43,18 @@ export default function AddPost() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
-
-  interface Category {
-    id: string;
-    title: string;
-    isActive: boolean;
-  }
+  const [loading, setLoading] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const handleSubmit = async () => {
+    if (!title.trim()) {
+      setStatus('❌ عنوان دسته‌بندی الزامی است');
+      return;
+    }
+
+    setLoading(true);
+    setStatus(null);
+
     try {
       const res = await fetch('/api/categories', {
         method: 'POST',
@@ -58,27 +77,41 @@ export default function AddPost() {
       const data = await res.json();
 
       if (!res.ok || data.message.includes('Error')) {
-        setStatus('خطا: ' + (data.message || 'خطای ناشناخته'));
+        setStatus('❌ خطا: ' + (data.message || 'خطای ناشناخته'));
         return;
       }
 
-      setStatus('دسته بندی با موفقیت ثبت شد!');
-      // ریست فرم
-      setTitle('');
-      setSlug('');
-      setSeoTitle('');
-      setSeoDescription('');
-      setImageUrl('');
-      setImageAlt('');
-      setDescription('');
-      setCanonical('');
-      setContent('');
-      setIsDeleted(false);
-      setSelectedImages([]);
+      // Show success modal instead of inline status
+      setShowSuccessModal(true);
+      
     } catch (err) {
       console.error(err);
-      setStatus('خطای سرور رخ داد');
+      setStatus('❌ خطای سرور رخ داد');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleSuccessModalClose = () => {
+    setShowSuccessModal(false);
+    // Reset form and redirect to categories list
+    resetForm();
+    router.push('/categories');
+  };
+
+  const resetForm = () => {
+    setTitle('');
+    setSlug('');
+    setSeoTitle('');
+    setSeoDescription('');
+    setImageUrl('');
+    setImageAlt('');
+    setDescription('');
+    setCanonical('');
+    setContent('');
+    setIsDeleted(false);
+    setSelectedImages([]);
+    setStatus(null);
   };
 
   useEffect(() => {
@@ -107,136 +140,273 @@ export default function AddPost() {
     fetchGalleryData();
   }, [isModalOpen, selectedFolder]);
 
+  const inputFields = [
+    {
+      label: "عنوان دسته‌بندی",
+      value: title,
+      onChange: setTitle,
+      placeholder: "عنوان دسته‌بندی را وارد کنید...",
+      icon: FaFolder,
+      required: true
+    },
+    {
+      label: "آدرس صفحه (Slug)",
+      value: slug,
+      onChange: setSlug,
+      placeholder: "آدرس صفحه را وارد کنید...",
+      icon: FaLink
+    },
+    {
+      label: "عنوان سئو",
+      value: seoTitle,
+      onChange: setSeoTitle,
+      placeholder: "عنوان سئو را وارد کنید...",
+      icon: FaSearch
+    },
+    {
+      label: "آدرس کنونیکال",
+      value: canonical,
+      onChange: setCanonical,
+      placeholder: "آدرس کنونیکال را وارد کنید...",
+      icon: FaLink
+    }
+  ];
+
   return (
     <AdminLayout>
-      <div className="flex flex-col md:flex-row gap-6">
-        <div className="w-full md:w-3/4">
-          <ComponentCard title="">
-            <label className='block text-xl font-shabnam mb-6 text-black'>افزودن دسته بندی جدید</label>
-            <div className="space-y-6">
+      <div className="min-h-screen bg-gray-50/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div>
-                <Label className='text-xl text-black font-shabnam'>عنوان</Label>
-                <Input name="title" value={title} onChange={(e) => setTitle(e.target.value)} type="text" placeholder="عنوان" />
+                <h1 className="text-2xl font-bold text-gray-900">ایجاد دسته‌بندی جدید</h1>
+                <p className="mt-2 text-sm text-gray-600">
+                  افزودن دسته‌بندی جدید به سیستم مدیریت محتوا
+                </p>
               </div>
-              <div>
-                <Label className='text-xl text-black font-shabnam'>آدرس صفحه</Label>
-                <Input name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} type="text" placeholder="آدرس صفحه" />
-              </div>
-              <div>
-                <Label className='text-xl text-black font-shabnam'>عنوان سئو</Label>
-                <Input type="text" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="عنوان سئو" />
-              </div>
-              <div>
-                <Label className='text-xl text-black font-shabnam'>کنونیکال آدرس</Label>
-                <Input type="text" value={canonical} onChange={(e) => setCanonical(e.target.value)} placeholder="کنونیکال آدرس" />
-              </div>
-              <div>
-                <Label className='text-xl text-black font-shabnam'>توضیحات پست</Label>
-                <textarea
-                  placeholder="توضیحات پست"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full mt-1 p-3 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <Label className='text-xl text-black font-shabnam'>توضیحات سئو</Label>
-                <textarea
-                  placeholder="توضیحات سئو"
-                  value={seoDescription}
-                  onChange={(e) => setSeoDescription(e.target.value)}
-                  className="w-full mt-1 p-3 rounded-md border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <Label>
-                  <div className="mt-4">
-                    <label className="block mb-1 text-xl text-black font-shabnam">محتوا</label>
-                    <TiptapEditor value={content} onChange={setContent} />
-                  </div>
-                </Label>
-              </div>
-              <Label className='flex flex-col items-center mt-6'>
-                <div className="flex justify-center items-center">
-                  <button type="button"
-                    onClick={handleSubmit}
-                    className="px-5 py-3 text-base font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300"
-                  >
-                    ذخیره دسته بندی
-                  </button>
-                </div>
-                {status && <p className="mt-4 text-sm text-green-600">{status}</p>}
-              </Label>
             </div>
-          </ComponentCard>
-        </div>
+          </div>
 
-        <div className="w-full md:w-1/4">
-          <ComponentCard title="" >
-            <div className="mb-6 border border-gray-200 p-5 rounded-2xl shadow">
-              <p className='font-semibold'>تصویر شاخص</p>
-
-              {imageUrl && (
-                <div className="relative mt-3">
-                  <Image src={imageUrl} alt="پیش‌ نمایش" width={320} height={340} className="rounded-md w-full" />
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl('')}
-                    className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                    title="حذف تصویر"
-                  >
-                    &times;
-                  </button>
+          <div className="flex flex-col lg:flex-row gap-6">
+            {/* Main Form */}
+            <div className="lg:w-3/4">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
+                  <FaFolder className="text-blue-600" size={24} />
+                  <h2 className="text-xl font-semibold text-gray-800">فرم ایجاد دسته‌بندی</h2>
                 </div>
-              )}
 
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-              >
-                انتخاب یا آپلود تصویر
-              </button>
+                <div className="space-y-6">
+                  {/* Input Fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {inputFields.map(({ label, value, onChange, placeholder, icon: Icon, required }) => (
+                      <div key={label} className="space-y-2">
+                        <label className="block text-sm font-medium text-gray-700">
+                          {label} {required && <span className="text-red-500">*</span>}
+                        </label>
+                        <div className="relative">
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            <Icon size={18} />
+                          </div>
+                          <Input
+                            name={label}
+                            value={value}
+                            onChange={(e) => onChange(e.target.value)}
+                            type="text"
+                            placeholder={placeholder}
+                            className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
 
-              {isModalOpen && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center w-full">
-                  <div className="bg-white p-4 rounded-2xl shadow  w-8/12 h-8/12 overflow-hidden relative">
+                  {/* Description Fields */}
+                  <div className="grid grid-cols-1 gap-6">
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium text-gray-700">
+                        <FaFileAlt className="inline ml-1 text-gray-400" size={16} />
+                        توضیحات دسته‌بندی
+                      </label>
+                      <textarea
+                        placeholder="توضیحات دسته‌بندی را وارد کنید..."
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        rows={4}
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 resize-none"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium text-gray-700">
+                        <FaSearch className="inline ml-1 text-gray-400" size={16} />
+                        توضیحات سئو
+                      </label>
+                      <textarea
+                        placeholder="توضیحات سئو را وارد کنید..."
+                        value={seoDescription}
+                        onChange={(e) => setSeoDescription(e.target.value)}
+                        rows={3}
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Content Editor */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      محتوا 
+                    </label>
+                    <div className="rounded-xl overflow-hidden">
+                      <TiptapEditor value={content} onChange={setContent} />
+                    </div>
+                  </div>
+
+                  {/* Submit Button */}
+                  <div className="flex justify-end gap-4 pt-4 border-t border-gray-100">
                     <button
-                      onClick={() => setIsModalOpen(false)}
-                      className="absolute top-2 right-2 text-red-600 text-lg"
+                      type="button"
+                      onClick={() => router.push('/categories')}
+                      className="flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 transition-all duration-200 font-medium"
                     >
-                      ✕
+                      <FaArrowLeft />
+                      بازگشت به لیست
                     </button>
-
-                    <ImageSelector
-                      folders={folders}
-                      selectedFolder={selectedFolder}
-                      setSelectedFolder={setSelectedFolder}
-                      selectedImages={selectedImages}
-                      setSelectedImages={setSelectedImages}
-                      setIsModalOpen={setIsModalOpen}
-                      multiple={false}
-                      onConfirm={(selected) => {
-                        if (selected.length > 0) setImageUrl(selected[0].url);
-                        setIsModalOpen(false);
-                      }}
-                    />
+                    <button
+                      onClick={handleSubmit}
+                      disabled={loading}
+                      className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <FaSave />
+                      {loading ? 'در حال ذخیره...' : 'ذخیره دسته‌بندی'}
+                    </button>
                   </div>
-                </div>
-              )}
 
-              <div className="mt-4">
-                <label className='block mb-1'>توضیح تصویر</label>
-                <input
-                  type="text"
-                  value={imageAlt}
-                  onChange={(e) => setImageAlt(e.target.value)}
-                  className="w-full p-2 rounded-md border border-gray-300 text-sm"
+                  {/* Error Status Message */}
+                  {status && (
+                    <div className="p-4 rounded-xl bg-red-50 text-red-700 border border-red-200">
+                      {status}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Sidebar */}
+            <div className="lg:w-1/4">
+              {/* Image Section */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-25">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <FaImage className="text-blue-600" />
+                  تصویر شاخص
+                </h3>
+                
+                {imageUrl ? (
+                  <div className="relative group mb-4">
+                    <Image 
+                      src={imageUrl} 
+                      alt="پیش‌نمایش تصویر شاخص" 
+                      width={280} 
+                      height={180} 
+                      className="rounded-xl w-full h-48 object-cover border-2 border-white shadow-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl('')}
+                      className="absolute top-3 right-3 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-600 shadow-lg transition-all duration-200 opacity-0 group-hover:opacity-100"
+                    >
+                      <FaTimes className="text-sm" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center mb-4 hover:border-blue-400 hover:bg-blue-50/50 transition-all duration-200">
+                    <FaImage className="text-gray-400 mx-auto mb-3" size={48} />
+                    <p className="text-gray-500 text-sm mb-3">تصویری انتخاب نشده است</p>
+                  </div>
+                )}
+                
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(true)}
+                  className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium mb-4"
+                >
+                  انتخاب تصویر
+                </button>
+
+                {/* Image Alt Text */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    توضیح تصویر (Alt Text)
+                  </label>
+                  <input
+                    type="text"
+                    value={imageAlt}
+                    onChange={(e) => setImageAlt(e.target.value)}
+                    placeholder="توضیح تصویر را وارد کنید..."
+                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Image Selection Modal */}
+        {isModalOpen && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center p-4">
+            <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl h-[80vh] overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900">انتخاب تصویر شاخص</h3>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
+                >
+                  <FaTimes className="text-xl" />
+                </button>
+              </div>
+              
+              <div className="flex-1 overflow-hidden">
+                <ImageSelector
+                  folders={folders}
+                  selectedFolder={selectedFolder}
+                  setSelectedFolder={setSelectedFolder}
+                  selectedImages={selectedImages}
+                  setSelectedImages={setSelectedImages}
+                  setIsModalOpen={setIsModalOpen}
+                  multiple={false}
+                  onConfirm={(selected: { id: string; url: string }[]) => {
+                    if (selected.length > 0) setImageUrl(selected[0].url);
+                    setIsModalOpen(false);
+                  }}
                 />
               </div>
             </div>
-          </ComponentCard>
-        </div>
+          </div>
+        )}
+
+        {/* Success Modal */}
+        {showSuccessModal && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center p-4">
+            <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 text-center">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+                  <FaCheckCircle className="text-green-600 text-2xl" />
+                </div>
+              </div>
+              <p className="text-gray-600 mb-6">
+                دسته‌بندی جدید با موفقیت ایجاد شد.
+              </p>
+              
+              <button
+                onClick={handleSuccessModalClose}
+                className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium"
+              >
+                بازگشت به لیست دسته‌بندی‌ها
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </AdminLayout>
   );

@@ -20,6 +20,7 @@ export default async function handler(
         user {
           id
           name
+          imageUrl
           email
           role{
           id
@@ -47,7 +48,7 @@ export default async function handler(
 
     // Sign your own token
     const token = jwt.sign(
-      { id: user.id, name: user.name, email: user.email, role: user.role },
+      { id: user.id, name: user.name, email: user.email, role: user.role, imageUrl: user.imageUrl },
       AUTH_SECRET,
       { expiresIn: "7d" }
     );

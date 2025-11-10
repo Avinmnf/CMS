@@ -5,16 +5,29 @@ import { useRouter } from "next/navigation";
 import AdminLayout from "@/layout/AdminLayout";
 import Image from "next/image";
 import ImageSelector from "@/components/uppy/imageselector";
+import { 
+  FaSave, 
+  FaTimes, 
+  FaImage, 
+  FaUserShield, 
+  FaBell, 
+  FaChevronDown, 
+  FaChevronUp,
+  FaCheck,
+  FaPlus
+} from "react-icons/fa";
 
 interface Permission {
   id: string;
   name: string;
 }
+
 type SelectedMedia = {
   id: string;
   url: string;
   type: "image" | "video";
 };
+
 export default function AddRolePage() {
   const router = useRouter();
 
@@ -28,15 +41,15 @@ export default function AddRolePage() {
     { id: string; label: string; value: string }[]
   >([]);
   const [selectedSmsEventIds, setSelectedSmsEventIds] = useState<string[]>([]);
-  // 🟢 بخش تصویر شاخص
+  
+  // Image selection state
   const [imageUrl, setImageUrl] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [folders, setFolders] = useState<string[]>([]);
   const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedImages, setSelectedImages] = useState<SelectedMedia[]>([]);
 
-
-  // 🟢 ترجمه دسترسی‌ها
+  // Permission translation
   const translatePermission = (key: string): string => {
     const actions: Record<string, string> = {
       create: "ایجاد",
@@ -51,12 +64,12 @@ export default function AddRolePage() {
       permission: "سطح دسترسی",
       post: "پست",
       tag: "برچسب",
-      category: "دسته‌ بندی",
+      category: "دسته‌بندی",
       slider: "اسلایدر",
       folder: "فولدر",
       image: "تصویر",
       menu: "منو",
-      productcategory: "دسته‌ بندی محصول",
+      productcategory: "دسته‌بندی محصول",
       product: "محصول",
       variant: "متغیر محصول",
       price: "قیمت",
@@ -92,7 +105,7 @@ export default function AddRolePage() {
     return grouped;
   };
 
-  // 🟢 بارگذاری دسترسی‌ها و فولدرها
+  // Load permissions and folders
   useEffect(() => {
     const loadPermissions = async () => {
       try {
@@ -119,11 +132,22 @@ export default function AddRolePage() {
       }
     };
 
+    const loadSmsEvents = async () => {
+      try {
+        const res = await fetch("/api/sms/getsms");
+        const data = await res.json();
+        setAllSmsEvents(data || []);
+      } catch (err) {
+        console.error("❌ Error loading SMS events:", err);
+      }
+    };
+
     loadPermissions();
     loadFolders();
+    loadSmsEvents();
   }, []);
 
-  // 🟢 مدیریت انتخاب دسترسی‌ها
+  // Handle permission selection
   const handleSelect = (permId: string, checked: boolean) => {
     setSelectedIds((prev) =>
       checked ? [...prev, permId] : prev.filter((id) => id !== permId)
@@ -147,22 +171,14 @@ export default function AddRolePage() {
       [subject]: !prev[subject],
     }));
   };
-  const loadSmsEvents = async () => {
-    try {
-      const res = await fetch("/api/sms/getsms"); // create a simple API to return all SmsEvent items
-      const data = await res.json();
-      setAllSmsEvents(data || []);
-    } catch (err) {
-      console.error("❌ Error loading SMS events:", err);
-    }
-  };
+
   const handleSmsEventSelect = (eventId: string, checked: boolean) => {
     setSelectedSmsEventIds((prev) =>
       checked ? [...prev, eventId] : prev.filter((id) => id !== eventId)
     );
   };
-  loadSmsEvents();
-  // 🟢 ارسال فرم
+
+  // Form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -200,243 +216,304 @@ export default function AddRolePage() {
     }
   };
 
-  // ⚡️ گروه‌بندی پرمیژن‌ها
+  // Group permissions
   const groupedPermissions = groupPermissionsBySubject(allPermissions);
 
   if (loadingPermissions) {
     return (
       <AdminLayout>
-        <div className="p-4">در حال بارگذاری دسترسی‌ها...</div>
+        <div className="min-h-screen bg-gray-50/30 flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center gap-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <span className="text-gray-600">در حال بارگذاری دسترسی‌ها...</span>
+          </div>
+        </div>
       </AdminLayout>
     );
   }
 
   return (
     <AdminLayout>
-      <div className="p-4 max-w-7xl mx-auto">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">
-          افزودن نقش جدید
-        </h2>
-
-        <form
-          onSubmit={handleSubmit}
-          className="flex flex-col md:flex-row gap-6"
-        >
-          {/* فرم نام نقش و تصویر */}
-          <div className="md:w-1/3 space-y-6 bg-white p-4 rounded shadow-sm">
-            <div>
-              <label
-                htmlFor="name"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                نام نقش
-              </label>
-              <input
-                id="name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full border border-gray-300 px-3 py-2 rounded shadow-sm focus:ring focus:ring-blue-500"
-                placeholder="مثال: مدیر"
-              />
-            </div>
-
-            {/* انتخاب تصویر */}
-            <div>
-              <p className="font-semibold text-gray-700 mb-2">تصویر شاخص</p>
-
-              {imageUrl && (
-                <div className="relative mt-3">
-                  <Image
-                    src={imageUrl}
-                    width={320}
-                    height={340}
-                    className="rounded-md w-full"
-                    alt="تصویر شاخص"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl("")}
-                    className="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 text-sm font-bold flex items-center justify-center hover:bg-red-700 shadow"
-                  >
-                    &times;
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="w-full py-2 mt-4 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-              >
-                انتخاب یا آپلود تصویر
-              </button>
-            </div>
-
-            <div className="flex justify-end gap-2 mt-6">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="px-4 py-2 rounded border border-gray-300 text-gray-700 hover:bg-gray-50"
-              >
-                لغو
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
-              >
-                {loading ? "در حال ذخیره..." : "ذخیره"}
-              </button>
-            </div>
-          </div>
-
-          {/* دسترسی‌ها */}
-          <div className="md:w-2/3 space-y-5">
-            {Object.entries(groupedPermissions).map(([subject, perms]) => {
-              const permsByAction: Record<string, Permission> = {};
-              perms.forEach((p) => {
-                const [action] = p.name.split(":");
-                permsByAction[action] = p;
-              });
-
-              const actions = ["create", "read", "update", "delete"];
-              const allPermsInSubject = perms.map((p) => p.id);
-              const allSelected = allPermsInSubject.every((id) =>
-                selectedIds.includes(id)
-              );
-
-              return (
-                <div
-                  key={subject}
-                  className="border rounded-xl bg-white shadow-sm overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleSubject(subject)}
-                    className="w-full flex items-center justify-between px-5 py-4 font-semibold text-gray-800 bg-gray-50 hover:bg-gray-100 transition"
-                  >
-                    <span className="text-base">
-                      {translatePermission(`read:${subject}`).split(" ")[1]}
-                    </span>
-                    <svg
-                      className={`w-5 h-5 transition-transform duration-200 ${
-                        openSubjects[subject] ? "rotate-180" : ""
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <polyline points="6 9 12 15 18 9" />
-                    </svg>
-                  </button>
-
-                  {openSubjects[subject] && (
-                    <div className="px-5 py-4 border-t space-y-3">
-                      <div className="w-full">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSelectAllInSubject(subject, !allSelected)
-                          }
-                          className={`text-sm font-semibold rounded-lg px-4 py-2 border shadow-sm transition
-                            ${
-                              allSelected
-                                ? "bg-red-600 text-white hover:bg-red-700 border-red-700"
-                                : "bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-300"
-                            }
-                          `}
-                        >
-                          {allSelected ? "لغو همه" : "انتخاب همه"}
-                        </button>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        {actions.map((action) => {
-                          const perm = permsByAction[action];
-                          if (!perm) return null;
-                          const isSelected = selectedIds.includes(perm.id);
-
-                          return (
-                            <button
-                              key={perm.id}
-                              type="button"
-                              onClick={() => handleSelect(perm.id, !isSelected)}
-                              className={`text-sm font-medium rounded-lg px-4 py-2 border transition shadow-sm
-                                ${
-                                  isSelected
-                                    ? "bg-green-600 text-white hover:bg-green-700 border-green-700"
-                                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300"
-                                }
-                              `}
-                            >
-                              {translatePermission(perm.name).split(" ")[0]}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {/* SMS Event Types */}
-            <div className="border rounded-xl bg-white shadow-sm p-4">
-              <h3 className="font-semibold text-gray-800 mb-3">
-                نوع اعلان‌های پیامک
-              </h3>
-
-              <div className="flex flex-wrap gap-2">
-                {allSmsEvents.map((event) => {
-                  const isSelected = selectedSmsEventIds.includes(event.id);
-                  return (
-                    <button
-                      key={event.id}
-                      type="button"
-                      onClick={() =>
-                        handleSmsEventSelect(event.id, !isSelected)
-                      }
-                      className={`text-sm font-medium rounded-lg px-4 py-2 border transition shadow-sm
-            ${
-              isSelected
-                ? "bg-green-600 text-white hover:bg-green-700 border-green-700"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300"
-            }`}
-                    >
-                      {event.label}
-                    </button>
-                  );
-                })}
+      <div className="min-h-screen bg-gray-50/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">ایجاد نقش جدید</h1>
+                <p className="mt-2 text-sm text-gray-600">
+                  تعریف نقش جدید و تنظیم دسترسی‌های مربوطه
+                </p>
+              </div>
+              
+              <div className="flex items-center gap-4">
+                <span className="text-sm font-medium text-gray-700 bg-white px-3 py-2 rounded-xl border border-gray-200">
+                  {selectedIds.length} دسترسی انتخاب شده
+                </span>
               </div>
             </div>
           </div>
-        </form>
 
-        {/* مودال انتخاب عکس */}
+          <form onSubmit={handleSubmit} className="flex flex-col lg:flex-row gap-6">
+            {/* Left Sidebar - Basic Info */}
+            <div className="lg:w-1/3 space-y-6">
+              {/* Role Info Card */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <FaUserShield className="text-blue-600" />
+                  اطلاعات نقش
+                </h3>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                      نام نقش 
+                    </label>
+                    <input
+                      id="name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
+                      placeholder="مثال: مدیر سیستم"
+                      required
+                    />
+                  </div>
+
+                  {/* Image Selection */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <FaImage className="inline ml-1 text-gray-400" />
+                      تصویر شاخص
+                    </label>
+                    
+                    {imageUrl ? (
+                      <div className="relative group">
+                        <Image
+                          src={imageUrl}
+                          width={320}
+                          height={180}
+                          className="rounded-xl w-full h-48 object-cover border-2 border-white shadow-sm"
+                          alt="تصویر شاخص"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setImageUrl("")}
+                          className="absolute top-3 right-3 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-600 shadow-lg transition-all duration-200"
+                        >
+                          <FaTimes className="text-sm" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setIsModalOpen(true)}
+                        className="w-full py-4 px-4 border-2 border-dashed border-gray-300 rounded-xl hover:border-blue-400 hover:bg-blue-50/50 transition-all duration-200 flex flex-col items-center justify-center gap-2 text-gray-500"
+                      >
+                        <FaImage className="text-2xl" />
+                        <span>انتخاب یا آپلود تصویر</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => router.back()}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 transition-all duration-200 font-medium"
+                  >
+                    <FaTimes />
+                    انصراف
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? "در حال ذخیره..." : "ذخیره نقش"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Content - Permissions */}
+            <div className="lg:w-2/3 space-y-6">
+              {/* Permissions Card */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                  <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                    <FaUserShield className="text-green-600" />
+                    دسترسی‌های سیستم
+                  </h3>
+                </div>
+                
+                <div className="p-6 space-y-4 max-h-[600px] overflow-y-auto">
+                  {Object.entries(groupedPermissions).map(([subject, perms]) => {
+                    const permsByAction: Record<string, Permission> = {};
+                    perms.forEach((p) => {
+                      const [action] = p.name.split(":");
+                      permsByAction[action] = p;
+                    });
+
+                    const actions = ["create", "read", "update", "delete"];
+                    const allPermsInSubject = perms.map((p) => p.id);
+                    const allSelected = allPermsInSubject.every((id) =>
+                      selectedIds.includes(id)
+                    );
+                    const someSelected = allPermsInSubject.some((id) =>
+                      selectedIds.includes(id)
+                    );
+
+                    return (
+                      <div
+                        key={subject}
+                        className="border border-gray-200 rounded-xl bg-white overflow-hidden"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleSubject(subject)}
+                          className="w-full flex items-center justify-between px-5 py-4 font-semibold text-gray-800 bg-white hover:bg-gray-50 transition-all duration-200"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-3 h-3 rounded-full ${
+                              allSelected ? 'bg-green-500' : someSelected ? 'bg-yellow-500' : 'bg-gray-300'
+                            }`} />
+                            <span className="text-base">
+                              {translatePermission(`read:${subject}`).split(" ")[1]}
+                            </span>
+                            <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                              {perms.length} دسترسی
+                            </span>
+                          </div>
+                          {openSubjects[subject] ? <FaChevronUp /> : <FaChevronDown />}
+                        </button>
+
+                        {openSubjects[subject] && (
+                          <div className="px-5 py-4 border-t border-gray-100 space-y-4 bg-gray-50/30">
+                            <div className="flex items-center justify-between">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleSelectAllInSubject(subject, !allSelected)
+                                }
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-all duration-200 font-medium text-sm
+                                  ${
+                                    allSelected
+                                      ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+                                      : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                                  }
+                                `}
+                              >
+                                {allSelected ? <FaTimes /> : <FaCheck />}
+                                {allSelected ? "لغو انتخاب همه" : "انتخاب همه"}
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              {actions.map((action) => {
+                                const perm = permsByAction[action];
+                                if (!perm) return null;
+                                const isSelected = selectedIds.includes(perm.id);
+
+                                return (
+                                  <button
+                                    key={perm.id}
+                                    type="button"
+                                    onClick={() => handleSelect(perm.id, !isSelected)}
+                                    className={`flex items-center justify-center gap-2 p-3 rounded-xl border transition-all duration-200 font-medium text-sm
+                                      ${
+                                        isSelected
+                                          ? "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 shadow-sm"
+                                          : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                                      }
+                                    `}
+                                  >
+                                    {isSelected && <FaCheck className="text-xs" />}
+                                    {translatePermission(perm.name).split(" ")[0]}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* SMS Events Card */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                  <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                    <FaBell className="text-blue-800" />
+                    اعلان‌های پیامکی
+                  </h3>
+                </div>
+                
+                <div className="p-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {allSmsEvents.map((event) => {
+                      const isSelected = selectedSmsEventIds.includes(event.id);
+                      return (
+                        <button
+                          key={event.id}
+                          type="button"
+                          onClick={() => handleSmsEventSelect(event.id, !isSelected)}
+                          className={`flex items-center gap-3 p-4 rounded-xl border transition-all duration-200 text-right
+                            ${
+                              isSelected
+                                ? "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 shadow-sm"
+                                : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                            }
+                          `}
+                        >
+                          <div className={`w-3 h-3 rounded-full ${isSelected ? 'bg-purple-500' : 'bg-gray-300'}`} />
+                          <span className="flex-1 text-sm font-medium">{event.label}</span>
+                          {isSelected && <FaCheck className="text-purple-500 text-xs" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        {/* Image Selection Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center">
-            <div className="bg-white p-4 rounded-2xl shadow w-8/12 h-8/12 overflow-hidden relative">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute top-2 right-2 text-red-600 text-lg"
-              >
-                ✕
-              </button>
-
-              <ImageSelector
-                folders={folders}
-                selectedFolder={selectedFolder}
-                setSelectedFolder={setSelectedFolder}
-                selectedImages={selectedImages}
-                setSelectedImages={setSelectedImages}
-                setIsModalOpen={setIsModalOpen}
-                multiple={false}
-                onConfirm={(selected: { id: string; url: string }[]) => {
-                  if (selected.length > 0) setImageUrl(selected[0].url);
-                  setIsModalOpen(false);
-                }}
-              />
+          <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center p-4">
+            <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl h-[80vh] overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 className="text-lg font-semibold text-gray-900">انتخاب تصویر</h3>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
+                >
+                  <FaTimes className="text-xl" />
+                </button>
+              </div>
+              
+              <div className="flex-1 overflow-hidden">
+                <ImageSelector
+                  folders={folders}
+                  selectedFolder={selectedFolder}
+                  setSelectedFolder={setSelectedFolder}
+                  selectedImages={selectedImages}
+                  setSelectedImages={setSelectedImages}
+                  setIsModalOpen={setIsModalOpen}
+                  multiple={false}
+                  onConfirm={(selected: { id: string; url: string }[]) => {
+                    if (selected.length > 0) setImageUrl(selected[0].url);
+                    setIsModalOpen(false);
+                  }}
+                />
+              </div>
             </div>
           </div>
         )}
