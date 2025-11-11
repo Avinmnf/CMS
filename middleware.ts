@@ -6,13 +6,16 @@ const PUBLIC_PATHS = ["/login", "/register", "/_next", "/favicon.ico"];
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Allow public paths like login, register, static files
-  if (PUBLIC_PATHS.some(path => pathname.startsWith(path))) {
+  // Allow public pages and API routes
+  if (
+    PUBLIC_PATHS.some(path => pathname.startsWith(path)) ||
+    pathname.startsWith("/api")
+  ) {
     return NextResponse.next();
   }
 
   // Get token from cookies (adjust cookie name if needed)
-  const token = req.cookies.get("token")?.value;
+  const token = req.cookies.get("cms_token")?.value; // <- note your API sets 'cms_token'
 
   // If no token, redirect to login
   if (!token) {
