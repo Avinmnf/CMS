@@ -420,7 +420,7 @@ export default function PostsTable() {
                             <button
                               onClick={() =>
                                 window.open(
-                                  `${process.env.NEXT_PUBLIC_WEBOFEN}/articles/${post.slug}`,
+                                  `https://webofen.com/articles/${post.slug}`,
                                   "_blank"
                                 )
                               }
@@ -428,17 +428,22 @@ export default function PostsTable() {
                               title="مشاهده"
                             >
                               <FaEye className="text-sm" />
-                            </button>
+                            </button> 
+
 
                             <button
                               onClick={() =>
-                                router.push(`/categories/edit/${post.id}`)
+                                window.open(
+                                  `/categories/edit/${post.id}`,
+                                  "_blank"
+                                )
                               }
                               className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
                               title="ویرایش"
                             >
                               <FaEdit className="text-sm" />
                             </button>
+
                             <button
                               onClick={() => {
                                 setDeleteId(post.id);

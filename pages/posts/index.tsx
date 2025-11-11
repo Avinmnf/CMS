@@ -35,6 +35,7 @@ type Post = {
   imageAlt?: string | null;
   status?: "draft" | "published" | "scheduled" | null;
 };
+const siteUrl = process.env.NEXT_PUBLIC_WEBOFEN || "";
 
 export default function PostsTable() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -43,9 +44,11 @@ export default function PostsTable() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
-  const [sortField, setSortField] = useState<"title" | "createdAt">("createdAt");
+  const [sortField, setSortField] = useState<"title" | "createdAt">(
+    "createdAt"
+  );
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
-  
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [postsPerPage] = useState(30);
@@ -59,7 +62,7 @@ export default function PostsTable() {
       const res = await fetch("/api/posts");
       const data = await res.json();
       const postsData = Array.isArray(data) ? data : data.posts || [];
-      
+
       // Sort by creation date (newest first)
       const sortedPosts = postsData.sort(
         (a: Post, b: Post) =>
@@ -206,20 +209,23 @@ export default function PostsTable() {
   const getPageNumbers = () => {
     const pageNumbers = [];
     const maxPagesToShow = 5;
-    
+
     if (totalPages <= maxPagesToShow) {
       for (let i = 1; i <= totalPages; i++) {
         pageNumbers.push(i);
       }
     } else {
-      const startPage = Math.max(1, currentPage - Math.floor(maxPagesToShow / 2));
+      const startPage = Math.max(
+        1,
+        currentPage - Math.floor(maxPagesToShow / 2)
+      );
       const endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
-      
+
       for (let i = startPage; i <= endPage; i++) {
         pageNumbers.push(i);
       }
     }
-    
+
     return pageNumbers;
   };
 
@@ -295,7 +301,8 @@ export default function PostsTable() {
                 <div className="flex items-center gap-4">
                   <span className="text-sm font-medium text-gray-700">
                     {filteredPosts.length} پست
-                    {totalPages > 1 && ` (صفحه ${currentPage} از ${totalPages})`}
+                    {totalPages > 1 &&
+                      ` (صفحه ${currentPage} از ${totalPages})`}
                   </span>
                   {selectedIds.length > 0 && (
                     <span className="text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
@@ -304,7 +311,9 @@ export default function PostsTable() {
                   )}
                 </div>
                 <div className="text-sm text-gray-500">
-                  نمایش {indexOfFirstPost + 1}-{Math.min(indexOfLastPost, filteredPosts.length)} از {filteredPosts.length}
+                  نمایش {indexOfFirstPost + 1}-
+                  {Math.min(indexOfLastPost, filteredPosts.length)} از{" "}
+                  {filteredPosts.length}
                 </div>
               </div>
             </div>
@@ -344,9 +353,7 @@ export default function PostsTable() {
                       isHeader
                       className="px-6 py-4 text-right font-semibold text-gray-700"
                     >
-                      <SortableHeader field="title">
-                        عنوان پست
-                      </SortableHeader>
+                      <SortableHeader field="title">عنوان پست</SortableHeader>
                     </TableCell>
                     <TableCell
                       isHeader
@@ -490,25 +497,21 @@ export default function PostsTable() {
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center justify-center gap-3">
-                            <button
-                              onClick={() =>
-                                window.open(
-                                  `${process.env.NEXT_PUBLIC_WEBOFEN}/articles/${post.slug}`,
-                                  "_blank"
-                                )
-                              }
+                            <a
+                              href={`${
+                                process.env.NEXT_PUBLIC_WEBOFEN || ""
+                              }/articles/${post.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
                               title="مشاهده"
                             >
                               <FaEye className="text-sm" />
-                            </button>
+                            </a>
 
                             <button
                               onClick={() =>
-                                window.open(
-                                  `/posts/edit/${post.id}`,
-                                  "_blank"
-                                )
+                                window.open(`/posts/edit/${post.id}`, "_blank")
                               }
                               className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
                               title="ویرایش"
@@ -539,9 +542,11 @@ export default function PostsTable() {
               <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50">
                 <div className="flex items-center justify-between">
                   <div className="text-sm text-gray-500">
-                    نمایش {indexOfFirstPost + 1}-{Math.min(indexOfLastPost, filteredPosts.length)} از {filteredPosts.length} پست
+                    نمایش {indexOfFirstPost + 1}-
+                    {Math.min(indexOfLastPost, filteredPosts.length)} از{" "}
+                    {filteredPosts.length} پست
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => paginate(Math.max(1, currentPage - 1))}
@@ -552,8 +557,18 @@ export default function PostsTable() {
                           : "text-gray-700 hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200"
                       }`}
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
                       </svg>
                       قبلی
                     </button>
@@ -575,7 +590,9 @@ export default function PostsTable() {
                     </div>
 
                     <button
-                      onClick={() => paginate(Math.min(totalPages, currentPage + 1))}
+                      onClick={() =>
+                        paginate(Math.min(totalPages, currentPage + 1))
+                      }
                       disabled={currentPage === totalPages}
                       className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                         currentPage === totalPages
@@ -584,8 +601,18 @@ export default function PostsTable() {
                       }`}
                     >
                       بعدی
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 19l-7-7 7-7"
+                        />
                       </svg>
                     </button>
                   </div>

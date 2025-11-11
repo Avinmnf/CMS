@@ -153,7 +153,6 @@ export default function EditPost() {
 
   const handleSuccessModalClose = () => {
     setShowSuccessModal(false)
-    router.push('/categories')
   }
 
   const inputFields = [
@@ -440,7 +439,7 @@ export default function EditPost() {
                 onClick={handleSuccessModalClose}
                 className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium"
               >
-                بازگشت به لیست دسته‌بندی‌ها
+                بستن
               </button>
             </div>
           </div>

@@ -12,14 +12,15 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import ImageSelector from "@/components/uppy/imageselector";
+import PostFaqs from "@/components/faq/PostFaqs";
 import Image from "next/image";
-import { 
-  FaSave, 
-  FaTimes, 
-  FaImage, 
-  FaVideo, 
-  FaLink, 
-  FaSearch, 
+import {
+  FaSave,
+  FaTimes,
+  FaImage,
+  FaVideo,
+  FaLink,
+  FaSearch,
   FaFileAlt,
   FaFolder,
   FaTag,
@@ -31,8 +32,8 @@ import {
   FaStar,
   FaExclamationCircle,
   FaTrash,
-  FaGlobe
-} from 'react-icons/fa';
+  FaGlobe,
+} from "react-icons/fa";
 
 type SelectedMedia = {
   id: string;
@@ -59,6 +60,7 @@ export interface Post {
   videoUrl?: string;
   category?: Category;
   relatedProductCategories?: ProductCategory[];
+  faqs?: Faq[];
 }
 
 type TagOrCategory = {
@@ -74,9 +76,179 @@ type TagPayload = {
   categories?: string[];
 };
 
+type Faq = {
+  id?: string;
+  question: string;
+  answer: string;
+};
+
+// FAQ Component
+function PostFaqsComponent({
+  faqs,
+  onFaqsChange,
+  editable = true,
+}: {
+  faqs: Faq[];
+  onFaqsChange: (faqs: Faq[]) => void;
+  editable?: boolean;
+}) {
+  // Add new empty FAQ
+  const addFaq = () => {
+    const newFaqs = [...faqs, { question: "", answer: "" }];
+    onFaqsChange(newFaqs);
+  };
+
+  // Update FAQ locally
+  const updateFaq = (
+    index: number,
+    key: "question" | "answer",
+    value: string
+  ) => {
+    const newFaqs = [...faqs];
+    newFaqs[index][key] = value;
+    onFaqsChange(newFaqs);
+  };
+
+  // Remove FAQ locally
+  const removeFaq = (index: number) => {
+    const newFaqs = [...faqs];
+    newFaqs.splice(index, 1);
+    onFaqsChange(newFaqs);
+  };
+
+  return (
+    <div className="space-y-6 p-6 border border-gray-200 rounded-2xl">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl">
+            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">سوالات متداول</h2>
+            <p className="text-sm text-gray-500 mt-1">پرسش و پاسخ های مرتبط با محصول</p>
+          </div>
+        </div>
+        
+        {editable && (
+          <button
+            type="button"
+            onClick={addFaq}
+            className="flex items-center gap-2 bg-gray-600 text-white px-4 py-3 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 active:scale-95"
+          >
+            <div className="p-1 bg-white/20 rounded-lg">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            افزودن سوال
+          </button>
+        )}
+      </div>
+
+      {/* Empty State */}
+      {faqs.length === 0 ? (
+        <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-2xl bg-gradient-to-br from-gray-50/50 to-gray-100/30">
+          <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-gray-200 to-gray-300 rounded-2xl flex items-center justify-center">
+            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-600 mb-2">هنوز سوالی اضافه نشده</h3>
+          <p className="text-gray-400 text-sm">با افزودن سوالات متداول به کاربران خود کمک کنید</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {faqs.map((faq, index) => (
+            <div
+              key={index}
+              className="group relative bg-white rounded-2xl border border-gray-100 p-6 hover:border-gray-200 transition-all duration-200 shadow-sm hover:shadow-md"
+            >
+              {/* Background Pattern */}
+              
+              {editable ? (
+                <div className="space-y-4">
+                  {/* Question Input */}
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                        سوال
+                      </span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="مثال: گارانتی این محصول چند ساله است؟"
+                      value={faq.question}
+                      onChange={(e) => updateFaq(index, "question", e.target.value)}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 placeholder:text-gray-400"
+                    />
+                  </div>
+
+                  {/* Answer Input */}
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                        پاسخ
+                      </span>
+                    </label>
+                    <textarea
+                      placeholder="مثال: این محصول دارای ۲۴ ماه گارانتی رسمی از شرکت ... می‌باشد"
+                      value={faq.answer}
+                      onChange={(e) => updateFaq(index, "answer", e.target.value)}
+                      rows={3}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 resize-none placeholder:text-gray-400"
+                    />
+                  </div>
+
+                  {/* Delete Button */}
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={() => removeFaq(index)}
+                      className="flex items-center gap-2 px-4 py-2 text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 hover:text-red-600 active:scale-95"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      حذف
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Read-only View */
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-blue-50 rounded-lg mt-1">
+                      <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01" />
+                      </svg>
+                    </div>
+                    <p className="font-semibold text-gray-900 leading-relaxed">{faq.question}</p>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-green-50 rounded-lg mt-1">
+                      <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <p className="text-gray-700 leading-relaxed">{faq.answer}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 export default function AddPost() {
   const router = useRouter();
-  
+
   // ===== Basic State =====
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -94,6 +266,9 @@ export default function AddPost() {
   const [isIndexed, setIsIndexed] = useState(true);
   const [loading, setLoading] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  // ===== FAQ State =====
+  const [faqs, setFaqs] = useState<Faq[]>([]);
 
   // ===== Media State =====
   const [imageUrl, setImageUrl] = useState<string>("");
@@ -225,6 +400,11 @@ export default function AddPost() {
     setIsMediaModalOpen(false);
   };
 
+  // ===== FAQ Functions =====
+  const handleFaqsChange = (newFaqs: Faq[]) => {
+    setFaqs(newFaqs);
+  };
+
   // ===== Other Functions =====
   const handleAddTag = () => {
     const value = tagInput.trim();
@@ -266,7 +446,7 @@ export default function AddPost() {
   // ===== Submit Post =====
   const handleSubmit = async () => {
     if (!title.trim()) {
-      setStatus('❌ عنوان پست الزامی است');
+      setStatus("❌ عنوان پست الزامی است");
       return;
     }
 
@@ -304,8 +484,9 @@ export default function AddPost() {
         relatedProductCategoryIds: selectedProductCategoryIds,
         publishDate: publishDate ? publishDate.toISOString() : undefined,
         isIndexed,
+        faqs: faqs.filter(faq => faq.question.trim() && faq.answer.trim()), // Only include valid FAQs
       };
-      
+
       console.log("Submitting payload:", payload);
 
       const res = await fetch("/api/posts", {
@@ -333,7 +514,7 @@ export default function AddPost() {
 
   const handleSuccessModalClose = () => {
     setShowSuccessModal(false);
-    router.push('/posts');
+    router.push("/posts");
   };
 
   const inputFields = [
@@ -343,36 +524,51 @@ export default function AddPost() {
       onChange: setTitle,
       placeholder: "عنوان پست را وارد کنید...",
       icon: FaFileAlt,
-      required: true
+      required: true,
     },
     {
       label: "آدرس صفحه (Slug)",
       value: slug,
       onChange: setSlug,
       placeholder: "آدرس صفحه را وارد کنید...",
-      icon: FaLink
+      icon: FaLink,
     },
     {
       label: "عنوان سئو",
       value: seoTitle,
       onChange: setSeoTitle,
       placeholder: "عنوان سئو را وارد کنید...",
-      icon: FaSearch
+      icon: FaSearch,
     },
     {
       label: "آدرس کنونیکال",
       value: canonical,
       onChange: setCanonical,
       placeholder: "آدرس کنونیکال را وارد کنید...",
-      icon: FaLink
-    }
+      icon: FaLink,
+    },
   ];
 
   const switchOptions = [
-    { label: "اسلایدر", checked: isSlider, setter: setIsSlider, icon: FaSlidersH },
+    {
+      label: "اسلایدر",
+      checked: isSlider,
+      setter: setIsSlider,
+      icon: FaSlidersH,
+    },
     { label: "ویژه", checked: isFeature, setter: setIsFeature, icon: FaStar },
-    { label: "مهم", checked: isImportant, setter: setIsImportant, icon: FaExclamationCircle },
-    { label: "حذف‌ شده", checked: isDeleted, setter: setIsDeleted, icon: FaTrash }
+    {
+      label: "مهم",
+      checked: isImportant,
+      setter: setIsImportant,
+      icon: FaExclamationCircle,
+    },
+    {
+      label: "حذف‌ شده",
+      checked: isDeleted,
+      setter: setIsDeleted,
+      icon: FaTrash,
+    },
   ];
 
   return (
@@ -383,7 +579,9 @@ export default function AddPost() {
           <div className="mb-8">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">ایجاد پست جدید</h1>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  ایجاد پست جدید
+                </h1>
                 <p className="mt-2 text-sm text-gray-600">
                   افزودن محتوای جدید به وبسایت
                 </p>
@@ -397,39 +595,56 @@ export default function AddPost() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                 <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
                   <FaFileAlt className="text-blue-600" size={24} />
-                  <h2 className="text-xl font-semibold text-gray-800">فرم ایجاد پست</h2>
+                  <h2 className="text-xl font-semibold text-gray-800">
+                    فرم ایجاد پست
+                  </h2>
                 </div>
 
                 <div className="space-y-6">
                   {/* Input Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {inputFields.map(({ label, value, onChange, placeholder, icon: Icon, required }) => (
-                      <div key={label} className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                          {label} {required && <span className="text-red-500">*</span>}
-                        </label>
-                        <div className="relative">
-                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-                            <Icon size={18} />
+                    {inputFields.map(
+                      ({
+                        label,
+                        value,
+                        onChange,
+                        placeholder,
+                        icon: Icon,
+                        required,
+                      }) => (
+                        <div key={label} className="space-y-2">
+                          <label className="block text-sm font-medium text-gray-700">
+                            {label}{" "}
+                            {required && (
+                              <span className="text-red-500">*</span>
+                            )}
+                          </label>
+                          <div className="relative">
+                            <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                              <Icon size={18} />
+                            </div>
+                            <Input
+                              name={label}
+                              value={value}
+                              onChange={(e) => onChange(e.target.value)}
+                              type="text"
+                              placeholder={placeholder}
+                              className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
+                            />
                           </div>
-                          <Input
-                            name={label}
-                            value={value}
-                            onChange={(e) => onChange(e.target.value)}
-                            type="text"
-                            placeholder={placeholder}
-                            className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
-                          />
                         </div>
-                      </div>
-                    ))}
+                      )
+                    )}
                   </div>
 
                   {/* Description Fields */}
                   <div className="grid grid-cols-1 gap-6">
                     <div className="space-y-2">
                       <label className="block text-sm font-medium text-gray-700">
-                        <FaFileAlt className="inline ml-1 text-gray-400" size={16} />
+                        <FaFileAlt
+                          className="inline ml-1 text-gray-400"
+                          size={16}
+                        />
                         توضیحات پست
                       </label>
                       <textarea
@@ -443,7 +658,10 @@ export default function AddPost() {
 
                     <div className="space-y-2">
                       <label className="block text-sm font-medium text-gray-700">
-                        <FaSearch className="inline ml-1 text-gray-400" size={16} />
+                        <FaSearch
+                          className="inline ml-1 text-gray-400"
+                          size={16}
+                        />
                         توضیحات سئو
                       </label>
                       <textarea
@@ -462,41 +680,43 @@ export default function AddPost() {
                       تنظیمات پست
                     </label>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {switchOptions.map(({ label, checked, setter, icon: Icon }) => (
-                        <label
-                          key={label}
-                          className="flex items-center gap-3 cursor-pointer select-none p-3 rounded-lg hover:bg-white transition-colors duration-200"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => setter(e.target.checked)}
-                            className="peer hidden"
-                          />
-                          <span className="w-5 h-5 flex justify-center items-center rounded-md border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
-                            <svg
-                              className="w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200"
-                              xmlns="http://www.w3.org/2000/svg"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              strokeWidth={3}
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M5 13l4 4L19 7"
-                              />
-                            </svg>
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <Icon className="text-gray-600 text-sm" />
-                            <span className="text-gray-700 font-medium text-sm">
-                              {label}
+                      {switchOptions.map(
+                        ({ label, checked, setter, icon: Icon }) => (
+                          <label
+                            key={label}
+                            className="flex items-center gap-3 cursor-pointer select-none p-3 rounded-lg hover:bg-white transition-colors duration-200"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => setter(e.target.checked)}
+                              className="peer hidden"
+                            />
+                            <span className="w-5 h-5 flex justify-center items-center rounded-md border-2 border-gray-400 peer-checked:border-blue-600 peer-checked:bg-blue-600 transition-colors duration-200">
+                              <svg
+                                className="w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-200"
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={3}
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M5 13l4 4L19 7"
+                                />
+                              </svg>
                             </span>
-                          </div>
-                        </label>
-                      ))}
+                            <div className="flex items-center gap-2">
+                              <Icon className="text-gray-600 text-sm" />
+                              <span className="text-gray-700 font-medium text-sm">
+                                {label}
+                              </span>
+                            </div>
+                          </label>
+                        )
+                      )}
                     </div>
                   </div>
 
@@ -509,6 +729,13 @@ export default function AddPost() {
                       <TiptapEditor value={content} onChange={setContent} />
                     </div>
                   </div>
+
+                  {/* FAQ Section */}
+                  <PostFaqsComponent 
+                    faqs={faqs} 
+                    onFaqsChange={handleFaqsChange}
+                    editable={true}
+                  />
 
                   {/* Tags Section */}
                   <div className="space-y-4">
@@ -523,14 +750,16 @@ export default function AddPost() {
                         type="button"
                         onClick={handleAddRecommendedTag}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                          tags.some((t) => t.name === recommendedTag && t.type === "tag")
+                          tags.some(
+                            (t) => t.name === recommendedTag && t.type === "tag"
+                          )
                             ? "bg-blue-600 text-white shadow-sm"
                             : "bg-blue-100 text-blue-700 hover:bg-blue-200"
                         }`}
                       >
-                        {tags.some((t) => t.name === recommendedTag && t.type === "tag") && (
-                          <FaCheckCircle className="text-sm" />
-                        )}
+                        {tags.some(
+                          (t) => t.name === recommendedTag && t.type === "tag"
+                        ) && <FaCheckCircle className="text-sm" />}
                         {recommendedTag}
                       </button>
                     </div>
@@ -561,7 +790,11 @@ export default function AddPost() {
                               key={s.id + s.type}
                               className="p-3 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors duration-200"
                               onClick={() => {
-                                if (!tags.some((t) => t.id === s.id && t.type === s.type)) {
+                                if (
+                                  !tags.some(
+                                    (t) => t.id === s.id && t.type === s.type
+                                  )
+                                ) {
                                   setTags([...tags, s]);
                                 }
                                 setTagInput("");
@@ -569,7 +802,6 @@ export default function AddPost() {
                               }}
                             >
                               <span className="text-sm">{s.name}</span>
-
                             </div>
                           ))}
                         </div>
@@ -587,7 +819,9 @@ export default function AddPost() {
 
                           <button
                             type="button"
-                            onClick={() => setTags(tags.filter((_, i) => i !== index))}
+                            onClick={() =>
+                              setTags(tags.filter((_, i) => i !== index))
+                            }
                             className="text-red-500 hover:text-red-700 transition-colors duration-200"
                           >
                             <FaTimes className="text-xs" />
@@ -601,7 +835,7 @@ export default function AddPost() {
                   <div className="flex justify-end gap-4 pt-4 border-t border-gray-100">
                     <button
                       type="button"
-                      onClick={() => router.push('/posts')}
+                      onClick={() => router.push("/posts")}
                       className="flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 transition-all duration-200 font-medium"
                     >
                       <FaArrowLeft />
@@ -613,7 +847,7 @@ export default function AddPost() {
                       className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <FaSave />
-                      {loading ? 'در حال ذخیره...' : 'ذخیره پست'}
+                      {loading ? "در حال ذخیره..." : "ذخیره پست"}
                     </button>
                   </div>
 
@@ -627,7 +861,7 @@ export default function AddPost() {
               </div>
             </div>
 
-            {/* Sidebar */}
+            {/* Sidebar - Rest of your sidebar code remains the same */}
             <div className="lg:w-1/4 space-y-6">
               {/* Media Section */}
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -635,7 +869,7 @@ export default function AddPost() {
                   <FaImage className="text-blue-600" />
                   رسانه شاخص
                 </h3>
-                
+
                 <div className="space-y-4">
                   {/* Image */}
                   {imageUrl && (
@@ -644,7 +878,9 @@ export default function AddPost() {
                         <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center">
                           <FaImage className="text-blue-600 text-xs" />
                         </div>
-                        <span className="text-sm font-medium text-gray-700">تصویر اصلی</span>
+                        <span className="text-sm font-medium text-gray-700">
+                          تصویر اصلی
+                        </span>
                       </div>
                       <div className="relative aspect-[5/3] bg-gray-100 rounded-lg overflow-hidden">
                         <Image
@@ -677,7 +913,9 @@ export default function AddPost() {
                         <div className="w-6 h-6 rounded-full bg-purple-100 flex items-center justify-center">
                           <FaVideo className="text-purple-600 text-xs" />
                         </div>
-                        <span className="text-sm font-medium text-gray-700">ویدیوی اصلی</span>
+                        <span className="text-sm font-medium text-gray-700">
+                          ویدیوی اصلی
+                        </span>
                       </div>
                       <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
                         <video
@@ -708,7 +946,9 @@ export default function AddPost() {
                   {!imageUrl && !videoUrl && (
                     <div className="text-center py-8 px-4 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
                       <FaImage className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                      <p className="text-gray-500 text-sm">رسانه شاخصی وجود ندارد</p>
+                      <p className="text-gray-500 text-sm">
+                        رسانه شاخصی وجود ندارد
+                      </p>
                     </div>
                   )}
                 </div>
@@ -755,7 +995,7 @@ export default function AddPost() {
                   <FaFolder className="text-blue-600" />
                   دسته‌بندی
                 </h3>
-                
+
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="block text-sm font-medium text-gray-700">
@@ -788,7 +1028,9 @@ export default function AddPost() {
                           <input
                             type="checkbox"
                             value={cat.id}
-                            checked={selectedProductCategoryIds.includes(cat.id)}
+                            checked={selectedProductCategoryIds.includes(
+                              cat.id
+                            )}
                             onChange={(e) => {
                               if (e.target.checked) {
                                 setSelectedProductCategoryIds([
@@ -805,7 +1047,9 @@ export default function AddPost() {
                             }}
                             className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
                           />
-                          <span className="text-sm text-gray-700">{cat.title}</span>
+                          <span className="text-sm text-gray-700">
+                            {cat.title}
+                          </span>
                         </label>
                       ))}
                     </div>
@@ -819,7 +1063,7 @@ export default function AddPost() {
                   <FaCalendarAlt className="text-blue-600" />
                   تنظیمات انتشار
                 </h3>
-                
+
                 <div className="space-y-4">
                   <div className="relative">
                     <button
@@ -834,12 +1078,14 @@ export default function AddPost() {
                       </span>
                       <FaCalendarAlt className="text-gray-400" />
                     </button>
-                    
+
                     {showCalendar && (
                       <div className="absolute top-full left-0 right-0 z-10 mt-2 bg-white border border-gray-200 rounded-xl shadow-lg p-4">
                         <Calendar
                           value={tempDate}
-                          onChange={(date: any) => setTempDate(date ? new Date(date) : null)}
+                          onChange={(date: any) =>
+                            setTempDate(date ? new Date(date) : null)
+                          }
                           calendar={persian}
                           locale={persian_fa}
                           format="YYYY/MM/DD HH:mm"
@@ -871,7 +1117,8 @@ export default function AddPost() {
 
                   {publishDate && (
                     <p className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
-                      زمان انتشار: {new Date(publishDate).toLocaleString("fa-IR")}
+                      زمان انتشار:{" "}
+                      {new Date(publishDate).toLocaleString("fa-IR")}
                     </p>
                   )}
 
@@ -913,7 +1160,9 @@ export default function AddPost() {
                       className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
                     />
                     <FaGlobe className="text-gray-400 text-sm" />
-                    <span className="text-sm text-gray-700">اجازه ایندکس توسط موتورهای جستجو</span>
+                    <span className="text-sm text-gray-700">
+                      اجازه ایندکس توسط موتورهای جستجو
+                    </span>
                   </label>
                 </div>
               </div>
@@ -927,7 +1176,9 @@ export default function AddPost() {
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] overflow-hidden flex flex-col">
               <div className="flex-shrink-0 flex justify-between items-center p-6 border-b border-gray-200">
                 <h3 className="text-lg font-semibold text-gray-900">
-                  {modalMode === "image" ? "انتخاب تصویر شاخص" : "انتخاب ویدیوی شاخص"}
+                  {modalMode === "image"
+                    ? "انتخاب تصویر شاخص"
+                    : "انتخاب ویدیوی شاخص"}
                 </h3>
                 <button
                   onClick={() => setIsMediaModalOpen(false)}
@@ -962,15 +1213,13 @@ export default function AddPost() {
                   <FaCheckCircle className="text-green-600 text-2xl" />
                 </div>
               </div>
-              
+
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
                 موفقیت آمیز!
               </h3>
-              
-              <p className="text-gray-600 mb-6">
-                پست جدید با موفقیت ایجاد شد.
-              </p>
-              
+
+              <p className="text-gray-600 mb-6">پست جدید با موفقیت ایجاد شد.</p>
+
               <button
                 onClick={handleSuccessModalClose}
                 className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium"

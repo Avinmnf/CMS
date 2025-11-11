@@ -46,6 +46,8 @@ export type ProductInputFieldInput = {
   fieldType: "text" | "textarea" | "number" | "url" | "select";
   required: "required" | "optional";
 };
+type FaqInput = { question: string; answer: string };
+
 type ProductInput = {
   id?: string;
   title: string;
@@ -63,6 +65,7 @@ type ProductInput = {
   galleryUrls?: string[];
   discounts?: DiscountInput[];
   inputFields?: ProductInputFieldInput[];
+  faqs?: FaqInput[];
 };
 
 // ================== API Handler ==================
@@ -115,6 +118,8 @@ async function handleGetRequest(res: NextApiResponse) {
         stockTransactions { quantity date type }
         discounts { id title percentage startDate endDate active }
       }
+                    faqs { id question answer }
+
       inputFields {
         id
         label
@@ -281,6 +286,8 @@ async function handleCreateOrUpdateRequest(
     if (method === "PUT") {
       await handleDiscounts(productId, variants, discounts);
     }
+    // ---------------- Handle FAQs ----------------
+    await handleFaqs(productId, data.faqs || []);
 
     return res.status(method === "POST" ? 201 : 200).json({
       success: true,
@@ -295,8 +302,126 @@ async function handleCreateOrUpdateRequest(
     return res.status(500).json({ error: msg });
   }
 }
+// ================== FAQs ==================
+type FaqInputWithId = FaqInput & { id?: string };
 
-// ================== VARIANTS ==================
+async function handleFaqs(productId: string, faqs: FaqInputWithId[] = []) {
+  // 1) Fetch existing FAQs
+  const query = {
+    query: `
+      query GetProductFaqs($id: ID!) {
+        product(where: { id: $id }) {
+          faqs {
+            id
+            question
+            answer
+          }
+        }
+      }
+    `,
+    variables: { id: productId },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(query),
+  });
+
+  const json = await res.json();
+  const existingFaqs: { id: string; question: string; answer: string }[] =
+    json.data?.product?.faqs || [];
+
+  const existingById = new Map(existingFaqs.map((f) => [f.id, f]));
+  const incomingIds = new Set<string>();
+
+  // 2) Update existing or create new
+  for (const faq of faqs) {
+    if (faq.id && existingById.has(faq.id)) {
+      // Update existing
+      incomingIds.add(faq.id);
+      await updateFaq(faq.id, faq);
+    } else {
+      // Create new
+      await createFaq(productId, faq);
+    }
+  }
+
+  // 3) Delete removed FAQs
+  for (const existing of existingFaqs) {
+    if (!incomingIds.has(existing.id)) {
+      await deleteFaq(existing.id);
+    }
+  }
+}
+
+// -------------------- Helpers --------------------
+async function createFaq(productId: string, faq: FaqInput) {
+  const mutation = {
+    query: `
+      mutation CreateFAQ($data: FAQCreateInput!) {
+        createFAQ(data: $data) { id }
+      }
+    `,
+    variables: {
+      data: {
+        product: { connect: { id: productId } },
+        question: faq.question,
+        answer: faq.answer,
+      },
+    },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
+
+async function updateFaq(id: string, faq: FaqInput) {
+  const mutation = {
+    query: `
+      mutation UpdateFAQ($id: ID!, $data: FAQUpdateInput!) {
+        updateFAQ(where: { id: $id }, data: $data) { id }
+      }
+    `,
+    variables: { id, data: { question: faq.question, answer: faq.answer } },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
+
+async function deleteFaq(id: string) {
+  const mutation = {
+    query: `
+      mutation DeleteFAQ($id: ID!) {
+        deleteFAQ(where: { id: $id }) { id }
+      }
+    `,
+    variables: { id },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
+
 // ================== VARIANTS ==================
 async function handleVariant(
   method: "POST" | "PUT",

@@ -4,7 +4,10 @@ import type { NextApiRequest, NextApiResponse } from "next";
 const GRAPHQL_URL =
   process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   const postId = req.query.id as string;
   if (!postId) return res.status(400).json({ error: "شناسه پست الزامی است" });
 
@@ -33,7 +36,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             isDeleted
             category { id title }
             tags { id name }
-            relatedCategories { id title } 
+            relatedCategories { id title }
+            faqs { id question answer }  # ✅ include FAQs
           }
         }
       `;
@@ -46,7 +50,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const data = await gqlRes.json();
       if (data.errors) return res.status(400).json({ error: data.errors });
-      if (!data.data.post) return res.status(404).json({ error: "پست پیدا نشد" });
+      if (!data.data.post)
+        return res.status(404).json({ error: "پست پیدا نشد" });
 
       return res.status(200).json(data.data.post);
     }
@@ -70,8 +75,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const createTags: { name: string }[] = [];
       const disconnectTags: { id: string }[] = [];
 
-      const currentPostTags = body.currentTags || []; // tags currently in post
-      const newTags = body.tags || []; // tags submitted in form
+      const currentPostTags = body.currentTags || [];
+      const newTags = body.tags || [];
 
       newTags.forEach((tag: { id?: string; name: string }) => {
         if (tag.id) {
@@ -84,7 +89,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
 
       currentPostTags.forEach((tag: { id: string; name: string }) => {
-        const exists = newTags.some((t: any) => t.id === tag.id || t.name === tag.name);
+        const exists = newTags.some(
+          (t: any) => t.id === tag.id || t.name === tag.name
+        );
         if (!exists) disconnectTags.push({ id: tag.id });
       });
 
@@ -105,30 +112,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         isImportant: body.isImportant || false,
         isDeleted: body.isDeleted || false,
         status: body.status || "draft",
-        publishDate: body.publishDate ? new Date(body.publishDate).toISOString() : null,
-        category: body.categoryId ? { connect: { id: body.categoryId } } : undefined,
+        publishDate: body.publishDate
+          ? new Date(body.publishDate).toISOString()
+          : null,
+        category: body.categoryId
+          ? { connect: { id: body.categoryId } }
+          : undefined,
       };
 
-      // 4) Related product categories → use relatedCategories
+      // Related product categories
       const relatedCategoryIds: string[] = body.relatedCategoryIds || [];
       dataInput.relatedCategories = {
         set: relatedCategoryIds.map((id) => ({ id })),
       };
 
-      // 5) Tags operations
+      // Tags operations
       const tagsOperations: any = {};
       if (connectTags.length) tagsOperations.connect = connectTags;
       if (createTags.length) tagsOperations.create = createTags;
       if (disconnectTags.length) tagsOperations.disconnect = disconnectTags;
-      if (Object.keys(tagsOperations).length > 0) dataInput.tags = tagsOperations;
+      if (Object.keys(tagsOperations).length > 0)
+        dataInput.tags = tagsOperations;
 
-      // 6) Clean undefined
+      // Clean undefined
       Object.keys(dataInput).forEach(
         (key) => dataInput[key] === undefined && delete dataInput[key]
       );
 
-      // 7) Mutation
-      const mutation = `
+      // 4) Update post
+      const updatePostMutation = `
         mutation UpdatePost($id: ID!, $data: PostUpdateInput!) {
           updatePost(where: { id: $id }, data: $data) {
             id
@@ -145,13 +157,48 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const gqlRes = await fetch(GRAPHQL_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: mutation, variables: { id: postId, data: dataInput } }),
+        body: JSON.stringify({
+          query: updatePostMutation,
+          variables: { id: postId, data: dataInput },
+        }),
       });
 
       const result = await gqlRes.json();
       if (result.errors) return res.status(400).json({ error: result.errors });
 
-      return res.status(200).json({ success: true, post: result.data.updatePost });
+      const updatedPost = result.data.updatePost;
+
+      // -------------------- Handle FAQs --------------------
+      if (Array.isArray(body.faqs)) {
+        await handlePostFaqs(updatedPost.id, body.faqs);
+      }
+
+      // 6) Return updated post with FAQs
+      const fetchUpdatedPostQuery = `
+        query GetPost($id: ID!) {
+          post(where: { id: $id }) {
+            id
+            title
+            slug
+            status
+            category { id title }
+            tags { id name }
+            relatedCategories { id title }
+            faqs { id question answer }
+          }
+        }
+      `;
+      const finalRes = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: fetchUpdatedPostQuery,
+          variables: { id: updatedPost.id },
+        }),
+      });
+      const finalJson = await finalRes.json();
+
+      return res.status(200).json({ success: true, post: finalJson.data.post });
     }
 
     return res.status(405).json({ error: "Method not allowed" });
@@ -159,4 +206,120 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.error("API Error:", err);
     return res.status(500).json({ error: "Server error", details: err });
   }
+}
+
+// -------------------- FAQ helpers --------------------
+async function handlePostFaqs(
+  postId: string,
+  faqs: { id?: string; question: string; answer: string }[]
+) {
+  // 1) Fetch existing FAQs
+  const query = {
+    query: `
+      query GetPostFaqs($id: ID!) {
+        post(where: { id: $id }) {
+          faqs { id question answer }
+        }
+      }
+    `,
+    variables: { id: postId },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(query),
+  });
+  const json = await res.json();
+  const existingFaqs: { id: string; question: string; answer: string }[] =
+    json.data?.post?.faqs || [];
+
+  const existingById = new Map(existingFaqs.map((f) => [f.id, f]));
+  const incomingIds = new Set<string>();
+
+  // 2) Update existing or create new
+  for (const faq of faqs) {
+    if (faq.id && existingById.has(faq.id)) {
+      incomingIds.add(faq.id);
+      await updatePostFaq(faq.id, faq);
+    } else {
+      await createPostFaq(postId, faq);
+    }
+  }
+
+  // 3) Delete removed FAQs
+  for (const existing of existingFaqs) {
+    if (!incomingIds.has(existing.id)) {
+      await deletePostFaq(existing.id);
+    }
+  }
+}
+
+async function createPostFaq(
+  postId: string,
+  faq: { question: string; answer: string }
+) {
+  const mutation = {
+    query: `
+      mutation CreateFAQ($data: FAQCreateInput!) {
+        createFAQ(data: $data) { id }
+      }
+    `,
+    variables: {
+      data: {
+        post: { connect: { id: postId } },
+        question: faq.question,
+        answer: faq.answer,
+      },
+    },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
+
+async function updatePostFaq(
+  faqId: string,
+  faq: { question: string; answer: string }
+) {
+  const mutation = {
+    query: `
+      mutation UpdateFAQ($id: ID!, $data: FAQUpdateInput!) {
+        updateFAQ(where: { id: $id }, data: $data) { id }
+      }
+    `,
+    variables: { id: faqId, data: { question: faq.question, answer: faq.answer } },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+}
+
+async function deletePostFaq(faqId: string) {
+  const mutation = {
+    query: `
+      mutation DeleteFAQ($id: ID!) {
+        deleteFAQ(where: { id: $id }) { id }
+      }
+    `,
+    variables: { id: faqId },
+  };
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(mutation),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
 }
