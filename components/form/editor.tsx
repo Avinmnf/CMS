@@ -46,6 +46,45 @@ interface TiptapEditorProps {
   onChange: (value: string) => void;
 }
 
+// Extended Link attributes interface
+interface LinkAttributes {
+  href: string;
+  target?: string;
+  rel?: string;
+}
+
+// Custom Link extension that properly handles target and rel attributes
+const CustomLink = Link.extend({
+  addAttributes() {
+    return {
+      href: {
+        default: null,
+      },
+      target: {
+        default: null,
+      },
+      rel: {
+        default: null,
+      },
+    };
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    // Only include target attribute if it's explicitly set to "_blank"
+    const attributes: any = { href: HTMLAttributes.href };
+    
+    if (HTMLAttributes.target === '_blank') {
+      attributes.target = '_blank';
+    }
+    
+    if (HTMLAttributes.rel) {
+      attributes.rel = HTMLAttributes.rel;
+    }
+    
+    return ['a', attributes, 0];
+  },
+});
+
 /** پلاگین: دابل کلیک روی لینک → انتخاب کل متن لینک */
 function LinkSelectOnDblClick() {
   return new Plugin({
@@ -115,30 +154,198 @@ function LinkShortcutPlugin(editor: any) {
           }
 
           // Get current link (if exists)
-          const existingLink = editor.getAttributes("link").href;
-          const url = prompt("آدرس لینک را وارد کنید:", existingLink || "");
+          const existingLink = editor.getAttributes("link") as LinkAttributes;
 
-          if (url !== null) {
-            if (url === "") {
-              // remove link if empty input
-              editor.chain().focus().extendMarkRange("link").unsetLink().run();
-            } else {
-              // set / replace link
-              editor
-                .chain()
-                .focus()
-                .extendMarkRange("link")
-                .setLink({ href: url })
-                .run();
-            }
-          }
-
+          // Show enhanced link dialog
+          showLinkDialog(editor, existingLink);
           return true;
         }
         return false;
       },
     },
   });
+}
+
+// Enhanced link dialog component
+function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
+  // Create dialog container
+  const dialog = document.createElement("div");
+  dialog.className =
+    "fixed inset-0 bg-black/60 flex items-center justify-center z-50";
+  dialog.innerHTML = `
+    <div class="bg-white rounded-lg p-6 w-96 max-w-full mx-4">
+      <h3 class="text-lg font-bold mb-4">${
+        existingLink ? "ویرایش لینک" : "افزودن لینک"
+      }</h3>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1 text-right">آدرس لینک *</label>
+          <input 
+            type="url" 
+            id="link-url" 
+            value="${existingLink?.href || ""}" 
+            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+            placeholder="https://example.com"
+            required
+          />
+        </div>
+        
+        <div class="space-y-2">
+          <label class="flex items-center gap-2 justify-end">
+            <span class="text-sm">باز کردن در تب جدید</span>
+            <input 
+              type="checkbox" 
+              id="link-blank" 
+              ${existingLink?.target === "_blank" ? "checked" : ""}
+              class="rounded border-gray-300"
+            />
+          </label>
+          
+          <label class="flex items-center gap-2 justify-end">
+            <span class="text-sm">NoFollow</span>
+            <input 
+              type="checkbox" 
+              id="link-nofollow" 
+              ${existingLink?.rel?.includes("nofollow") ? "checked" : ""}
+              class="rounded border-gray-300"
+            />
+          </label>
+        </div>
+      </div>
+      
+      <div class="flex gap-2 mt-6 justify-end">
+        <button 
+          type="button" 
+          id="link-cancel" 
+          class="px-4 py-2 text-gray-600 border border-gray-300 rounded hover:bg-gray-50"
+        >
+          انصراف
+        </button>
+        <button 
+          type="button" 
+          id="link-save" 
+          class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+        >
+          ${existingLink ? "ویرایش" : "افزودن"}
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(dialog);
+
+  // Handle save
+  const saveButton = dialog.querySelector("#link-save") as HTMLButtonElement;
+  const cancelButton = dialog.querySelector(
+    "#link-cancel"
+  ) as HTMLButtonElement;
+  const urlInput = dialog.querySelector("#link-url") as HTMLInputElement;
+  const blankCheckbox = dialog.querySelector("#link-blank") as HTMLInputElement;
+  const nofollowCheckbox = dialog.querySelector(
+    "#link-nofollow"
+  ) as HTMLInputElement;
+
+  const cleanup = () => {
+    document.body.removeChild(dialog);
+  };
+
+  saveButton.onclick = () => {
+    const url = urlInput.value.trim();
+
+    if (!url) {
+      alert("لطفاً آدرس لینک را وارد کنید.");
+      return;
+    }
+
+    // Build link attributes - use null for attributes that should be removed
+    const attributes: any = { href: url };
+
+    // Handle target attribute
+    if (blankCheckbox.checked) {
+      attributes.target = "_blank";
+    } else {
+      // Explicitly remove target attribute by setting it to null
+      attributes.target = null;
+    }
+
+    // Handle rel attribute
+    let relAttributes = [];
+    
+    // Always include security attributes for blank targets
+    if (blankCheckbox.checked) {
+      relAttributes.push('noopener', 'noreferrer');
+    }
+    
+    // Handle nofollow
+    if (nofollowCheckbox.checked) {
+      relAttributes.push('nofollow');
+    }
+    
+    // Set rel attribute (or null if empty)
+    if (relAttributes.length > 0) {
+      attributes.rel = [...new Set(relAttributes)].join(' '); // Remove duplicates
+    } else {
+      attributes.rel = null;
+    }
+
+    console.log('Setting link attributes:', attributes); // Debug log
+
+    // If URL is empty and editing existing link, remove it
+    if (url === "" && existingLink) {
+      editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    } else {
+      // Set or update the link with all attributes
+      if (existingLink) {
+        // Update existing link - use unsetLink first to clear all attributes, then set new ones
+        editor
+          .chain()
+          .focus()
+          .extendMarkRange("link")
+          .unsetLink()
+          .setLink(attributes)
+          .run();
+      } else {
+        // Create new link
+        editor.chain().focus().setLink(attributes).run();
+      }
+    }
+
+    cleanup();
+  };
+
+  cancelButton.onclick = cleanup;
+
+  // Close on background click
+  dialog.onclick = (e) => {
+    if (e.target === dialog) {
+      cleanup();
+    }
+  };
+
+  // Close on Escape key
+  const handleEscape = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      cleanup();
+      document.removeEventListener('keydown', handleEscape);
+    }
+  };
+  document.addEventListener('keydown', handleEscape);
+
+  // Focus URL input
+  setTimeout(() => {
+    urlInput.focus();
+    urlInput.select();
+  }, 100);
+}
+
+// Helper function to safely convert Record to LinkAttributes
+function getLinkAttributes(attributes: Record<string, any>): LinkAttributes {
+  return {
+    href: attributes.href || '',
+    target: attributes.target || undefined,
+    rel: attributes.rel || undefined,
+  };
 }
 
 export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
@@ -162,7 +369,12 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
       Underline,
       ResizableImage,
       TextSize,
-      Link.configure({ openOnClick: false }),
+      CustomLink.configure({
+        openOnClick: false,
+        HTMLAttributes: {
+          class: "text-blue-600 underline",
+        },
+      }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
     ],
     content: value || "",
@@ -170,7 +382,7 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     editorProps: {
       attributes: {
         class:
-          "prose max-w-full min-h-[300px] p-4 border rounded focus:outline-none font-vazir tiptap-container",
+          "prose max-w-full border rounded-b-md min-h-100 max-h-120 overflow-auto p-4 focus:outline-none font-vazir tiptap-container",
         dir: "rtl",
         style: "text-align: right;",
       },
@@ -227,10 +439,26 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     else editor.chain().focus().toggleOrderedList().run();
   };
 
+  // Enhanced link insertion function
+  const addLink = () => {
+    if (!editor) return;
+    const attributes = editor.getAttributes("link");
+    const existingLink = getLinkAttributes(attributes);
+    showLinkDialog(editor, existingLink);
+  };
+
+  // Function to get display text for link attributes
+  const getLinkAttributesDisplay = (attributes: LinkAttributes) => {
+    const parts = [];
+    if (attributes.target === '_blank') parts.push('🔗 تب جدید');
+    if (attributes.rel?.includes('nofollow')) parts.push('🚫 nofollow');
+    return parts;
+  };
+
   return (
-    <div className="space-y-2">
+    <div className="relative">
       {/* Toolbar */}
-      <div className="flex flex-wrap gap-1 bg-gray-100 p-2 sticky top-4 rounded border text-gray-700 bottom-0 z-50">
+      <div className="flex flex-wrap gap-1 bg-gray-100 p-2 sticky top-0 rounded border text-gray-700 z-20">
         <ToolbarButton
           onClick={() => editor?.chain().focus().toggleBold().run()}
           icon={<Bold size={16} />}
@@ -301,26 +529,25 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
           icon={<Code size={16} />}
           active={editor?.isActive("codeBlock")}
         />
-<ToolbarButton
-  onClick={() => {
-    const rows = parseInt(prompt("تعداد ردیف‌ها را وارد کنید:", "3") || "3");
-    const cols = parseInt(prompt("تعداد ستون‌ها را وارد کنید:", "3") || "3");
+        <ToolbarButton
+          onClick={() => {
+            const rows = parseInt(
+              prompt("تعداد ردیف‌ها را وارد کنید:", "3") || "3"
+            );
+            const cols = parseInt(
+              prompt("تعداد ستون‌ها را وارد کنید:", "3") || "3"
+            );
 
-    if (rows > 0 && cols > 0) {
-      editor?.chain().focus().insertTable({ rows, cols }).run();
-    }
-  }}
-  icon={<TableIcon size={16} />}
-/>
-
+            if (rows > 0 && cols > 0) {
+              editor?.chain().focus().insertTable({ rows, cols }).run();
+            }
+          }}
+          icon={<TableIcon size={16} />}
+        />
 
         <ToolbarButton onClick={addImage} icon={<ImageIcon size={16} />} />
         <ToolbarButton
-          onClick={() => {
-            const url = prompt("لینک را وارد کنید:");
-            if (!url) return;
-            editor?.chain().focus().setLink({ href: url }).run();
-          }}
+          onClick={addLink}
           icon={<LinkIcon size={16} />}
           active={editor?.isActive("link")}
         />
@@ -350,62 +577,82 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
           <option value="24px">24px</option>
         </select>
       </div>
-      {/* BubbleMenu لینک */}
-      {editor && (
-        <BubbleMenu
-          editor={editor}
-          tippyOptions={{ duration: 100, interactive: true, placement: "top" }}
+
+      {/* Enhanced BubbleMenu for links */}
+{editor && (
+  <BubbleMenu
+    editor={editor}
+    tippyOptions={{ 
+      duration: 100, 
+      interactive: true, 
+      placement: "top",
+      maxWidth: "none"
+    }}
+    className="z-10"
+    shouldShow={({ editor }) => {
+      // Only show bubble menu when link is active
+      return editor.isActive('link');
+    }}
+  >
+    <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg shadow-lg px-3 py-2 text-sm max-w-[400px] min-w-[300px]">
+      <div className="flex flex-col gap-1 min-w-0 flex-1">
+        <span
+          className="text-blue-600 underline truncate cursor-pointer hover:text-blue-800 transition-colors"
+          title={editor.getAttributes("link").href}
+          onClick={(e) => {
+            e.preventDefault();
+            const linkAttrs = getLinkAttributes(editor.getAttributes("link"));
+            if (linkAttrs.href) {
+              if (linkAttrs.target === '_blank') {
+                window.open(linkAttrs.href, '_blank', 'noopener,noreferrer');
+              } else {
+                window.location.href = linkAttrs.href;
+              }
+            }
+          }}
         >
-          <div className="flex items-center gap-3 bg-white border border-gray-300 rounded-lg shadow-md px-4 py-2 text-sm max-w-[400px]">
-            {editor.isActive("link") ? (
-              <>
-                <a
-                  href={editor.getAttributes("link").href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 underline truncate max-w-[220px]"
-                  title={editor.getAttributes("link").href}
-                >
-                  {editor.getAttributes("link").href}
-                </a>
+          {editor.getAttributes("link").href}
+        </span>
+        <div className="flex gap-2 text-xs text-gray-500 flex-wrap">
+          {getLinkAttributesDisplay(getLinkAttributes(editor.getAttributes("link"))).map((attr, index) => (
+            <span key={index} className="whitespace-nowrap">{attr}</span>
+          ))}
+        </div>
+      </div>
 
-                <button
-                  type="button" // ✅ prevents form submission
-                  onClick={() => {
-                    const newUrl = prompt(
-                      "ویرایش لینک:",
-                      editor.getAttributes("link").href
-                    );
-                    if (newUrl) {
-                      editor
-                        .chain()
-                        .focus()
-                        .extendMarkRange("link")
-                        .setLink({ href: newUrl })
-                        .run();
-                    }
-                  }}
-                  className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded hover:bg-yellow-200 transition text-sm"
-                >
-                  ویرایش
-                </button>
+      <div className="flex gap-1 flex-shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            // Blur the editor to hide the bubble menu
+            editor.commands.blur();
+            
+            setTimeout(() => {
+              const attributes = editor.getAttributes("link");
+              const existingLink = getLinkAttributes(attributes);
+              showLinkDialog(editor, existingLink);
+            }, 100);
+          }}
+          className="bg-yellow-100 text-yellow-700 px-2 py-1 rounded hover:bg-yellow-200 transition text-sm whitespace-nowrap border border-yellow-300"
+        >
+          ویرایش
+        </button>
 
-                <button
-                  type="button" // ✅ prevents redirect
-                  onClick={() => editor.chain().focus().unsetLink().run()}
-                  className="bg-red-100 text-red-700 px-3 py-1 rounded hover:bg-red-200 transition text-sm"
-                >
-                  حذف
-                </button>
-              </>
-            ) : (
-              <span className="text-gray-500">هیچ لینکی انتخاب نشده</span>
-            )}
-          </div>
-        </BubbleMenu>
-      )}
-
-      <div className="border rounded-lg min-h-[300px] tiptap-container">
+        <button
+          type="button"
+          onClick={() => {
+            editor.chain().focus().unsetLink().run();
+            // The bubble menu will automatically hide due to shouldShow condition
+          }}
+          className="bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition text-sm whitespace-nowrap border border-red-300"
+        >
+          حذف
+        </button>
+      </div>
+    </div>
+  </BubbleMenu>
+)}
+      <div className="tiptap-container">
         <EditorContent editor={editor} />
         <style jsx global>{`
           .tiptap-container pre,
@@ -422,6 +669,21 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
           .tiptap-container p {
             direction: rtl;
             text-align: right;
+          }
+
+          .tiptap-container a[target="_blank"]::after {
+            content: " ↗";
+            font-size: 0.8em;
+            opacity: 0.7;
+          }
+
+          .tiptap-container a {
+            color: #2563eb;
+            text-decoration: underline;
+          }
+
+          .tiptap-container a:not([target="_blank"]) {
+            /* This ensures normal link behavior */
           }
         `}</style>
       </div>
