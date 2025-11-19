@@ -43,23 +43,22 @@ export default function ImageSelector({
     if (!selectedFolder) return;
 
     async function fetchImages() {
-      const url = `/api/gallery-images?folder=${encodeURIComponent(
-        selectedFolder
-      )}`;
+      const url =
+        selectedFolder && selectedFolder !== "root"
+          ? `/api/gallery-images?folder=${encodeURIComponent(selectedFolder)}`
+          : `/api/gallery-images`;
       try {
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           const adapted = data.images
             .filter((file: { url?: string }) => !!file.url)
-            .map(
-              (file: { id: string; url: string; createdAt: string }) => ({
-                id: file.id,
-                url: file.url,
-                fileName: file.url.split("/").pop() || "",
-                createdAt: file.createdAt,
-              })
-            )
+            .map((file: { id: string; url: string; createdAt: string }) => ({
+              id: file.id,
+              url: file.url,
+              fileName: file.url.split("/").pop() || "",
+              createdAt: file.createdAt,
+            }))
             .sort(
               (a: { createdAt: string }, b: { createdAt: string }) =>
                 new Date(b.createdAt).getTime() -
@@ -162,6 +161,35 @@ export default function ImageSelector({
 
         {/* Folder Buttons */}
         <div className="mb-4 flex gap-3 px-4 overflow-auto sticky">
+          <button
+            key="root"
+            onClick={() => setSelectedFolder("root")}
+            className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all duration-200 min-w-[120px] ${
+              selectedFolder === "root"
+                ? "border-blue-500 bg-blue-50 text-blue-700"
+                : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+            }`}
+          >
+            <div className="w-12 h-12 flex items-center justify-center">
+              <svg
+                className="w-10 h-10"
+                viewBox="0 0 58 58"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+              >
+                <path
+                  fill="#EFCE4A"
+                  d="M46.324,52.5H1.565c-1.03,0-1.779-0.978-1.51-1.973l10.166-27.871 c0.184-0.682,0.803-1.156,1.51-1.156H56.49c1.03,0,1.51,0.984,1.51,1.973L47.834,51.344C47.65,52.026,47.031,52.5,46.324,52.5z"
+                />
+                <path
+                  fill="#EBBA16"
+                  d="M50.268,12.5H25l-5-7H1.732C0.776,5.5,0,6.275,0,7.232V49.96 c0.069,0.002,0.138,0.006,0.205,0.01l10.015-27.314c0.184-0.683,0.803-1.156,1.51-1.156H52v-7.268 C52,13.275,51.224,12.5,50.268,12.5z"
+                />
+              </svg>
+            </div>
+            <span className="text-sm font-medium">همه تصاویر</span>
+          </button>
+
           {folders.map((folder) => (
             <button
               key={folder}
@@ -195,7 +223,7 @@ export default function ImageSelector({
         </div>
 
         {/* Scrollable Files Grid */}
-        <div className="p-4 m-2 overflow-auto max-h-[350px]">
+        <div className="p-4 m-2 overflow-auto max-h-[480px]">
           <div className="grid grid-cols-4 gap-4">
             {uploadedFiles.map((file) => {
               const ext = file.fileName.split(".").pop()?.toLowerCase();
