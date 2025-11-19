@@ -499,7 +499,7 @@ export default function PostsTable() {
                           <div className="flex items-center justify-center gap-3">
                             <a
                               href={`${
-                                process.env.NEXT_PUBLIC_WEBOFEN || ""
+                                process.env.NEXT_PUBLIC_WEBSITE_URL || ""
                               }/articles/${post.slug}`}
                               target="_blank"
                               rel="noopener noreferrer"
