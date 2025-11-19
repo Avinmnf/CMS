@@ -72,16 +72,16 @@ const CustomLink = Link.extend({
   renderHTML({ HTMLAttributes }) {
     // Only include target attribute if it's explicitly set to "_blank"
     const attributes: any = { href: HTMLAttributes.href };
-    
-    if (HTMLAttributes.target === '_blank') {
-      attributes.target = '_blank';
+
+    if (HTMLAttributes.target === "_blank") {
+      attributes.target = "_blank";
     }
-    
+
     if (HTMLAttributes.rel) {
       attributes.rel = HTMLAttributes.rel;
     }
-    
-    return ['a', attributes, 0];
+
+    return ["a", attributes, 0];
   },
 });
 
@@ -171,7 +171,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
   // Create dialog container
   const dialog = document.createElement("div");
   dialog.className =
-    "fixed inset-0 bg-black/60 flex items-center justify-center z-50";
+    "fixed inset-0 bg-black/60 flex items-center justify-center z-[100]";
   dialog.innerHTML = `
     <div class="bg-white rounded-lg p-6 w-96 max-w-full mx-4">
       <h3 class="text-lg font-bold mb-4">${
@@ -271,25 +271,25 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
 
     // Handle rel attribute
     let relAttributes = [];
-    
+
     // Always include security attributes for blank targets
     if (blankCheckbox.checked) {
-      relAttributes.push('noopener', 'noreferrer');
+      relAttributes.push("noopener", "noreferrer");
     }
-    
+
     // Handle nofollow
     if (nofollowCheckbox.checked) {
-      relAttributes.push('nofollow');
+      relAttributes.push("nofollow");
     }
-    
+
     // Set rel attribute (or null if empty)
     if (relAttributes.length > 0) {
-      attributes.rel = [...new Set(relAttributes)].join(' '); // Remove duplicates
+      attributes.rel = [...new Set(relAttributes)].join(" "); // Remove duplicates
     } else {
       attributes.rel = null;
     }
 
-    console.log('Setting link attributes:', attributes); // Debug log
+    console.log("Setting link attributes:", attributes); // Debug log
 
     // If URL is empty and editing existing link, remove it
     if (url === "" && existingLink) {
@@ -325,12 +325,12 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
 
   // Close on Escape key
   const handleEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       cleanup();
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener("keydown", handleEscape);
     }
   };
-  document.addEventListener('keydown', handleEscape);
+  document.addEventListener("keydown", handleEscape);
 
   // Focus URL input
   setTimeout(() => {
@@ -342,7 +342,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
 // Helper function to safely convert Record to LinkAttributes
 function getLinkAttributes(attributes: Record<string, any>): LinkAttributes {
   return {
-    href: attributes.href || '',
+    href: attributes.href || "",
     target: attributes.target || undefined,
     rel: attributes.rel || undefined,
   };
@@ -450,8 +450,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   // Function to get display text for link attributes
   const getLinkAttributesDisplay = (attributes: LinkAttributes) => {
     const parts = [];
-    if (attributes.target === '_blank') parts.push('🔗 تب جدید');
-    if (attributes.rel?.includes('nofollow')) parts.push('🚫 nofollow');
+    if (attributes.target === "_blank") parts.push("🔗 تب جدید");
+    if (attributes.rel?.includes("nofollow")) parts.push("🚫 nofollow");
     return parts;
   };
 
@@ -579,79 +579,69 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
       </div>
 
       {/* Enhanced BubbleMenu for links */}
-{editor && (
-  <BubbleMenu
-    editor={editor}
-    tippyOptions={{ 
-      duration: 100, 
-      interactive: true, 
-      placement: "top",
-      maxWidth: "none"
-    }}
-    className="z-10"
-    shouldShow={({ editor }) => {
-      // Only show bubble menu when link is active
-      return editor.isActive('link');
-    }}
-  >
-    <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg shadow-lg px-3 py-2 text-sm max-w-[400px] min-w-[300px]">
-      <div className="flex flex-col gap-1 min-w-0 flex-1">
-        <span
-          className="text-blue-600 underline truncate cursor-pointer hover:text-blue-800 transition-colors"
-          title={editor.getAttributes("link").href}
-          onClick={(e) => {
-            e.preventDefault();
-            const linkAttrs = getLinkAttributes(editor.getAttributes("link"));
-            if (linkAttrs.href) {
-              if (linkAttrs.target === '_blank') {
-                window.open(linkAttrs.href, '_blank', 'noopener,noreferrer');
-              } else {
-                window.location.href = linkAttrs.href;
-              }
-            }
+      {editor && (
+        <BubbleMenu
+          editor={editor}
+          tippyOptions={{
+            duration: 100,
+            interactive: true,
+            placement: "top",
+            maxWidth: "none",
+          }}
+          className="z-10"
+          shouldShow={({ editor }) => {
+            // Only show bubble menu when link is active
+            return editor.isActive("link");
           }}
         >
-          {editor.getAttributes("link").href}
-        </span>
-        <div className="flex gap-2 text-xs text-gray-500 flex-wrap">
-          {getLinkAttributesDisplay(getLinkAttributes(editor.getAttributes("link"))).map((attr, index) => (
-            <span key={index} className="whitespace-nowrap">{attr}</span>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex gap-1 flex-shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            // Blur the editor to hide the bubble menu
-            editor.commands.blur();
-            
-            setTimeout(() => {
-              const attributes = editor.getAttributes("link");
-              const existingLink = getLinkAttributes(attributes);
-              showLinkDialog(editor, existingLink);
-            }, 100);
-          }}
-          className="bg-yellow-100 text-yellow-700 px-2 py-1 rounded hover:bg-yellow-200 transition text-sm whitespace-nowrap border border-yellow-300"
-        >
-          ویرایش
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            editor.chain().focus().unsetLink().run();
-            // The bubble menu will automatically hide due to shouldShow condition
-          }}
-          className="bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition text-sm whitespace-nowrap border border-red-300"
-        >
-          حذف
-        </button>
-      </div>
-    </div>
-  </BubbleMenu>
-)}
+          <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg shadow-lg px-3 py-2 text-sm max-w-[400px] min-w-[300px]">
+            <div className="flex flex-col gap-1 min-w-0 flex-1">
+              <span
+                className="text-blue-600 underline truncate cursor-pointer hover:text-blue-800 transition-colors"
+                title={editor.getAttributes("link").href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const linkAttrs = getLinkAttributes(
+                    editor.getAttributes("link")
+                  );
+                  if (linkAttrs.href) {
+                    if (linkAttrs.target === "_blank") {
+                      window.open(
+                        linkAttrs.href,
+                        "_blank",
+                        "noopener,noreferrer"
+                      );
+                    } else {
+                      window.location.href = linkAttrs.href;
+                    }
+                  }
+                }}
+              >
+                {editor.getAttributes("link").href}
+              </span>
+              <div className="flex gap-2 text-xs text-gray-500 flex-wrap">
+                {getLinkAttributesDisplay(
+                  getLinkAttributes(editor.getAttributes("link"))
+                ).map((attr, index) => (
+                  <span key={index} className="whitespace-nowrap">
+                    {attr}
+                  </span>
+                ))}
+              </div>
+            </div>
+              <button
+                type="button"
+                onClick={() => {
+                  editor.chain().focus().unsetLink().run();
+                  // The bubble menu will automatically hide due to shouldShow condition
+                }}
+                className="bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition text-sm whitespace-nowrap border border-red-300"
+              >
+                حذف
+              </button>
+          </div>
+        </BubbleMenu>
+      )}
       <div className="tiptap-container">
         <EditorContent editor={editor} />
         <style jsx global>{`
@@ -683,7 +673,6 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
           }
 
           .tiptap-container a:not([target="_blank"]) {
-            /* This ensures normal link behavior */
           }
         `}</style>
       </div>
