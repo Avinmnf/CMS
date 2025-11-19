@@ -197,7 +197,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
             <input 
               type="checkbox" 
               id="link-blank" 
-              ${existingLink?.target === "_blank" ? "checked" : ""}
+              ${existingLink?.target === "_blank" ? "checked" : "checked"}
               class="rounded border-gray-300"
             />
           </label>
@@ -261,7 +261,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
     // Build link attributes - use null for attributes that should be removed
     const attributes: any = { href: url };
 
-    // Handle target attribute
+    // Handle target attribute - default to "_blank" (checked by default)
     if (blankCheckbox.checked) {
       attributes.target = "_blank";
     } else {
@@ -269,7 +269,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
       attributes.target = null;
     }
 
-    // Handle rel attribute
+    // Handle rel attribute - default to no nofollow (unchecked by default)
     let relAttributes = [];
 
     // Always include security attributes for blank targets
@@ -277,7 +277,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
       relAttributes.push("noopener", "noreferrer");
     }
 
-    // Handle nofollow
+    // Handle nofollow - only if explicitly checked
     if (nofollowCheckbox.checked) {
       relAttributes.push("nofollow");
     }
