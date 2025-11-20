@@ -747,18 +747,18 @@ export default function ProductsTable() {
                             >
                               <FaCog className="text-sm" />
                             </button>
-                            <button
-                              onClick={() =>
-                                window.open(
-                                  `${process.env.NEXT_PUBLIC_WEBOFEN}/products/${product.slug}`,
-                                  "_blank"
-                                )
-                              }
+
+                            <a
+                              href={`${
+                                process.env.NEXT_PUBLIC_WEBOFEN || ""
+                              }/products/${product.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
                               title="مشاهده"
                             >
                               <FaEye className="text-sm" />
-                            </button>
+                            </a>
                             <button
                               onClick={() =>
                                 window.open(`/products/edit/${product.id}`)

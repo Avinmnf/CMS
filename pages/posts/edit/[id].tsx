@@ -31,6 +31,8 @@ import {
   FaTrash,
   FaGlobe,
   FaCheck,
+  FaPlus,
+  FaMinus,
 } from "react-icons/fa";
 
 type SelectedMedia = {
@@ -47,6 +49,250 @@ interface Category {
 export interface ProductCategory {
   id: string;
   title: string;
+}
+
+type Faq = {
+  id?: string;
+  question: string;
+  answer: string;
+};
+
+// FAQ Component
+function PostFaqsComponent({
+  faqs,
+  onFaqsChange,
+  editable = true,
+}: {
+  faqs: Faq[];
+  onFaqsChange: (faqs: Faq[]) => void;
+  editable?: boolean;
+}) {
+  // Add new empty FAQ
+  const addFaq = () => {
+    const newFaqs = [...faqs, { question: "", answer: "" }];
+    onFaqsChange(newFaqs);
+  };
+
+  // Update FAQ locally
+  const updateFaq = (
+    index: number,
+    key: "question" | "answer",
+    value: string
+  ) => {
+    const newFaqs = [...faqs];
+    newFaqs[index][key] = value;
+    onFaqsChange(newFaqs);
+  };
+
+  // Remove FAQ locally
+  const removeFaq = (index: number) => {
+    const newFaqs = [...faqs];
+    newFaqs.splice(index, 1);
+    onFaqsChange(newFaqs);
+  };
+  return (
+    <div className="space-y-6 p-6 border border-gray-200 rounded-2xl">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl">
+            <svg
+              className="w-5 h-5 text-blue-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">سوالات متداول</h2>
+            <p className="text-sm text-gray-500 mt-1">
+              پرسش و پاسخ های مرتبط با محصول
+            </p>
+          </div>
+        </div>
+
+        {editable && (
+          <button
+            type="button"
+            onClick={addFaq}
+            className="flex items-center gap-2 bg-gray-600 text-white px-4 py-3 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 active:scale-95"
+          >
+            <div className="p-1 bg-white/20 rounded-lg">
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+            </div>
+            افزودن سوال
+          </button>
+        )}
+      </div>
+
+      {/* Empty State */}
+      {faqs.length === 0 ? (
+        <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-2xl bg-gradient-to-br from-gray-50/50 to-gray-100/30">
+          <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-gray-200 to-gray-300 rounded-2xl flex items-center justify-center">
+            <svg
+              className="w-8 h-8 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01"
+              />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-600 mb-2">
+            هنوز سوالی اضافه نشده
+          </h3>
+          <p className="text-gray-400 text-sm">
+            با افزودن سوالات متداول به کاربران خود کمک کنید
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {faqs.map((faq, index) => (
+            <div
+              key={index}
+              className="group relative bg-white rounded-2xl border border-gray-100 p-6 hover:border-gray-200 transition-all duration-200 shadow-sm hover:shadow-md"
+            >
+              {/* Background Pattern */}
+
+              {editable ? (
+                <div className="space-y-4">
+                  {/* Question Input */}
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                        سوال
+                      </span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="مثال: گارانتی این محصول چند ساله است؟"
+                      value={faq.question}
+                      onChange={(e) =>
+                        updateFaq(index, "question", e.target.value)
+                      }
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 placeholder:text-gray-400"
+                    />
+                  </div>
+
+                  {/* Answer Input */}
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                        پاسخ
+                      </span>
+                    </label>
+                    <textarea
+                      placeholder="مثال: این محصول دارای ۲۴ ماه گارانتی رسمی از شرکت ... می‌باشد"
+                      value={faq.answer}
+                      onChange={(e) =>
+                        updateFaq(index, "answer", e.target.value)
+                      }
+                      rows={3}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 resize-none placeholder:text-gray-400"
+                    />
+                  </div>
+
+                  {/* Delete Button */}
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={() => removeFaq(index)}
+                      className="flex items-center gap-2 px-4 py-2 text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 hover:text-red-600 active:scale-95"
+                    >
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
+                      </svg>
+                      حذف
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Read-only View */
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-blue-50 rounded-lg mt-1">
+                      <svg
+                        className="w-4 h-4 text-blue-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01"
+                        />
+                      </svg>
+                    </div>
+                    <p className="font-semibold text-gray-900 leading-relaxed">
+                      {faq.question}
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-green-50 rounded-lg mt-1">
+                      <svg
+                        className="w-4 h-4 text-green-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    </div>
+                    <p className="text-gray-700 leading-relaxed">
+                      {faq.answer}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function EditPost() {
@@ -84,6 +330,9 @@ export default function EditPost() {
     { id: string; name: string }[]
   >([]);
   const recommendedTag = "پیشنهاد شده";
+
+  // FAQ State
+  const [faqs, setFaqs] = useState<Faq[]>([]);
 
   // Post status and scheduling
   const [postStatus, setPostStatus] = useState<
@@ -183,6 +432,11 @@ export default function EditPost() {
     setIsMediaModalOpen(false);
   };
 
+  // FAQ Functions
+  const handleFaqsChange = (newFaqs: Faq[]) => {
+    setFaqs(newFaqs);
+  };
+
   useEffect(() => {
     if (!postId) return;
 
@@ -225,6 +479,9 @@ export default function EditPost() {
           );
           setPublishDate(post.publishDate ? new Date(post.publishDate) : null);
           setAllowScheduling(post.status !== "published");
+
+          // Set FAQs
+          setFaqs(post.faqs || []);
 
           // Set selected product categories excluding "بدون دسته بندی"
           const validIds =
@@ -305,6 +562,7 @@ export default function EditPost() {
       currentTags,
       publishDate: publishDate ? publishDate.toISOString() : null,
       relatedCategoryIds: selectedProductCategoryIds,
+      faqs: faqs.filter((faq) => faq.question.trim() && faq.answer.trim()),
     };
 
     try {
@@ -554,15 +812,20 @@ export default function EditPost() {
                     </div>
                   </div>
 
-                  {/* Content Editor */}
                   <div className="space-y-2">
                     <label className="block text-sm font-medium text-gray-700">
                       محتوا
                     </label>
-                    <div className="rounded-xl overflow-hidden">
+                      {/* Scrollable container */}
                       <TiptapEditor value={content} onChange={setContent} />
-                    </div>
                   </div>
+
+                  {/* FAQ Section */}
+                  <PostFaqsComponent
+                    faqs={faqs}
+                    onFaqsChange={handleFaqsChange}
+                    editable={true}
+                  />
 
                   {/* Tags Section */}
                   <div className="space-y-4">

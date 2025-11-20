@@ -1,41 +1,42 @@
-import type { NextApiRequest, NextApiResponse } from 'next'
-import fs from 'fs'
-import path from 'path'
+import type { NextApiRequest, NextApiResponse } from "next";
+import { minioClient } from "@/lib/minioclient";
 
-const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads')
+const BUCKET = process.env.MINIO_BUCKET || "uploads";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'DELETE') {
-    return res.status(405).json({ error: 'Method not allowed' })
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "DELETE") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { file, folder, isFolder } = req.query
-
-  if (typeof folder !== 'string') {
-    return res.status(400).json({ error: 'Folder query parameter is required' })
-  }
-
-  const targetPath = isFolder === 'true'
-    ? path.join(UPLOAD_DIR, folder) // Delete the entire folder
-    : path.join(UPLOAD_DIR, folder, file as string) // Delete a file
+  const { file, folder } = req.query;
 
   try {
-    if (!fs.existsSync(targetPath)) {
-      return res.status(404).json({ error: isFolder === 'true' ? 'Folder not found' : 'File not found' })
+    // Build the object name in MinIO
+    let objectName = "";
+    if (folder && typeof folder === "string") {
+      if (!file || typeof file !== "string") {
+        return res.status(400).json({ error: "File query parameter is required" });
+      }
+      objectName = `${folder}/${file}`;
+    } else {
+      if (!file || typeof file !== "string") {
+        return res.status(400).json({ error: "File query parameter is required" });
+      }
+      objectName = file; // file at the root
     }
 
-    if (isFolder === 'true') {
-      fs.rmSync(targetPath, { recursive: true, force: true })
-      return res.status(200).json({ message: 'Folder deleted' })
-    } else {
-      if (typeof file !== 'string') {
-        return res.status(400).json({ error: 'File query parameter is required for file deletion' })
-      }
-      fs.unlinkSync(targetPath)
-      return res.status(200).json({ message: 'File deleted' })
+    // Check if object exists
+    const exists = await minioClient.statObject(BUCKET, objectName).catch(() => null);
+    if (!exists) {
+      return res.status(404).json({ error: "File not found" });
     }
-  } catch (err) {
-    console.error(err)
-    return res.status(500).json({ error: 'Failed to delete' })
+
+    // Delete the object
+    await minioClient.removeObject(BUCKET, objectName);
+
+    return res.status(200).json({ message: "File deleted successfully" });
+  } catch (error) {
+    console.error("Delete error:", error);
+    return res.status(500).json({ error: "Failed to delete file", detail: error });
   }
 }

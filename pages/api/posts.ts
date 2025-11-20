@@ -3,10 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 const endpoint =
   process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:3000/api/graphql";
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     // ===== GET: list posts =====
     if (req.method === "GET") {
@@ -25,6 +22,11 @@ export default async function handler(
             category { id title }
             relatedCategories { id title }
             tags { id name }
+            faqs {
+              id
+              question
+              answer
+            }
           }
         }
       `;
@@ -54,7 +56,7 @@ export default async function handler(
         description,
         canonical,
         imageUrl,
-        videoUrl, // Added videoUrl
+        videoUrl,
         imageAlt,
         content,
         isSlider = false,
@@ -66,7 +68,8 @@ export default async function handler(
         categoryId,
         tags = [],
         relatedProductCategoryIds = [],
-        isIndexed = true, // Added isIndexed
+        isIndexed = true,
+        faqs = [], // 🟢 NEW: FAQ array from frontend
       } = req.body;
 
       const finalSlug = slug || title.trim().replace(/\s+/g, "-").toLowerCase();
@@ -131,14 +134,14 @@ export default async function handler(
         description,
         canonical,
         imageUrl,
-        videoUrl, // Added videoUrl
+        videoUrl,
         imageAlt,
         content,
         isSlider,
         isFeature,
         isImportant,
         isDeleted,
-        isIndexed, // Added isIndexed
+        isIndexed,
         status: publishDate ? "scheduled" : postStatus,
       };
 
@@ -152,7 +155,7 @@ export default async function handler(
           connect: relatedProductCategoryIds.map((id: string) => ({ id })),
         };
 
-      // ===== Create / Update post =====
+      // ===== Create / Update Post =====
       let gqlQuery = "";
       let variables = {};
 
@@ -211,8 +214,51 @@ export default async function handler(
         ? resultData.data.updatePost
         : resultData.data.createPost;
 
-      if (!postData || !postData.id) {
+      if (!postData?.id) {
         return res.status(500).json({ error: "Post creation/updation failed" });
+      }
+
+      // ===== 🟢 Handle FAQs =====
+      if (Array.isArray(faqs)) {
+        // First, delete old FAQs if updating
+        if (id) {
+          const deleteFaqsMutation = `
+            mutation DeleteOldFaqs($where: FAQWhereInput!) {
+              deleteFAQs(where: $where) { id }
+            }
+          `;
+          await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query: deleteFaqsMutation,
+              variables: { where: { post: { id: { equals: postData.id } } } },
+            }),
+          });
+        }
+
+        // Then create new FAQs
+        if (faqs.length > 0) {
+          const faqMutations = faqs
+            .map(
+              (faq, i) => `
+              faq${i}: createFAQ(data: {
+                question: "${faq.question.replace(/"/g, '\\"')}",
+                answer: "${faq.answer.replace(/"/g, '\\"')}",
+                post: { connect: { id: "${postData.id}" } }
+              }) { id }
+            `
+            )
+            .join("\n");
+
+          const faqMutationQuery = `mutation { ${faqMutations} }`;
+
+          await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: faqMutationQuery }),
+          });
+        }
       }
 
       return res.status(200).json({ success: true, post: postData });
@@ -222,8 +268,20 @@ export default async function handler(
     if (req.method === "DELETE") {
       const { id, ids } = req.query;
 
-      // ---- single delete
       if (id && typeof id === "string") {
+        // 🟢 Delete FAQs first
+        const deleteFaqs = `
+          mutation {
+            deleteFAQs(where: { post: { id: { equals: "${id}" } } }) { id }
+          }
+        `;
+        await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: deleteFaqs }),
+        });
+
+        // Then delete the post
         const gqlQuery = `
           mutation DeletePost($id: ID!) {
             deletePost(where: { id: $id }) { id }
@@ -242,7 +300,7 @@ export default async function handler(
         return res.status(200).json({ success: true });
       }
 
-      // ---- bulk delete
+      // ---- Bulk delete
       if (ids && typeof ids === "string") {
         const idList = ids
           .split(",")
@@ -252,6 +310,22 @@ export default async function handler(
         if (idList.length === 0) {
           return res.status(400).json({ error: "IDs required" });
         }
+
+        // 🟢 Delete all related FAQs
+        const deleteFaqs = `
+          mutation {
+            deleteFAQs(where: { post: { id: { in: [${idList
+              .map((id) => `"${id}"`)
+              .join(",")}] } } }) { id }
+          }
+        `;
+        await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: deleteFaqs }),
+        });
+
+        // Then delete posts
         const gqlQuery = `
           mutation BulkDeletePosts($where: [PostWhereUniqueInput!]!) {
             deletePosts(where: $where) { id }
