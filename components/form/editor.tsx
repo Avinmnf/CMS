@@ -201,16 +201,6 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
               class="rounded border-gray-300"
             />
           </label>
-          
-          <label class="flex items-center gap-2 justify-end">
-            <span class="text-sm">NoFollow</span>
-            <input 
-              type="checkbox" 
-              id="link-nofollow" 
-              ${existingLink?.rel?.includes("nofollow") ? "checked" : ""}
-              class="rounded border-gray-300"
-            />
-          </label>
         </div>
       </div>
       
@@ -242,9 +232,6 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
   ) as HTMLButtonElement;
   const urlInput = dialog.querySelector("#link-url") as HTMLInputElement;
   const blankCheckbox = dialog.querySelector("#link-blank") as HTMLInputElement;
-  const nofollowCheckbox = dialog.querySelector(
-    "#link-nofollow"
-  ) as HTMLInputElement;
 
   const cleanup = () => {
     document.body.removeChild(dialog);
@@ -264,28 +251,11 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
     // Handle target attribute - default to "_blank" (checked by default)
     if (blankCheckbox.checked) {
       attributes.target = "_blank";
+      // Always include security attributes for blank targets
+      attributes.rel = "noopener noreferrer";
     } else {
-      // Explicitly remove target attribute by setting it to null
+      // Explicitly remove target and rel attributes by setting them to null
       attributes.target = null;
-    }
-
-    // Handle rel attribute - default to no nofollow (unchecked by default)
-    let relAttributes = [];
-
-    // Always include security attributes for blank targets
-    if (blankCheckbox.checked) {
-      relAttributes.push("noopener", "noreferrer");
-    }
-
-    // Handle nofollow - only if explicitly checked
-    if (nofollowCheckbox.checked) {
-      relAttributes.push("nofollow");
-    }
-
-    // Set rel attribute (or null if empty)
-    if (relAttributes.length > 0) {
-      attributes.rel = [...new Set(relAttributes)].join(" "); // Remove duplicates
-    } else {
       attributes.rel = null;
     }
 
@@ -451,7 +421,7 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const getLinkAttributesDisplay = (attributes: LinkAttributes) => {
     const parts = [];
     if (attributes.target === "_blank") parts.push("🔗 تب جدید");
-    if (attributes.rel?.includes("nofollow")) parts.push("🚫 nofollow");
+    // NoFollow option has been removed - all links are now "follow" by default
     return parts;
   };
 
