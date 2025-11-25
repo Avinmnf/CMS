@@ -172,6 +172,11 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
   const dialog = document.createElement("div");
   dialog.className =
     "fixed inset-0 bg-black/60 flex items-center justify-center z-[100]";
+  
+  // Determine default values for checkboxes
+  const defaultTargetBlank = existingLink?.target === "_blank" || true; // Default to true for new links
+  const defaultNoFollow = existingLink?.rel?.includes("nofollow") || false; // Default to false (follow) for new links
+  
   dialog.innerHTML = `
     <div class="bg-white rounded-lg p-6 w-96 max-w-full mx-4">
       <h3 class="text-lg font-bold mb-4">${
@@ -191,16 +196,30 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
           />
         </div>
         
-        <div class="space-y-2">
+        <div class="space-y-3">
           <label class="flex items-center gap-2 justify-end">
             <span class="text-sm">باز کردن در تب جدید</span>
             <input 
               type="checkbox" 
               id="link-blank" 
-              ${existingLink?.target === "_blank" ? "checked" : "checked"}
+              ${defaultTargetBlank ? "checked" : ""}
               class="rounded border-gray-300"
             />
           </label>
+          
+          <label class="flex items-center gap-2 justify-end">
+            <span class="text-sm">NoFollow (لینک اسپانسری)</span>
+            <input 
+              type="checkbox" 
+              id="link-nofollow" 
+              ${defaultNoFollow ? "checked" : ""}
+              class="rounded border-gray-300"
+            />
+          </label>
+          
+          <div class="text-xs text-gray-500 text-right mt-2">
+            <strong>پیش‌فرض:</strong> Follow + باز شدن در تب جدید
+          </div>
         </div>
       </div>
       
@@ -232,6 +251,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
   ) as HTMLButtonElement;
   const urlInput = dialog.querySelector("#link-url") as HTMLInputElement;
   const blankCheckbox = dialog.querySelector("#link-blank") as HTMLInputElement;
+  const nofollowCheckbox = dialog.querySelector("#link-nofollow") as HTMLInputElement;
 
   const cleanup = () => {
     document.body.removeChild(dialog);
@@ -245,21 +265,32 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
       return;
     }
 
-    // Build link attributes - use null for attributes that should be removed
+    // Build link attributes
     const attributes: any = { href: url };
+    const relParts = [];
 
-    // Handle target attribute - default to "_blank" (checked by default)
+    // Handle target attribute
     if (blankCheckbox.checked) {
       attributes.target = "_blank";
       // Always include security attributes for blank targets
-      attributes.rel = "noopener noreferrer";
+      relParts.push("noopener", "noreferrer");
     } else {
-      // Explicitly remove target and rel attributes by setting them to null
       attributes.target = null;
+    }
+
+    // Handle nofollow attribute
+    if (nofollowCheckbox.checked) {
+      relParts.push("nofollow");
+    }
+
+    // Set rel attribute only if we have parts
+    if (relParts.length > 0) {
+      attributes.rel = relParts.join(" ");
+    } else {
       attributes.rel = null;
     }
 
-    console.log("Setting link attributes:", attributes); // Debug log
+    console.log("Setting link attributes:", attributes);
 
     // If URL is empty and editing existing link, remove it
     if (url === "" && existingLink) {
@@ -267,12 +298,11 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
     } else {
       // Set or update the link with all attributes
       if (existingLink) {
-        // Update existing link - use unsetLink first to clear all attributes, then set new ones
+        // Update existing link
         editor
           .chain()
           .focus()
           .extendMarkRange("link")
-          .unsetLink()
           .setLink(attributes)
           .run();
       } else {
@@ -421,7 +451,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const getLinkAttributesDisplay = (attributes: LinkAttributes) => {
     const parts = [];
     if (attributes.target === "_blank") parts.push("🔗 تب جدید");
-    // NoFollow option has been removed - all links are now "follow" by default
+    if (attributes.rel?.includes("nofollow")) parts.push("🚫 NoFollow");
+    if (!attributes.rel?.includes("nofollow") && attributes.rel) parts.push("✅ Follow");
     return parts;
   };
 
@@ -599,16 +630,26 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
                 ))}
               </div>
             </div>
-              <button
-                type="button"
-                onClick={() => {
-                  editor.chain().focus().unsetLink().run();
-                  // The bubble menu will automatically hide due to shouldShow condition
-                }}
-                className="bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition text-sm whitespace-nowrap border border-red-300"
-              >
-                حذف
-              </button>
+            <button
+              type="button"
+              onClick={() => {
+                editor.chain().focus().unsetLink().run();
+              }}
+              className="bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition text-sm whitespace-nowrap border border-red-300"
+            >
+              حذف
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const attributes = editor.getAttributes("link");
+                const existingLink = getLinkAttributes(attributes);
+                showLinkDialog(editor, existingLink);
+              }}
+              className="bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200 transition text-sm whitespace-nowrap border border-blue-300"
+            >
+              ویرایش
+            </button>
           </div>
         </BubbleMenu>
       )}
@@ -642,7 +683,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
             text-decoration: underline;
           }
 
-          .tiptap-container a:not([target="_blank"]) {
+          .tiptap-container a[rel*="nofollow"] {
+            opacity: 0.8;
           }
         `}</style>
       </div>
