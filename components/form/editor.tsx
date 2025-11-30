@@ -166,6 +166,145 @@ function LinkShortcutPlugin(editor: any) {
   });
 }
 
+// Keyboard shortcuts plugin for formatting
+function FormatShortcutPlugin(editor: any) {
+  return new Plugin({
+    key: new PluginKey("formatShortcutPlugin"),
+    props: {
+      handleKeyDown(view, event) {
+        // Check for Shift + Alt + key combinations
+        if (event.shiftKey && event.altKey) {
+          // Use event.code to detect the physical key pressed
+          switch (event.code) {
+            case 'KeyU': // Shift + Alt + U for bullet list
+              event.preventDefault();
+              editor.chain().focus().toggleBulletList().run();
+              return true;
+              
+            case 'KeyO': // Shift + Alt + O for ordered list
+              event.preventDefault();
+              editor.chain().focus().toggleOrderedList().run();
+              return true;
+              
+            case 'Digit1': // Shift + Alt + 1 for H1
+            case 'Numpad1': // Also support numeric keypad
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 1 }).run();
+              return true;
+              
+            case 'Digit2': // Shift + Alt + 2 for H2
+            case 'Numpad2':
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 2 }).run();
+              return true;
+              
+            case 'Digit3': // Shift + Alt + 3 for H3
+            case 'Numpad3':
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 3 }).run();
+              return true;
+
+            case 'Digit4': // Shift + Alt + 4 for H4
+            case 'Numpad4':
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 4 }).run();
+              return true;
+          }
+        }
+        return false;
+      },
+    },
+  });
+}
+
+// Enhanced URL validation function
+function isValidUrl(string: string) {
+  if (!string) return false;
+  
+  // Trim and check basic URL patterns
+  const trimmed = string.trim();
+  if (!trimmed) return false;
+
+  // Common URL patterns
+  const urlPattern = /^(https?:\/\/)?([\w-]+(\.[\w-]+)+)(:\d+)?(\/[^\s]*)?(\?[^\s]*)?(#[^\s]*)?$/i;
+  
+  if (!urlPattern.test(trimmed)) return false;
+
+  try {
+    // Try to create URL object - if it works, it's a valid URL
+    let urlToTest = trimmed;
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+      urlToTest = 'https://' + trimmed;
+    }
+    const url = new URL(urlToTest);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
+}
+
+// Enhanced paste handler plugin
+function createPasteHandlerPlugin() {
+  return new Plugin({
+    key: new PluginKey("pasteHandlerPlugin"),
+    props: {
+      handlePaste: (view, event) => {
+        const clipboardData = event.clipboardData;
+        if (!clipboardData) return false;
+
+        // Get pasted text
+        const pastedText = clipboardData.getData('text/plain');
+        
+        // Check if pasted text is a URL
+        if (isValidUrl(pastedText)) {
+          event.preventDefault();
+          
+          const { state, dispatch } = view;
+          const { from, to } = state.selection;
+          const { schema } = state;
+          
+          // Clean the URL - ensure it has protocol
+          let cleanUrl = pastedText.trim();
+          if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+            cleanUrl = 'https://' + cleanUrl;
+          }
+
+          // Default link attributes (follow + new tab)
+          const linkAttributes = {
+            href: cleanUrl,
+            target: "_blank",
+            rel: "noopener noreferrer"
+          };
+
+          console.log("Creating link from paste:", linkAttributes);
+
+          // If there's selected text, wrap it with link
+          if (from !== to) {
+            const tr = state.tr.addMark(
+              from,
+              to,
+              schema.marks.link.create(linkAttributes)
+            );
+            dispatch(tr);
+          } else {
+            // If no text selected, insert the URL as clickable text
+            const linkText = cleanUrl.replace(/^https?:\/\//, ''); // Remove protocol for display
+            const textNode = schema.text(linkText, [
+              schema.marks.link.create(linkAttributes)
+            ]);
+            const tr = state.tr.replaceSelectionWith(textNode);
+            dispatch(tr);
+          }
+          
+          return true;
+        }
+        
+        return false;
+      },
+    },
+  });
+}
+
 // Enhanced link dialog component
 function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
   // Create dialog container
@@ -386,6 +525,56 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
         dir: "rtl",
         style: "text-align: right;",
       },
+      // Add paste handler directly to editor props as well
+      handlePaste: (view, event) => {
+        const clipboardData = event.clipboardData;
+        if (!clipboardData) return false;
+
+        const pastedText = clipboardData.getData('text/plain');
+        
+        if (isValidUrl(pastedText)) {
+          event.preventDefault();
+          
+          const { state, dispatch } = view;
+          const { from, to } = state.selection;
+          const { schema } = state;
+          
+          // Clean the URL
+          let cleanUrl = pastedText.trim();
+          if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+            cleanUrl = 'https://' + cleanUrl;
+          }
+
+          // Apply default link attributes
+          const linkAttributes = {
+            href: cleanUrl,
+            target: "_blank",
+            rel: "noopener noreferrer"
+          };
+
+          if (from !== to) {
+            // Wrap selected text with link
+            const tr = state.tr.addMark(
+              from,
+              to,
+              schema.marks.link.create(linkAttributes)
+            );
+            dispatch(tr);
+          } else {
+            // Insert URL as clickable text
+            const linkText = cleanUrl.replace(/^https?:\/\//, '');
+            const textNode = schema.text(linkText, [
+              schema.marks.link.create(linkAttributes)
+            ]);
+            const tr = state.tr.replaceSelectionWith(textNode);
+            dispatch(tr);
+          }
+          
+          return true;
+        }
+        
+        return false;
+      },
     },
   });
 
@@ -396,15 +585,15 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     }
   }, [value, editor]);
 
-  // ثبت پلاگین انتخاب لینک با دوبار کلیک
+  // Register plugins
   useEffect(() => {
     if (!editor) return;
-    editor.registerPlugin(LinkSelectOnDblClick());
-  }, [editor]);
-  useEffect(() => {
-    if (!editor) return;
+    
     editor.registerPlugin(LinkSelectOnDblClick());
     editor.registerPlugin(LinkShortcutPlugin(editor));
+    editor.registerPlugin(createPasteHandlerPlugin());
+    editor.registerPlugin(FormatShortcutPlugin(editor));
+    
   }, [editor]);
 
   const addImage = () => {

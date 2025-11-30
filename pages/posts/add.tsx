@@ -122,16 +122,28 @@ function PostFaqsComponent({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl">
-            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              className="w-5 h-5 text-blue-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
           </div>
           <div>
             <h2 className="text-xl font-bold text-gray-900">سوالات متداول</h2>
-            <p className="text-sm text-gray-500 mt-1">پرسش و پاسخ های مرتبط با محصول</p>
+            <p className="text-sm text-gray-500 mt-1">
+              پرسش و پاسخ های مرتبط با محصول
+            </p>
           </div>
         </div>
-        
+
         {editable && (
           <button
             type="button"
@@ -139,8 +151,18 @@ function PostFaqsComponent({
             className="flex items-center gap-2 bg-gray-600 text-white px-4 py-3 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 active:scale-95"
           >
             <div className="p-1 bg-white/20 rounded-lg">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
               </svg>
             </div>
             افزودن سوال
@@ -152,12 +174,26 @@ function PostFaqsComponent({
       {faqs.length === 0 ? (
         <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-2xl bg-gradient-to-br from-gray-50/50 to-gray-100/30">
           <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-gray-200 to-gray-300 rounded-2xl flex items-center justify-center">
-            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01" />
+            <svg
+              className="w-8 h-8 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01"
+              />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-gray-600 mb-2">هنوز سوالی اضافه نشده</h3>
-          <p className="text-gray-400 text-sm">با افزودن سوالات متداول به کاربران خود کمک کنید</p>
+          <h3 className="text-lg font-semibold text-gray-600 mb-2">
+            هنوز سوالی اضافه نشده
+          </h3>
+          <p className="text-gray-400 text-sm">
+            با افزودن سوالات متداول به کاربران خود کمک کنید
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -167,7 +203,7 @@ function PostFaqsComponent({
               className="group relative bg-white rounded-2xl border border-gray-100 p-6 hover:border-gray-200 transition-all duration-200 shadow-sm hover:shadow-md"
             >
               {/* Background Pattern */}
-              
+
               {editable ? (
                 <div className="space-y-4">
                   {/* Question Input */}
@@ -182,7 +218,9 @@ function PostFaqsComponent({
                       type="text"
                       placeholder="مثال: گارانتی این محصول چند ساله است؟"
                       value={faq.question}
-                      onChange={(e) => updateFaq(index, "question", e.target.value)}
+                      onChange={(e) =>
+                        updateFaq(index, "question", e.target.value)
+                      }
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 placeholder:text-gray-400"
                     />
                   </div>
@@ -198,7 +236,9 @@ function PostFaqsComponent({
                     <textarea
                       placeholder="مثال: این محصول دارای ۲۴ ماه گارانتی رسمی از شرکت ... می‌باشد"
                       value={faq.answer}
-                      onChange={(e) => updateFaq(index, "answer", e.target.value)}
+                      onChange={(e) =>
+                        updateFaq(index, "answer", e.target.value)
+                      }
                       rows={3}
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 resize-none placeholder:text-gray-400"
                     />
@@ -211,8 +251,18 @@ function PostFaqsComponent({
                       onClick={() => removeFaq(index)}
                       className="flex items-center gap-2 px-4 py-2 text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 hover:text-red-600 active:scale-95"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
                       </svg>
                       حذف
                     </button>
@@ -223,19 +273,43 @@ function PostFaqsComponent({
                 <div className="space-y-3">
                   <div className="flex items-start gap-3">
                     <div className="p-2 bg-blue-50 rounded-lg mt-1">
-                      <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01" />
+                      <svg
+                        className="w-4 h-4 text-blue-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01"
+                        />
                       </svg>
                     </div>
-                    <p className="font-semibold text-gray-900 leading-relaxed">{faq.question}</p>
+                    <p className="font-semibold text-gray-900 leading-relaxed">
+                      {faq.question}
+                    </p>
                   </div>
                   <div className="flex items-start gap-3">
                     <div className="p-2 bg-green-50 rounded-lg mt-1">
-                      <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      <svg
+                        className="w-4 h-4 text-green-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
                       </svg>
                     </div>
-                    <p className="text-gray-700 leading-relaxed">{faq.answer}</p>
+                    <p className="text-gray-700 leading-relaxed">
+                      {faq.answer}
+                    </p>
                   </div>
                 </div>
               )}
@@ -295,8 +369,117 @@ export default function AddPost() {
   const recommendedTag = "پیشنهاد ما";
 
   // ===== Product Categories =====
-  const [productCategories, setProductCategories] = useState<ProductCategory[]>([]);
-  const [selectedProductCategoryIds, setSelectedProductCategoryIds] = useState<string[]>([]);
+  const [productCategories, setProductCategories] = useState<ProductCategory[]>(
+    []
+  );
+  const [selectedProductCategoryIds, setSelectedProductCategoryIds] = useState<
+    string[]
+  >([]);
+
+  // ===== SEO Validation states =====
+  const [seoTitleLength, setSeoTitleLength] = useState(0);
+  const [seoDescriptionLength, setSeoDescriptionLength] = useState(0);
+  const [seoTitleStatus, setSeoTitleStatus] = useState<
+    "optimal" | "short" | "long" | "empty"
+  >("empty");
+  const [seoDescriptionStatus, setSeoDescriptionStatus] = useState<
+    "optimal" | "short" | "long" | "empty"
+  >("empty");
+
+  // ===== SEO Validation Functions =====
+  const validateSeoTitle = (text: string) => {
+    const length = text.length;
+    setSeoTitleLength(length);
+
+    if (length === 0) {
+      setSeoTitleStatus("empty");
+    } else if (length < 50) {
+      setSeoTitleStatus("short");
+    } else if (length > 60) {
+      setSeoTitleStatus("long");
+    } else {
+      setSeoTitleStatus("optimal");
+    }
+  };
+
+  const validateSeoDescription = (text: string) => {
+    const length = text.length;
+    setSeoDescriptionLength(length);
+
+    if (length === 0) {
+      setSeoDescriptionStatus("empty");
+    } else if (length < 150) {
+      setSeoDescriptionStatus("short");
+    } else if (length > 160) {
+      setSeoDescriptionStatus("long");
+    } else {
+      setSeoDescriptionStatus("optimal");
+    }
+  };
+
+  // Update the existing handlers to include SEO validation
+  const handleSeoTitleChange = (value: string) => {
+    setSeoTitle(value);
+    validateSeoTitle(value);
+  };
+
+  const handleSeoDescriptionChange = (value: string) => {
+    setSeoDescription(value);
+    validateSeoDescription(value);
+  };
+
+  // SEO Status component for inline display
+  const SeoStatusInline = ({
+    status,
+    currentLength,
+    optimalRange,
+  }: {
+    status: "optimal" | "short" | "long" | "empty";
+    currentLength: number;
+    optimalRange: string;
+  }) => {
+    const getStatusConfig = () => {
+      switch (status) {
+        case "optimal":
+          return {
+            color: "text-green-600",
+            icon: FaCheckCircle,
+            message: "مناسب",
+          };
+        case "short":
+          return {
+            color: "text-yellow-600",
+            icon: FaExclamationCircle,
+            message: "کوتاه",
+          };
+        case "long":
+          return {
+            color: "text-red-600",
+            icon: FaExclamationCircle,
+            message: "طولانی",
+          };
+        default:
+          return {
+            color: "text-gray-600",
+            icon: FaExclamationCircle,
+            message: "خالی",
+          };
+      }
+    };
+
+    const config = getStatusConfig();
+    const IconComponent = config.icon;
+
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <IconComponent className={`text-sm ${config.color}`} />
+        <span className={`font-medium ${config.color}`}>{config.message}</span>
+        <span className="text-gray-500">
+          ({currentLength} از {optimalRange} کاراکتر)
+        </span>
+      </div>
+    );
+  };
 
   // ===== Fetch Functions =====
   const fetchProductCategories = async () => {
@@ -484,7 +667,7 @@ export default function AddPost() {
         relatedProductCategoryIds: selectedProductCategoryIds,
         publishDate: publishDate ? publishDate.toISOString() : undefined,
         isIndexed,
-        faqs: faqs.filter(faq => faq.question.trim() && faq.answer.trim()), // Only include valid FAQs
+        faqs: faqs.filter((faq) => faq.question.trim() && faq.answer.trim()), // Only include valid FAQs
       };
 
       console.log("Submitting payload:", payload);
@@ -517,6 +700,7 @@ export default function AddPost() {
     router.push("/posts");
   };
 
+  // Update the inputFields array to include SEO validation
   const inputFields = [
     {
       label: "عنوان پست",
@@ -536,9 +720,13 @@ export default function AddPost() {
     {
       label: "عنوان سئو",
       value: seoTitle,
-      onChange: setSeoTitle,
-      placeholder: "عنوان سئو را وارد کنید...",
+      onChange: handleSeoTitleChange,
+      placeholder: "عنوان سئو را وارد کنید (۵۰-۶۰ کاراکتر)...",
       icon: FaSearch,
+      seoValidation: true,
+      seoStatus: seoTitleStatus,
+      currentLength: seoTitleLength,
+      optimalRange: "۶۰",
     },
     {
       label: "آدرس کنونیکال",
@@ -602,6 +790,7 @@ export default function AddPost() {
 
                 <div className="space-y-6">
                   {/* Input Fields */}
+                  {/* Input Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {inputFields.map(
                       ({
@@ -611,14 +800,29 @@ export default function AddPost() {
                         placeholder,
                         icon: Icon,
                         required,
+                        seoValidation,
+                        seoStatus,
+                        currentLength,
+                        optimalRange,
                       }) => (
                         <div key={label} className="space-y-2">
-                          <label className="block text-sm font-medium text-gray-700">
-                            {label}{" "}
-                            {required && (
-                              <span className="text-red-500">*</span>
+                          <div className="flex items-center justify-between">
+                            <label className="block text-sm font-medium text-gray-700">
+                              {label}{" "}
+                              {required && (
+                                <span className="text-red-500">*</span>
+                              )}
+                            </label>
+
+                            {/* SEO Validation Indicator - Beside the title */}
+                            {seoValidation && (
+                              <SeoStatusInline
+                                status={seoStatus!}
+                                currentLength={currentLength!}
+                                optimalRange={optimalRange!}
+                              />
                             )}
-                          </label>
+                          </div>
                           <div className="relative">
                             <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
                               <Icon size={18} />
@@ -655,19 +859,29 @@ export default function AddPost() {
                         className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 resize-none"
                       />
                     </div>
-
                     <div className="space-y-2">
-                      <label className="block text-sm font-medium text-gray-700">
-                        <FaSearch
-                          className="inline ml-1 text-gray-400"
-                          size={16}
+                      <div className="flex items-center justify-between">
+                        <label className="block text-sm font-medium text-gray-700">
+                          <FaSearch
+                            className="inline ml-1 text-gray-400"
+                            size={16}
+                          />
+                          توضیحات سئو
+                        </label>
+
+                        {/* SEO Description Validation */}
+                        <SeoStatusInline
+                          status={seoDescriptionStatus}
+                          currentLength={seoDescriptionLength}
+                          optimalRange="۱۶۰"
                         />
-                        توضیحات سئو
-                      </label>
+                      </div>
                       <textarea
-                        placeholder="توضیحات سئو را وارد کنید..."
+                        placeholder="توضیحات سئو را وارد کنید (۱۵۰-۱۶۰ کاراکتر)..."
                         value={seoDescription}
-                        onChange={(e) => setSeoDescription(e.target.value)}
+                        onChange={(e) =>
+                          handleSeoDescriptionChange(e.target.value)
+                        }
                         rows={3}
                         className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 resize-none"
                       />
@@ -731,8 +945,8 @@ export default function AddPost() {
                   </div>
 
                   {/* FAQ Section */}
-                  <PostFaqsComponent 
-                    faqs={faqs} 
+                  <PostFaqsComponent
+                    faqs={faqs}
                     onFaqsChange={handleFaqsChange}
                     editable={true}
                   />

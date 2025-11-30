@@ -358,6 +358,100 @@ export default function EditPost() {
     string[]
   >([]);
 
+   const [seoTitleLength, setSeoTitleLength] = useState(0);
+  const [seoDescriptionLength, setSeoDescriptionLength] = useState(0);
+  const [seoTitleStatus, setSeoTitleStatus] = useState<'optimal' | 'short' | 'long' | 'empty'>('empty');
+  const [seoDescriptionStatus, setSeoDescriptionStatus] = useState<'optimal' | 'short' | 'long' | 'empty'>('empty');
+
+  // SEO validation functions
+  const validateSeoTitle = (text: string) => {
+    const length = text.length;
+    setSeoTitleLength(length);
+    
+    if (length === 0) {
+      setSeoTitleStatus('empty');
+    } else if (length < 50) {
+      setSeoTitleStatus('short');
+    } else if (length > 60) {
+      setSeoTitleStatus('long');
+    } else {
+      setSeoTitleStatus('optimal');
+    }
+  };
+
+  const validateSeoDescription = (text: string) => {
+    const length = text.length;
+    setSeoDescriptionLength(length);
+    
+    if (length === 0) {
+      setSeoDescriptionStatus('empty');
+    } else if (length < 150) {
+      setSeoDescriptionStatus('short');
+    } else if (length > 160) {
+      setSeoDescriptionStatus('long');
+    } else {
+      setSeoDescriptionStatus('optimal');
+    }
+  };
+
+  // Update the existing handlers to include SEO validation
+  const handleSeoTitleChange = (value: string) => {
+    setSeoTitle(value);
+    validateSeoTitle(value);
+  };
+
+  const handleSeoDescriptionChange = (value: string) => {
+    setSeoDescription(value);
+    validateSeoDescription(value);
+  };
+// Initialize SEO validation when data is loaded
+useEffect(() => {
+  if (!loading && seoTitle) {
+    validateSeoTitle(seoTitle);
+  }
+  if (!loading && seoDescription) {
+    validateSeoDescription(seoDescription);
+  }
+}, [loading, seoTitle, seoDescription]);
+  // SEO Status component for inline display
+  const SeoStatusInline = ({ 
+    status, 
+    currentLength, 
+    optimalRange 
+  }: { 
+    status: 'optimal' | 'short' | 'long' | 'empty';
+    currentLength: number;
+    optimalRange: string;
+  }) => {
+    const getStatusConfig = () => {
+      switch (status) {
+        case 'optimal':
+          return { color: 'text-green-600', icon: FaCheckCircle, message: 'مناسب' };
+        case 'short':
+          return { color: 'text-yellow-600', icon: FaExclamationCircle, message: 'کوتاه' };
+        case 'long':
+          return { color: 'text-red-600', icon: FaExclamationCircle, message: 'طولانی' };
+        default:
+          return { color: 'text-gray-600', icon: FaExclamationCircle, message: 'خالی' };
+      }
+    };
+
+    const config = getStatusConfig();
+    const IconComponent = config.icon;
+
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <IconComponent className={`text-sm ${config.color}`} />
+        <span className={`font-medium ${config.color}`}>
+          {config.message}
+        </span>
+        <span className="text-gray-500">
+          ({currentLength} از {optimalRange} کاراکتر)
+        </span>
+      </div>
+    );
+  };
+
   const fetchProductCategories = async () => {
     try {
       const res = await fetch("/api/product-categories");
@@ -610,7 +704,7 @@ export default function EditPost() {
     fetchFolders();
   }, []);
 
-  const inputFields = [
+   const inputFields = [
     {
       label: "عنوان پست",
       value: title,
@@ -629,9 +723,13 @@ export default function EditPost() {
     {
       label: "عنوان سئو",
       value: seoTitle,
-      onChange: setSeoTitle,
-      placeholder: "عنوان سئو را وارد کنید...",
+      onChange: handleSeoTitleChange,
+      placeholder: "عنوان سئو را وارد کنید (۵۰-۶۰ کاراکتر)...",
       icon: FaSearch,
+      seoValidation: true,
+      seoStatus: seoTitleStatus,
+      currentLength: seoTitleLength,
+      optimalRange: "۶۰"
     },
     {
       label: "آدرس کنونیکال",
@@ -641,6 +739,7 @@ export default function EditPost() {
       icon: FaLink,
     },
   ];
+
 
   const switchOptions = [
     {
@@ -708,39 +807,55 @@ export default function EditPost() {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Input Fields */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {inputFields.map(
-                      ({
-                        label,
-                        value,
-                        onChange,
-                        placeholder,
-                        icon: Icon,
-                        required,
-                      }) => (
-                        <div key={label} className="space-y-2">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {inputFields.map(
+                    ({
+                      label,
+                      value,
+                      onChange,
+                      placeholder,
+                      icon: Icon,
+                      required,
+                      seoValidation,
+                      seoStatus,
+                      currentLength,
+                      optimalRange
+                    }) => (
+                      <div key={label} className="space-y-2">
+                        <div className="flex items-center justify-between">
                           <label className="block text-sm font-medium text-gray-700">
                             {label}{" "}
                             {required && (
                               <span className="text-red-500">*</span>
                             )}
                           </label>
-                          <div className="relative">
-                            <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-                              <Icon size={18} />
-                            </div>
-                            <input
-                              type="text"
-                              value={value}
-                              onChange={(e) => onChange(e.target.value)}
-                              placeholder={placeholder}
-                              className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
+                          
+                          {/* SEO Validation Indicator - Beside the title */}
+                          {seoValidation && (
+                            <SeoStatusInline 
+                              status={seoStatus!}
+                              currentLength={currentLength!}
+                              optimalRange={optimalRange!}
                             />
-                          </div>
+                          )}
                         </div>
-                      )
-                    )}
-                  </div>
+                        <div className="relative">
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            <Icon size={18} />
+                          </div>
+                          <input
+                            type="text"
+                            value={value}
+                            onChange={(e) => onChange(e.target.value)}
+                            placeholder={placeholder}
+                            className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50"
+                          />
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
+
 
                   {/* Description Fields */}
                   <div className="grid grid-cols-1 gap-6">
@@ -761,7 +876,8 @@ export default function EditPost() {
                       />
                     </div>
 
-                    <div className="space-y-2">
+                         <div className="space-y-2">
+                    <div className="flex items-center justify-between">
                       <label className="block text-sm font-medium text-gray-700">
                         <FaSearch
                           className="inline ml-1 text-gray-400"
@@ -769,15 +885,23 @@ export default function EditPost() {
                         />
                         توضیحات سئو
                       </label>
-                      <textarea
-                        placeholder="توضیحات سئو را وارد کنید..."
-                        value={seoDescription}
-                        onChange={(e) => setSeoDescription(e.target.value)}
-                        rows={3}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 resize-none"
+                      
+                      {/* SEO Description Validation */}
+                      <SeoStatusInline 
+                        status={seoDescriptionStatus}
+                        currentLength={seoDescriptionLength}
+                        optimalRange="۱۶۰"
                       />
                     </div>
+                    <textarea
+                      placeholder="توضیحات سئو را وارد کنید (۱۵۰-۱۶۰ کاراکتر)..."
+                      value={seoDescription}
+                      onChange={(e) => handleSeoDescriptionChange(e.target.value)}
+                      rows={3}
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 resize-none"
+                    />
                   </div>
+                </div>
 
                   {/* Switch Options */}
                   <div className="bg-gray-50 rounded-2xl p-6">
