@@ -166,12 +166,156 @@ function LinkShortcutPlugin(editor: any) {
   });
 }
 
+// Keyboard shortcuts plugin for formatting
+function FormatShortcutPlugin(editor: any) {
+  return new Plugin({
+    key: new PluginKey("formatShortcutPlugin"),
+    props: {
+      handleKeyDown(view, event) {
+        // Check for Shift + Alt + key combinations
+        if (event.shiftKey && event.altKey) {
+          // Use event.code to detect the physical key pressed
+          switch (event.code) {
+            case 'KeyU': // Shift + Alt + U for bullet list
+              event.preventDefault();
+              editor.chain().focus().toggleBulletList().run();
+              return true;
+              
+            case 'KeyO': // Shift + Alt + O for ordered list
+              event.preventDefault();
+              editor.chain().focus().toggleOrderedList().run();
+              return true;
+              
+            case 'Digit1': // Shift + Alt + 1 for H1
+            case 'Numpad1': // Also support numeric keypad
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 1 }).run();
+              return true;
+              
+            case 'Digit2': // Shift + Alt + 2 for H2
+            case 'Numpad2':
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 2 }).run();
+              return true;
+              
+            case 'Digit3': // Shift + Alt + 3 for H3
+            case 'Numpad3':
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 3 }).run();
+              return true;
+
+            case 'Digit4': // Shift + Alt + 4 for H4
+            case 'Numpad4':
+              event.preventDefault();
+              editor.chain().focus().toggleHeading({ level: 4 }).run();
+              return true;
+          }
+        }
+        return false;
+      },
+    },
+  });
+}
+
+// Enhanced URL validation function
+function isValidUrl(string: string) {
+  if (!string) return false;
+  
+  // Trim and check basic URL patterns
+  const trimmed = string.trim();
+  if (!trimmed) return false;
+
+  // Common URL patterns
+  const urlPattern = /^(https?:\/\/)?([\w-]+(\.[\w-]+)+)(:\d+)?(\/[^\s]*)?(\?[^\s]*)?(#[^\s]*)?$/i;
+  
+  if (!urlPattern.test(trimmed)) return false;
+
+  try {
+    // Try to create URL object - if it works, it's a valid URL
+    let urlToTest = trimmed;
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+      urlToTest = 'https://' + trimmed;
+    }
+    const url = new URL(urlToTest);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
+}
+
+// Enhanced paste handler plugin
+function createPasteHandlerPlugin() {
+  return new Plugin({
+    key: new PluginKey("pasteHandlerPlugin"),
+    props: {
+      handlePaste: (view, event) => {
+        const clipboardData = event.clipboardData;
+        if (!clipboardData) return false;
+
+        // Get pasted text
+        const pastedText = clipboardData.getData('text/plain');
+        
+        // Check if pasted text is a URL
+        if (isValidUrl(pastedText)) {
+          event.preventDefault();
+          
+          const { state, dispatch } = view;
+          const { from, to } = state.selection;
+          const { schema } = state;
+          
+          // Clean the URL - ensure it has protocol
+          let cleanUrl = pastedText.trim();
+          if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+            cleanUrl = 'https://' + cleanUrl;
+          }
+
+          // Default link attributes (follow + new tab)
+          const linkAttributes = {
+            href: cleanUrl,
+            target: "_blank",
+            rel: "noopener noreferrer"
+          };
+
+          console.log("Creating link from paste:", linkAttributes);
+
+          // If there's selected text, wrap it with link
+          if (from !== to) {
+            const tr = state.tr.addMark(
+              from,
+              to,
+              schema.marks.link.create(linkAttributes)
+            );
+            dispatch(tr);
+          } else {
+            // If no text selected, insert the URL as clickable text
+            const linkText = cleanUrl.replace(/^https?:\/\//, ''); // Remove protocol for display
+            const textNode = schema.text(linkText, [
+              schema.marks.link.create(linkAttributes)
+            ]);
+            const tr = state.tr.replaceSelectionWith(textNode);
+            dispatch(tr);
+          }
+          
+          return true;
+        }
+        
+        return false;
+      },
+    },
+  });
+}
+
 // Enhanced link dialog component
 function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
   // Create dialog container
   const dialog = document.createElement("div");
   dialog.className =
     "fixed inset-0 bg-black/60 flex items-center justify-center z-[100]";
+  
+  // Determine default values for checkboxes
+  const defaultTargetBlank = existingLink?.target === "_blank" || true; // Default to true for new links
+  const defaultNoFollow = existingLink?.rel?.includes("nofollow") || false; // Default to false (follow) for new links
+  
   dialog.innerHTML = `
     <div class="bg-white rounded-lg p-6 w-96 max-w-full mx-4">
       <h3 class="text-lg font-bold mb-4">${
@@ -191,16 +335,30 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
           />
         </div>
         
-        <div class="space-y-2">
+        <div class="space-y-3">
           <label class="flex items-center gap-2 justify-end">
             <span class="text-sm">باز کردن در تب جدید</span>
             <input 
               type="checkbox" 
               id="link-blank" 
-              ${existingLink?.target === "_blank" ? "checked" : "checked"}
+              ${defaultTargetBlank ? "checked" : ""}
               class="rounded border-gray-300"
             />
           </label>
+          
+          <label class="flex items-center gap-2 justify-end">
+            <span class="text-sm">NoFollow (لینک اسپانسری)</span>
+            <input 
+              type="checkbox" 
+              id="link-nofollow" 
+              ${defaultNoFollow ? "checked" : ""}
+              class="rounded border-gray-300"
+            />
+          </label>
+          
+          <div class="text-xs text-gray-500 text-right mt-2">
+            <strong>پیش‌فرض:</strong> Follow + باز شدن در تب جدید
+          </div>
         </div>
       </div>
       
@@ -232,6 +390,7 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
   ) as HTMLButtonElement;
   const urlInput = dialog.querySelector("#link-url") as HTMLInputElement;
   const blankCheckbox = dialog.querySelector("#link-blank") as HTMLInputElement;
+  const nofollowCheckbox = dialog.querySelector("#link-nofollow") as HTMLInputElement;
 
   const cleanup = () => {
     document.body.removeChild(dialog);
@@ -245,21 +404,32 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
       return;
     }
 
-    // Build link attributes - use null for attributes that should be removed
+    // Build link attributes
     const attributes: any = { href: url };
+    const relParts = [];
 
-    // Handle target attribute - default to "_blank" (checked by default)
+    // Handle target attribute
     if (blankCheckbox.checked) {
       attributes.target = "_blank";
       // Always include security attributes for blank targets
-      attributes.rel = "noopener noreferrer";
+      relParts.push("noopener", "noreferrer");
     } else {
-      // Explicitly remove target and rel attributes by setting them to null
       attributes.target = null;
+    }
+
+    // Handle nofollow attribute
+    if (nofollowCheckbox.checked) {
+      relParts.push("nofollow");
+    }
+
+    // Set rel attribute only if we have parts
+    if (relParts.length > 0) {
+      attributes.rel = relParts.join(" ");
+    } else {
       attributes.rel = null;
     }
 
-    console.log("Setting link attributes:", attributes); // Debug log
+    console.log("Setting link attributes:", attributes);
 
     // If URL is empty and editing existing link, remove it
     if (url === "" && existingLink) {
@@ -267,12 +437,11 @@ function showLinkDialog(editor: any, existingLink?: LinkAttributes) {
     } else {
       // Set or update the link with all attributes
       if (existingLink) {
-        // Update existing link - use unsetLink first to clear all attributes, then set new ones
+        // Update existing link
         editor
           .chain()
           .focus()
           .extendMarkRange("link")
-          .unsetLink()
           .setLink(attributes)
           .run();
       } else {
@@ -356,6 +525,56 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
         dir: "rtl",
         style: "text-align: right;",
       },
+      // Add paste handler directly to editor props as well
+      handlePaste: (view, event) => {
+        const clipboardData = event.clipboardData;
+        if (!clipboardData) return false;
+
+        const pastedText = clipboardData.getData('text/plain');
+        
+        if (isValidUrl(pastedText)) {
+          event.preventDefault();
+          
+          const { state, dispatch } = view;
+          const { from, to } = state.selection;
+          const { schema } = state;
+          
+          // Clean the URL
+          let cleanUrl = pastedText.trim();
+          if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+            cleanUrl = 'https://' + cleanUrl;
+          }
+
+          // Apply default link attributes
+          const linkAttributes = {
+            href: cleanUrl,
+            target: "_blank",
+            rel: "noopener noreferrer"
+          };
+
+          if (from !== to) {
+            // Wrap selected text with link
+            const tr = state.tr.addMark(
+              from,
+              to,
+              schema.marks.link.create(linkAttributes)
+            );
+            dispatch(tr);
+          } else {
+            // Insert URL as clickable text
+            const linkText = cleanUrl.replace(/^https?:\/\//, '');
+            const textNode = schema.text(linkText, [
+              schema.marks.link.create(linkAttributes)
+            ]);
+            const tr = state.tr.replaceSelectionWith(textNode);
+            dispatch(tr);
+          }
+          
+          return true;
+        }
+        
+        return false;
+      },
     },
   });
 
@@ -366,15 +585,15 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     }
   }, [value, editor]);
 
-  // ثبت پلاگین انتخاب لینک با دوبار کلیک
+  // Register plugins
   useEffect(() => {
     if (!editor) return;
-    editor.registerPlugin(LinkSelectOnDblClick());
-  }, [editor]);
-  useEffect(() => {
-    if (!editor) return;
+    
     editor.registerPlugin(LinkSelectOnDblClick());
     editor.registerPlugin(LinkShortcutPlugin(editor));
+    editor.registerPlugin(createPasteHandlerPlugin());
+    editor.registerPlugin(FormatShortcutPlugin(editor));
+    
   }, [editor]);
 
   const addImage = () => {
@@ -421,7 +640,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const getLinkAttributesDisplay = (attributes: LinkAttributes) => {
     const parts = [];
     if (attributes.target === "_blank") parts.push("🔗 تب جدید");
-    // NoFollow option has been removed - all links are now "follow" by default
+    if (attributes.rel?.includes("nofollow")) parts.push("🚫 NoFollow");
+    if (!attributes.rel?.includes("nofollow") && attributes.rel) parts.push("✅ Follow");
     return parts;
   };
 
@@ -599,16 +819,26 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
                 ))}
               </div>
             </div>
-              <button
-                type="button"
-                onClick={() => {
-                  editor.chain().focus().unsetLink().run();
-                  // The bubble menu will automatically hide due to shouldShow condition
-                }}
-                className="bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition text-sm whitespace-nowrap border border-red-300"
-              >
-                حذف
-              </button>
+            <button
+              type="button"
+              onClick={() => {
+                editor.chain().focus().unsetLink().run();
+              }}
+              className="bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition text-sm whitespace-nowrap border border-red-300"
+            >
+              حذف
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const attributes = editor.getAttributes("link");
+                const existingLink = getLinkAttributes(attributes);
+                showLinkDialog(editor, existingLink);
+              }}
+              className="bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200 transition text-sm whitespace-nowrap border border-blue-300"
+            >
+              ویرایش
+            </button>
           </div>
         </BubbleMenu>
       )}
@@ -642,7 +872,8 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
             text-decoration: underline;
           }
 
-          .tiptap-container a:not([target="_blank"]) {
+          .tiptap-container a[rel*="nofollow"] {
+            opacity: 0.8;
           }
         `}</style>
       </div>

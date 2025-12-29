@@ -35,8 +35,8 @@ type Post = {
   imageAlt?: string | null;
   status?: "draft" | "published" | "scheduled" | null;
 };
-const siteUrl = process.env.NEXT_PUBLIC_WEBOFEN || "";
-
+const websiteUrl =
+  process.env.NEXT_PUBLIC_WEBSITE_URL?.replace(/\/$/, "") ?? "https://webofen.com";
 export default function PostsTable() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -497,17 +497,18 @@ export default function PostsTable() {
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center justify-center gap-3">
-                            <a
-                              href={`${
-                                process.env.NEXT_PUBLIC_WEBSITE_URL || ""
-                              }/articles/${post.slug}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
-                              title="مشاهده"
-                            >
-                              <FaEye className="text-sm" />
-                            </a>
+
+
+<a
+  href={`${websiteUrl}/articles/${post.slug}`}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="flex items-center gap-1.5 text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 transition-all duration-200"
+  title="مشاهده"
+>
+  <FaEye className="text-sm" />
+</a>
+
 
                             <button
                               onClick={() =>

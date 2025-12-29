@@ -181,30 +181,30 @@
   margin-top: 2rem;
 }
 .tiptap h1 {
-    font-size: 1.8rem;
+    font-size: 1.9rem;
   font-weight: 400;
   color: #242424;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 .tiptap h2 {
-  font-size: 1.8rem;
+  font-size: 1.7rem;
   font-weight: 400;
   color: #242424;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 
 .tiptap h3 {
   font-size: 1.5rem;
   font-weight: 400;
   color: #242424;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 
 .tiptap h4 {
   font-size: 1.3rem;
   font-weight: 400;
-  color: #2c3e50;
-  margin-top: 2rem;
+  color: #242424;
+  margin-top: 1.5rem;
 }
 .tiptap-container ul,
 .tiptap-container ol {
