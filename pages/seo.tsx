@@ -1,4 +1,12 @@
+<<<<<<< HEAD
+'use client';
+
+import { useEffect, useState } from 'react';
+import AdminLayout from '@/layout/AdminLayout';
+import Image from 'next/image';
+=======
 "use client";
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
 
 import { useEffect, useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
@@ -16,6 +24,8 @@ export default function SeoSettingsPage() {
   const [iconUrl, setIconUrl] = useState("");
   const [seoId, setSeoId] = useState<string | null>(null);
 
+<<<<<<< HEAD
+=======
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectingFor, setSelectingFor] = useState<"favicon" | "icon" | null>(
     null
@@ -40,6 +50,7 @@ export default function SeoSettingsPage() {
     fetchFolders();
   }, []);
 
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
   // دریافت اطلاعات سئو از سرور
   useEffect(() => {
     async function fetchSeoData() {
@@ -60,6 +71,33 @@ export default function SeoSettingsPage() {
     fetchSeoData();
   }, []);
 
+<<<<<<< HEAD
+  // آپلود فایل با استفاده از API multer
+  const uploadFile = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/upload-to-public', { method: 'POST', body: formData });
+      const data = await res.json();
+      return data.url; // URL محلی در public
+    } catch (err) {
+      console.error('خطا در آپلود فایل', err);
+      alert('❌ آپلود تصویر موفق نبود');
+      return null;
+    }
+  };
+
+  // انتخاب فایل برای favicon یا icon
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>, type: 'favicon' | 'icon') => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    const uploadedUrl = await uploadFile(file);
+    if (!uploadedUrl) return;
+
+    if (type === 'favicon') setFaviconUrl(uploadedUrl);
+    else setIconUrl(uploadedUrl);
+=======
   const handleConfirm = (images: SelectedMedia[]) => {
     if (images.length === 0) return;
     const url = images[0].url;
@@ -67,6 +105,7 @@ export default function SeoSettingsPage() {
     else if (selectingFor === "icon") setIconUrl(url);
     setIsModalOpen(false);
     setSelectingFor(null);
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
   };
 
   const handleRemoveImage = (type: "favicon" | "icon") => {
@@ -91,8 +130,13 @@ export default function SeoSettingsPage() {
       const result = await res.json();
 
       if (res.ok && result.seo) {
+<<<<<<< HEAD
+        setSeoId(result.seo.id);
+        alert('✅ تنظیمات با موفقیت ذخیره شد!');
+=======
         setSeoId(result.seo.id); // همیشه id سرور را ذخیره کن
         alert("✅ تنظیمات با موفقیت ذخیره شد!");
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
       } else {
         console.error(result);
         alert("❌ خطا در ذخیره‌سازی اطلاعات");
@@ -107,6 +151,20 @@ export default function SeoSettingsPage() {
     <AdminLayout>
       <h2 className="p-4 text-xl font-bold">سئو صفحه</h2>
       <div className="border-b border-gray-300 mb-6"></div>
+<<<<<<< HEAD
+
+      <form onSubmit={handleSubmit} className="w-full max-w-5xl p-6 rounded space-y-8">
+        <div className="space-y-6">
+          <div>
+            <label className="font-bold text-lg block mb-1">عنوان سئو</label>
+            <input
+              type="text"
+              value={metaTitle}
+              onChange={(e) => setMetaTitle(e.target.value)}
+              required
+              className="w-full border p-2"
+            />
+=======
       <form onSubmit={handleSubmit} className="w-full max-w-5xl p-6 rounded">
         <div className="flex flex-col md:flex-row gap-8 items-start justify-between">
           <div className="flex-1 space-y-6">
@@ -130,13 +188,27 @@ export default function SeoSettingsPage() {
                 className="w-full border p-2 h-24"
               />
             </div>
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
           </div>
+
+          <div>
+            <label className="font-bold text-lg block mb-1">توضیحات متا</label>
+            <textarea
+              value={metaDescription}
+              onChange={(e) => setMetaDescription(e.target.value)}
+              className="w-full border p-2 h-24"
+            />
+          </div>
+        </div>
 
         <div className="flex gap-8">
           {/* Favicon */}
           <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
             {faviconUrl && (
               <>
+<<<<<<< HEAD
+                <Image src={faviconUrl} width={64} height={64} alt="Favicon" className="h-20" />
+=======
                 <Image
                   src={faviconUrl}
                   width={320}
@@ -144,6 +216,7 @@ export default function SeoSettingsPage() {
                   alt="Favicon"
                   className="h-20"
                 />
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
                 <button
                   type="button"
                   onClick={() => handleRemoveImage("favicon")}
@@ -152,6 +225,15 @@ export default function SeoSettingsPage() {
                   ×
                 </button>
               </>
+<<<<<<< HEAD
+            )}
+            <input
+              type="file"
+              accept=".ico,.png,.jpg,.jpeg"
+              onChange={(e) => handleFileChange(e, 'favicon')}
+              className="mt-2"
+            />
+=======
             ) : (
               <span>FAV ICON</span>
             )}
@@ -170,12 +252,16 @@ export default function SeoSettingsPage() {
             >
               انتخاب Favicon
             </button>
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
           </div>
 
           {/* Icon */}
           <div className="w-48 h-48 flex flex-col items-center justify-center relative font-bold text-sm bg-gray-100 rounded">
             {iconUrl && (
               <>
+<<<<<<< HEAD
+                <Image src={iconUrl} width={64} height={64} alt="Icon" className="h-20" />
+=======
                 <Image
                   width={320}
                   height={340}
@@ -183,6 +269,7 @@ export default function SeoSettingsPage() {
                   alt="Icon"
                   className="h-20"
                 />
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
                 <button
                   type="button"
                   onClick={() => handleRemoveImage("icon")}
@@ -191,6 +278,15 @@ export default function SeoSettingsPage() {
                   ×
                 </button>
               </>
+<<<<<<< HEAD
+            )}
+            <input
+              type="file"
+              accept=".ico,.png,.jpg,.jpeg"
+              onChange={(e) => handleFileChange(e, 'icon')}
+              className="mt-2"
+            />
+=======
             ) : (
               <span>ICON</span>
             )}
@@ -207,6 +303,7 @@ export default function SeoSettingsPage() {
             >
               انتخاب Icon
             </button>
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
           </div>
         </div>
 
@@ -219,6 +316,8 @@ export default function SeoSettingsPage() {
           </button>
         </div>
       </form>
+<<<<<<< HEAD
+=======
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 flex justify-center items-center p-4">
@@ -254,6 +353,7 @@ export default function SeoSettingsPage() {
           </div>
         </div>
       )}
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
     </AdminLayout>
   );
 }

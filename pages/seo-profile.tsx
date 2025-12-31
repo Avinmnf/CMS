@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import AdminLayout from "@/layout/AdminLayout";
+<<<<<<< HEAD
+import PersonalProfileForm from "../components/organization/personal";
+import OrganizationalProfileForm from "../components/organization/organize";
+
+export default function ProfileForm() {
+  const [type, setType] = useState<"personal" | "organizational">("personal");
+=======
 import ImageSelector from "@/components/uppy/imageselector";
 import Image from "next/image";
 type SelectedMedia = {
@@ -199,6 +206,7 @@ useEffect(() => {
       setMessage("❌ خطای شبکه یا سرور");
     }
   };
+>>>>>>> ab152780fcc9c49d50999eab7bb1eea6617ce341
 
   return (
     <AdminLayout>

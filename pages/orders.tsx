@@ -148,8 +148,8 @@ export default function AdminOrdersPage() {
       const orders: Order[] = Array.isArray(json.orders)
         ? json.orders
         : Array.isArray(json)
-        ? json
-        : [];
+          ? json
+          : [];
 
       const statusMap: Record<string, Map<string, GroupedOrders>> = {
         pending: new Map(),
@@ -304,7 +304,7 @@ export default function AdminOrdersPage() {
 
   const filteredStatuses =
     selectedStatus === "all" ? statusOptions : [selectedStatus];
-  
+
   const filteredGroupsBySearch = (groups: GroupedOrders[], status: string) => {
     let filteredGroups = groups;
 
@@ -354,7 +354,7 @@ export default function AdminOrdersPage() {
   const getVipTimeRemaining = (vipDeadline: string) => {
     const deadline = new Date(vipDeadline);
     const diff = deadline.getTime() - Date.now();
-    
+
     if (diff > 0) {
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -433,11 +433,10 @@ export default function AdminOrdersPage() {
                 <div key={status} className="relative">
                   <button
                     onClick={() => setSelectedStatus(status)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium border-2 transition-all duration-200 ${
-                      selectedStatus === status
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium border-2 transition-all duration-200 ${selectedStatus === status
                         ? "bg-blue-600 text-white border-blue-600 shadow-md"
                         : "bg-white text-gray-700 border-gray-200 hover:border-blue-400 hover:text-blue-700"
-                    }`}
+                      }`}
                   >
                     {status === "vip" && <FaCrown className="text-yellow-500" />}
                     {statusLabels[status]}
@@ -483,12 +482,11 @@ export default function AdminOrdersPage() {
                     <div className="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 border-b border-gray-200">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className={`w-3 h-3 rounded-full ${
-                            status === "pending" ? "bg-yellow-500" :
-                            status === "processing" ? "bg-blue-500" :
-                            status === "completed" ? "bg-green-500" :
-                            status === "vip" ? "bg-purple-500" : "bg-red-500"
-                          }`}></div>
+                          <div className={`w-3 h-3 rounded-full ${status === "pending" ? "bg-yellow-500" :
+                              status === "processing" ? "bg-blue-500" :
+                                status === "completed" ? "bg-green-500" :
+                                  status === "vip" ? "bg-purple-500" : "bg-red-500"
+                            }`}></div>
                           <h2 className="text-xl font-bold text-gray-800">
                             {statusLabels[status]}
                           </h2>
@@ -545,11 +543,10 @@ export default function AdminOrdersPage() {
                                         className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
                                       >
                                         <svg
-                                          className={`w-5 h-5 text-gray-600 transition-transform ${
-                                            expandedOrders.has(order.id)
+                                          className={`w-5 h-5 text-gray-600 transition-transform ${expandedOrders.has(order.id)
                                               ? "rotate-180"
                                               : ""
-                                          }`}
+                                            }`}
                                           fill="none"
                                           stroke="currentColor"
                                           viewBox="0 0 24 24"
@@ -642,7 +639,7 @@ export default function AdminOrdersPage() {
                                           </thead>
                                           <tbody className="divide-y divide-gray-200">
                                             {(order.items || []).map((item) => {
-                                              const vipInfo = item.vipDeadline 
+                                              const vipInfo = item.vipDeadline
                                                 ? getVipTimeRemaining(item.vipDeadline)
                                                 : null;
 
@@ -734,7 +731,9 @@ export default function AdminOrdersPage() {
                                             <div className="flex items-center gap-3 text-green-700 font-bold text-lg">
                                               <FaMoneyBillWave className="text-green-500" />
                                               <span>قیمت نهایی:</span>
-                                              <span className="font-mono text-xl">{order.totalPrice.toLocaleString()} تومان</span>
+                                              <span className="font-mono text-xl">
+                                                {(order.totalPrice / 10).toLocaleString()} تومان
+                                              </span>
                                             </div>
                                           </div>
                                         </div>
