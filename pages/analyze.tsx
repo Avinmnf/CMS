@@ -246,7 +246,7 @@ export default function AnalysisPage() {
 
   return (
     <AdminLayout>
-      <div className="max-w-7xl mx-auto p-6">
+      <div className="max-w-[95vw] mx-auto p-4">
         <h1 className="text-2xl font-bold text-gray-800 mb-8">نتایج آنالیز وبسایت‌ ها</h1>
 
         {analyses.length === 0 ? (
@@ -267,10 +267,10 @@ export default function AnalysisPage() {
             )}
 
             <div className="overflow-x-auto w-full">
-              <table className="min-w-full w-full border-collapse">
+              <table className="min-w-full w-full border-collapse table-fixed">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">
+                    <th className="w-12 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">
                       <input 
                         type="checkbox" 
                         checked={selectedIds.length === currentAnalyses.length && currentAnalyses.length > 0}
@@ -278,23 +278,25 @@ export default function AnalysisPage() {
                         className="border border-gray-400 rounded"
                       />
                     </th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">دانلود PDF</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">نام</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">شماره تماس</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">لینک وبسایت</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">وضعیت</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">کارایی</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">دسترسی</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">بهترین روش‌ها</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">سئو</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">آخرین بروزرسانی</th>
-                    <th className="px-4 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">حذف</th>
+                    <th className="w-28 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">دانلود PDF</th>
+                    <th className="w-32 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">نام</th>
+                    <th className="w-32 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">شماره تماس</th>
+                    <th className="w-48 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">
+                      <span className="truncate block">لینک وبسایت</span>
+                    </th>
+                    <th className="w-28 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">وضعیت</th>
+                    <th className="w-28 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">کارایی</th>
+                    <th className="w-28 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">دسترسی</th>
+                    <th className="w-32 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">بهترین روش‌ها</th>
+                    <th className="w-24 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">سئو</th>
+                    <th className="w-36 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">آخرین بروزرسانی</th>
+                    <th className="w-24 px-2 py-3 text-center font-semibold text-gray-500 uppercase border border-gray-300">حذف</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white">
                   {currentAnalyses.map(a => (
                     <tr key={a.id} className="hover:bg-gray-50 transition-colors duration-150">
-                      <td className="px-4 py-2 text-center border border-gray-300">
+                      <td className="px-2 py-2 text-center border border-gray-300">
                         <input
                           type="checkbox"
                           checked={selectedIds.includes(a.id)}
@@ -302,34 +304,43 @@ export default function AnalysisPage() {
                           className="border border-gray-400 rounded"
                         />
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap text-center border border-gray-300">
+                      <td className="px-2 py-2 whitespace-nowrap text-center border border-gray-300">
                         <button
                           onClick={() => previewPDF(a)}
                           disabled={generatingPDF}
-                          className="bg-blue-600 hover:bg-blue-800 text-white p-2 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed border border-blue-700"
+                          className="bg-blue-600 hover:bg-blue-800 text-white px-3 py-2 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed border border-blue-700 text-sm whitespace-nowrap"
                         >
-                          {generatingPDF ? 'در حال تولید...' : 'دانلود PDF'}
+                          {generatingPDF ? 'در حال تولید...' : 'PDF'}
                         </button>
                       </td>
-                      <td className="px-4 py-2 text-center border border-gray-300">{a.name}</td>
-                      <td className="px-4 py-2 text-center border border-gray-300">{a.phoneNumber}</td>
-                      <td className="px-4 py-2 text-center border border-gray-300">{a.url}</td>
-                      <td className="px-4 py-2 text-center border border-gray-300">
-                        <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(a.status)}`}>
+                      <td className="px-2 py-2 text-center border border-gray-300 truncate" title={a.name}>
+                        <span className="truncate block">{a.name}</span>
+                      </td>
+                      <td className="px-2 py-2 text-center border border-gray-300 truncate" title={a.phoneNumber}>
+                        <span className="truncate block">{a.phoneNumber}</span>
+                      </td>
+                      <td className="px-2 py-2 text-center border border-gray-300 truncate" title={a.url}>
+                        <span className="truncate block text-sm">{a.url}</span>
+                      </td>
+                      <td className="px-2 py-2 text-center border border-gray-300">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full border ${getStatusColor(a.status)} whitespace-nowrap`}>
                           {a.status === 'completed' ? 'تکمیل شده' : a.status === 'processing' ? 'در حال پردازش' : a.status === 'failed' ? 'ناموفق' : a.status}
                         </span>
                       </td>
-                      <td className="px-4 py-2 border border-gray-300"><MetricBadge score={a.performance} label="Performance" /></td>
-                      <td className="px-4 py-2 border border-gray-300"><MetricBadge score={a.accessibility} label="Accessibility" /></td>
-                      <td className="px-4 py-2 border border-gray-300"><MetricBadge score={a.bestPractices} label="Best Practices" /></td>
-                      <td className="px-4 py-2 border border-gray-300"><MetricBadge score={a.seo} label="SEO" /></td>
-                      <td className="px-4 py-2 text-sm text-gray-500 text-center border border-gray-300">{formatDate(a.updatedAt)}</td>
-                      <td className="px-4 py-2 text-center border border-gray-300">
+                      <td className="px-2 py-2 border border-gray-300"><MetricBadge score={a.performance} label="Performance" /></td>
+                      <td className="px-2 py-2 border border-gray-300"><MetricBadge score={a.accessibility} label="Accessibility" /></td>
+                      <td className="px-2 py-2 border border-gray-300"><MetricBadge score={a.bestPractices} label="Best Practices" /></td>
+                      <td className="px-2 py-2 border border-gray-300"><MetricBadge score={a.seo} label="SEO" /></td>
+                      <td className="px-2 py-2 text-sm text-gray-500 text-center border border-gray-300 whitespace-nowrap">
+                        {formatDate(a.updatedAt)}
+                      </td>
+                      <td className="px-2 py-2 text-center border border-gray-300">
                         <button
                           onClick={() => deleteAnalysis(a.id)}
-                          className="bg-red-600 hover:bg-red-800 text-white p-2 rounded-lg transition-colors duration-200 border border-red-700"
+                          className="bg-red-600 hover:bg-red-800 text-white px-3 py-2 rounded-lg transition-colors duration-200 border border-red-700 text-sm whitespace-nowrap"
+                          title="حذف"
                         >
-                          🗑 حذف
+                          🗑
                         </button>
                       </td>
                     </tr>
